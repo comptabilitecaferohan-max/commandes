@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Commandes – Le Café Rohan</title>
+<style>
+:root{--accent:#1B3A5C;--accent-dark:#122842;--accent-soft:#E5ECF5;--bg:#F4F5F2;--card:#FFFFFF;--line:#E2E4DF;--line2:#D5D8D1;--ink:#15171A;--mut:#5B6058;--faint:#8C9289;--danger:#A32D2D;--danger-soft:#FCEBEB;--warn:#8A4A06;--warn-soft:#FDEBD3}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.app{display:flex;min-height:100vh}
+.side{width:300px;flex-shrink:0;background:var(--card);border-right:1px solid var(--line);display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.brand{padding:20px 20px 14px;border-bottom:1px solid var(--line)}
+.brand small{display:block;font-size:12px;font-weight:600;color:var(--accent);text-transform:uppercase;letter-spacing:.08em}
+.brand h1{margin:2px 0 0;font-size:24px;font-weight:700;letter-spacing:-.01em}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.tab{height:40px;border:0;border-radius:9px;background:transparent;font-size:13px;font-weight:600;color:var(--mut)}
+.tab[aria-current="true"]{background:var(--accent-soft);color:var(--accent-dark)}
+.supsearch{margin:12px 14px 6px;display:flex;align-items:center;gap:8px;height:42px;padding:0 12px;border-radius:10px;background:var(--bg);border:1px solid var(--line)}
+.supsearch input{border:0;background:transparent;outline:none;flex:1;min-width:0;font-size:14px}
+.suplist{flex:1;overflow-y:auto;padding:4px 10px 16px;display:flex;flex-direction:column;gap:2px}
+.sup{display:flex;align-items:center;gap:10px;min-height:50px;padding:6px 10px;border:0;border-radius:10px;background:transparent;text-align:left;width:100%}
+.sup:hover{background:var(--bg)}
+.sup[aria-current="true"]{background:var(--accent-soft)}
+.sup .bar{width:4px;height:26px;border-radius:4px;background:transparent;flex-shrink:0}
+.sup[aria-current="true"] .bar{background:var(--accent)}
+.sup .t{display:flex;flex-direction:column;min-width:0;flex:1}
+.sup .n{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sup .c{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge{min-width:24px;height:24px;padding:0 7px;border-radius:999px;background:var(--accent);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.noemail{font-size:11px;font-weight:600;color:var(--warn);background:var(--warn-soft);padding:2px 7px;border-radius:999px;white-space:nowrap}
+.supselect{display:none;margin:10px 14px 14px;height:46px;border-radius:10px;border:1px solid var(--line2);background:var(--card);padding:0 10px;font-size:15px}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.view{flex:1;display:flex;flex-direction:column;min-height:0}
+.view[hidden]{display:none}
+.head{padding:22px 28px 14px;display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+.head .ti{flex:1;min-width:220px}
+.head h2{margin:0;font-size:28px;font-weight:700;letter-spacing:-.01em}
+.head p{margin:4px 0 0;font-size:13px;color:var(--mut)}
+.btn{height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line2);background:var(--card);font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.btn:hover{border-color:var(--faint)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.pri:hover{background:var(--accent-dark)}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--accent-dark)}
+.btn.danger{color:var(--danger)}
+.btn.sm{height:36px;padding:0 12px;font-size:13px}
+.tools{padding:0 28px 12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.search{display:flex;align-items:center;gap:8px;height:44px;padding:0 14px;border-radius:10px;background:var(--card);border:1px solid var(--line);width:300px;max-width:100%}
+.search input{border:0;background:transparent;outline:none;flex:1;min-width:0;font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line2);background:var(--card);font-size:13px;font-weight:500}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:600}
+.content{flex:1;padding:0 28px 20px;overflow-y:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:10px;align-content:start}
+.prod{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--card);border-radius:12px;border:1px solid var(--line)}
+.prod.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.prod .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.prod .n{font-size:15px;font-weight:600}
+.prod .u{font-size:12px;color:var(--mut)}
+.step{width:44px;height:44px;border-radius:10px;border:1px solid var(--line2);background:var(--card);font-size:20px;line-height:1;flex-shrink:0}
+.step.plus{background:var(--accent);border-color:var(--accent);color:#fff}
+.qty{width:56px;height:44px;border-radius:10px;border:1px solid var(--line);text-align:center;font-size:17px;font-weight:700;background:var(--bg)}
+.prod.on .qty{background:var(--card);border-color:var(--accent)}
+.del{width:40px;height:40px;border-radius:10px;border:1px solid var(--line2);background:var(--card);color:var(--danger);flex-shrink:0}
+.section{margin:18px 0 10px;font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+.empty{padding:28px;border:1px dashed var(--line2);border-radius:14px;background:var(--card);color:var(--mut);font-size:14px;line-height:1.55}
+.empty b{color:var(--ink)}
+.form{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;padding:12px;border-radius:12px;background:var(--card);border:1px solid var(--line);margin-top:10px}
+.field{display:flex;flex-direction:column;gap:4px;flex:1;min-width:120px}
+.field span{font-size:12px;font-weight:600;color:var(--mut)}
+.field input,.field select{height:42px;padding:0 10px;border-radius:9px;border:1px solid var(--line2);background:var(--card);font-size:14px;min-width:0}
+.field.w2{flex:2}
+.foot{position:sticky;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:12px 28px 16px;display:flex;flex-direction:column;gap:10px}
+.footrow{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+.sum{min-width:150px;display:flex;flex-direction:column;gap:2px}
+.sum b{font-size:16px}
+.sum span{font-size:12px;color:var(--mut);word-break:break-all}
+.send{height:52px;padding:0 24px;border-radius:13px;border:0;background:var(--accent);color:#fff;font-size:16px;font-weight:700;display:inline-flex;align-items:center;gap:10px}
+.send:hover{background:var(--accent-dark)}
+.msg{font-size:14px;line-height:1.5;padding:10px 12px;border-radius:10px}
+.msg.ok{background:var(--accent-soft);color:var(--accent-dark)}
+.msg.err{background:var(--danger-soft);color:var(--danger)}
+.msg.warn{background:var(--warn-soft);color:var(--warn)}
+.msg a{color:inherit;font-weight:700}
+.confirm{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px;border-radius:12px;background:var(--accent-soft);color:var(--accent-dark);font-size:14px}
+.confirm .grow{flex:1;min-width:200px;line-height:1.45}
+.list{display:flex;flex-direction:column;gap:10px;max-width:980px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.card summary{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;cursor:pointer;list-style:none}
+.card summary::-webkit-details-marker{display:none}
+.card .when{font-size:13px;color:var(--mut);min-width:130px}
+.card .who{font-size:13px;color:var(--mut)}
+.card .nm{font-weight:700;flex:1;min-width:140px}
+.card ul{margin:10px 0 6px;padding-left:18px;font-size:14px;line-height:1.6}
+.card .meta{font-size:13px;color:var(--mut);margin:4px 0 8px}
+.suprow{display:grid;grid-template-columns:minmax(140px,1.2fr) minmax(120px,1fr) minmax(180px,1.6fr) auto;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.suprow input{height:40px;padding:0 10px;border-radius:9px;border:1px solid var(--line2);font-size:14px;min-width:0;width:100%}
+.banner{margin:14px 28px 0;font-size:14px}
+.ic{width:18px;height:18px;flex-shrink:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (max-width:820px){
+ .app{flex-direction:column}
+ .side{width:100%;height:auto;position:static;border-right:0;border-bottom:1px solid var(--line)}
+ .suplist,.supsearch{display:none}
+ .supselect{display:block}
+ body.not-order .supselect{display:none}
+ .head,.tools,.content,.foot{padding-left:16px;padding-right:16px}
+ .banner{margin-left:16px;margin-right:16px}
+ .grid{grid-template-columns:1fr}
+ .search{width:100%}
+ .suprow{grid-template-columns:1fr}
+ .send{width:100%;justify-content:center}
+ .foot{position:static}
+}
+
+/* Charte Café Rohan : bleu marine, orange, blanc */
+:root{--orange:#E27B22;--orange-dark:#C4651A;--orange-soft:#FDEEDF}
+.brand{background:var(--accent);border-bottom-color:var(--accent)}
+.brand small{color:var(--orange)!important}
+.brand h1{color:#fff}
+.badge{background:var(--orange)}
+.sup[aria-current="true"] .bar,.sec[aria-current="true"] .bar{background:var(--orange)}
+.step.plus{background:var(--orange);border-color:var(--orange)}
+.step.plus:hover{background:var(--orange-dark)}
+.prod.on,.row.todo{border-color:var(--orange);box-shadow:inset 0 0 0 1px var(--orange)}
+.prod.on .qty,.row.todo .qty{border-color:var(--orange)}
+.prog i{background:var(--orange)}
+
+/* ---- Accueil en tuiles ---- */
+.tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+body.home .side{display:none}
+.htop{background:var(--accent);color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:14px 20px;padding:14px 28px}
+.htop .hb small{display:block;color:var(--orange);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.htop .hb strong{font-size:22px;font-weight:700}
+.htop nav{display:flex;gap:6px}
+.htop nav button{height:38px;padding:0 14px;border:0;border-radius:9px;background:transparent;color:#C9D5E4;font-size:13px;font-weight:600}
+.htop nav button[aria-current="true"]{background:rgba(255,255,255,.15);color:#fff}
+.hsearch{margin-left:auto;display:flex;align-items:center;gap:8px;height:42px;padding:0 12px;border-radius:10px;background:rgba(255,255,255,.12);width:320px;max-width:100%}
+.hsearch input{border:0;background:transparent;outline:none;flex:1;min-width:0;color:#fff;font-size:14px}
+.hsearch input::placeholder{color:#AFC0D4}
+.hbody{padding:20px 28px 28px;display:flex;flex-direction:column;gap:14px;overflow-y:auto}
+.hhello{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 14px}
+.hhello h2{margin:0;font-size:26px;color:var(--accent)}
+.hhello span{font-size:13px;color:var(--mut)}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;text-align:left;font:inherit;color:inherit}
+.kpi b{display:block;font-size:24px;color:var(--accent);line-height:1.15}
+.kpi b.sm{font-size:17px}
+.kpi span{font-size:12px;color:var(--mut)}
+.kpi.hl{border-color:var(--orange);background:var(--orange-soft)}
+button.kpi{cursor:pointer}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.tile{position:relative;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px;text-align:left;min-height:104px}
+.tile:hover{border-color:var(--accent)}
+.tile.on{border-color:var(--orange);box-shadow:inset 0 0 0 1px var(--orange)}
+.tile .h{display:flex;align-items:center;gap:10px;padding-right:26px}
+.tile .av{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:#fff;flex-shrink:0}
+.tile .n{font-weight:700;font-size:14px;line-height:1.25}
+.tile .c{font-size:12px;color:var(--mut)}
+.tile .f{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:11.5px;color:var(--mut);margin-top:auto}
+.tile .badge{position:absolute;top:10px;right:10px}
+.pill{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent);white-space:nowrap}
+.pill.w{background:var(--warn-soft);color:var(--warn)}
+.chip.rac{border-color:var(--orange);color:var(--orange-dark);font-weight:600}
+.chip.rac[aria-pressed="true"]{background:var(--orange);border-color:var(--orange);color:#fff}
+.backhome{height:36px;padding:0 12px;border-radius:9px;border:0;background:var(--accent-soft);color:var(--accent);font-size:13px;font-weight:700;margin-bottom:6px}
+@media (max-width:820px){
+ .htop{padding:12px 16px}.hsearch{width:100%;margin-left:0}
+ .hbody{padding:16px}
+ .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .tile .av{width:34px;height:34px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="side" aria-label="Fournisseurs">
+    <div class="brand"><small>Commandes fournisseurs</small><h1 id="etabName">Le Café Rohan</h1></div>
+    <div class="tabs" role="tablist">
+      <button class="tab" data-act="view" data-v="accueil" aria-current="false">Accueil</button>
+      <button class="tab" data-act="view" data-v="historique" aria-current="false">Historique</button>
+      <button class="tab" data-act="view" data-v="reglages" aria-current="false">Réglages</button>
+    </div>
+    <label class="supsearch"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#5B6058" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="supQ" type="search" placeholder="Fournisseur" aria-label="Chercher un fournisseur"></label>
+    <select id="supSelect" class="supselect" aria-label="Choisir un fournisseur"></select>
+    <div id="supList" class="suplist"></div>
+  </nav>
+
+  <main class="main">
+    <div id="banner"></div>
+
+    <section id="v-accueil" class="view" hidden>
+      <div class="htop">
+        <div class="hb"><small>Commandes fournisseurs</small><strong id="homeName">Le Café Rohan</strong></div>
+        <nav><button data-act="view" data-v="accueil" aria-current="true">Accueil</button><button data-act="view" data-v="historique" aria-current="false">Historique</button><button data-act="view" data-v="reglages" aria-current="false">Réglages</button></nav>
+        <label class="hsearch"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#AFC0D4" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="homeQ" type="search" placeholder="Chercher un fournisseur ou un produit" aria-label="Chercher un fournisseur ou un produit"></label>
+      </div>
+      <div class="hbody">
+        <div class="hhello"><h2 id="homeHello">Bonjour</h2><span id="homeSub"></span></div>
+        <div id="homeKpis" class="kpis"></div>
+        <div id="homeTiles"></div>
+      </div>
+    </section>
+
+    <section id="v-commander" class="view">
+      <div class="head">
+        <div class="ti"><button class="backhome" data-act="view" data-v="accueil">← Accueil</button><h2 id="supName">Chargement…</h2><p id="supMeta"></p></div>
+        <button class="btn" data-act="repeat" id="btnRepeat">Reprendre la dernière commande</button>
+        <button class="btn ghost" data-act="toggleEdit" id="btnEdit">Gérer les produits</button>
+      </div>
+      <div class="tools">
+        <label class="search"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#5B6058" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="prodQ" type="search" placeholder="Chercher un produit" aria-label="Chercher un produit"></label>
+        <div id="chips" class="chips"></div>
+      </div>
+      <div class="content">
+        <div id="prodArea"></div>
+        <div id="addProdForm" class="form" hidden>
+          <label class="field w2"><span>Nouveau produit</span><input id="npNom" placeholder="Tomates grappe"></label>
+          <label class="field"><span>Unité</span><input id="npUnite" placeholder="kg"></label>
+          <label class="field"><span>Famille</span><input id="npFam" placeholder="Légumes" list="famList"></label>
+          <datalist id="famList"></datalist>
+          <button class="btn pri" data-act="addProd">Ajouter à la mercuriale</button>
+        </div>
+        <div class="section">Ligne libre</div>
+        <div class="form" style="margin-top:0">
+          <label class="field w2"><span>Produit</span><input id="flNom" placeholder="Produit hors mercuriale"></label>
+          <label class="field"><span>Quantité</span><input id="flQ" type="number" inputmode="decimal" min="0" step="any" placeholder="2"></label>
+          <label class="field"><span>Unité</span><input id="flU" placeholder="kg, colis, pièce…"></label>
+          <button class="btn" data-act="addFree">Ajouter à la commande</button>
+        </div>
+        <div id="cartExtra"></div>
+      </div>
+      <div class="foot">
+        <div class="footrow">
+          <div class="sum"><b id="sumCount">0 produit</b><span id="sumTo"></span></div>
+          <label class="field" style="max-width:190px"><span>Livraison souhaitée</span><input id="liv" type="date"></label>
+          <label class="field" style="max-width:170px"><span>Commandé par</span><input id="par" placeholder="Votre prénom" autocomplete="given-name"></label>
+          <label class="field w2"><span>Remarque pour le fournisseur</span><input id="rem" placeholder="Livraison avant 10h, merci"></label>
+          <button class="send" data-act="askSend"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l16-8-6 16-3-7-7-1z"/></svg>Envoyer la commande</button>
+        </div>
+        <div id="confirmArea"></div>
+        <div id="sendMsg" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section id="v-historique" class="view" hidden>
+      <div class="head"><div class="ti"><h2>Historique</h2><p>Les commandes envoyées depuis l'appli, de la plus récente à la plus ancienne.</p></div></div>
+      <div class="tools"><label class="field" style="max-width:280px"><span>Fournisseur</span><select id="histSup"></select></label></div>
+      <div class="content"><div id="histList" class="list"></div></div>
+    </section>
+
+    <section id="v-reglages" class="view" hidden>
+      <div class="head"><div class="ti"><h2>Réglages</h2><p>Adresses de commande des fournisseurs et signature des mails.</p></div></div>
+      <div class="content">
+        <div class="section" style="margin-top:0">Signature et copie</div>
+        <div class="form" style="margin-top:0">
+          <label class="field w2"><span>Signature en bas des mails</span><input id="sig" placeholder="Le Café Rohan – Bordeaux"></label>
+          <label class="field w2"><span>Copie de chaque commande à (facultatif)</span><input id="ccAll" type="email" placeholder="adresse@exemple.fr"></label>
+          <button class="btn pri" data-act="saveSettings">Enregistrer</button>
+        </div>
+        <div id="setMsg" aria-live="polite"></div>
+        <div class="section">Fournisseurs</div>
+        <div id="supAdmin" class="list" style="max-width:none"></div>
+        <div class="form">
+          <label class="field w2"><span>Nouveau fournisseur</span><input id="nsNom" placeholder="Nom du fournisseur"></label>
+          <label class="field"><span>Catégorie</span><input id="nsCat" placeholder="Fruits et légumes"></label>
+          <label class="field w2"><span>Adresse mail de commande</span><input id="nsMail" type="email" placeholder="commandes@fournisseur.fr"></label>
+          <button class="btn pri" data-act="addSup">Ajouter</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+var CONFIG = {etab: "rohan", nom: "Le Café Rohan", accent: "#1B3A5C", accentDark: "#122842", accentSoft: "#E5ECF5"};
+
+(function () {
+  var root = document.documentElement.style;
+  root.setProperty("--accent", CONFIG.accent);
+  root.setProperty("--accent-dark", CONFIG.accentDark);
+  root.setProperty("--accent-soft", CONFIG.accentSoft);
+  document.title = "Commandes – " + CONFIG.nom;
+  document.getElementById("etabName").textContent = CONFIG.nom;
+})();
+
+var S = {
+  db: null, mcp: null, user: null, me: null,
+  sups: [], prods: [], cmds: [], settings: {},
+  supId: null, view: "commander", fam: "", q: "", supQ: "", edit: false,
+  carts: {}, confirming: false, sending: false, loaded: {sups: false, prods: false, cmds: false}
+};
+
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]; }); }
+function slug(s) { return String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "x"; }
+function fmtQ(q) { return (Math.round(q * 1000) / 1000).toString().replace(".", ","); }
+function plural(n, a, b) { return n + " " + (n > 1 ? b : a); }
+function frDate(iso) { try { return new Date(iso).toLocaleString("fr-FR", {weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"}); } catch (e) { return iso; } }
+function frDay(d) { if (!d) return ""; var p = d.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString("fr-FR", {weekday: "long", day: "numeric", month: "long"}); }
+function tomorrow() { var d = new Date(); d.setDate(d.getDate() + 1); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+function validEmail(e) { return /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(e); }
+function emailsOf(str) { return String(str || "").split(/[,;\s]+/).map(function (x) { return x.trim(); }).filter(Boolean); }
+
+function loadCarts() { try { var c = JSON.parse(localStorage.getItem("carts-" + CONFIG.etab) || "{}"); if (c && typeof c === "object") S.carts = c; } catch (e) {} }
+function saveCarts() { try { localStorage.setItem("carts-" + CONFIG.etab, JSON.stringify(S.carts)); } catch (e) {} }
+function cart(id) { id = id || S.supId; if (!S.carts[id]) S.carts[id] = {lignes: {}, remarque: ""}; return S.carts[id]; }
+function cartLines(id) { var c = S.carts[id]; if (!c) return []; return Object.keys(c.lignes).map(function (k) { return Object.assign({key: k}, c.lignes[k]); }).filter(function (l) { return l.q > 0; }); }
+
+function sup() { return S.sups.find(function (s) { return s.id === S.supId; }) || null; }
+function activeSups() {
+  return S.sups.filter(function (s) { return s.actif !== false; }).sort(function (a, b) { return (a.ordre || 0) - (b.ordre || 0) || a.nom.localeCompare(b.nom, "fr"); });
+}
+var FAM_LAST = ["César", "Dessert", "Poke bowl"];
+function famRank(f) { var i = FAM_LAST.indexOf(f || ""); return i < 0 ? 0 : i + 1; }
+function supProds(id) {
+  return S.prods.filter(function (p) { return p.fournisseurId === id; }).sort(function (a, b) {
+    return famRank(a.famille) - famRank(b.famille) || (a.famille || "").localeCompare(b.famille || "", "fr") || (a.ordre || 0) - (b.ordre || 0) || a.nom.localeCompare(b.nom, "fr");
+  });
+}
+function lastCmd(id) { return S.cmds.find(function (c) { return c.fournisseurId === id; }) || null; }
+function lastQty(id) {
+  var c = lastCmd(id), m = {};
+  if (c && Array.isArray(c.lignes)) c.lignes.forEach(function (l) { if (l.produitId) m[l.produitId] = l.q; });
+  return m;
+}
+
+/* ---------- rendering ---------- */
+function renderSide() {
+  var q = S.supQ.toLowerCase(), list = activeSups();
+  var html = list.filter(function (s) { return !q || (s.nom + " " + (s.categorie || "")).toLowerCase().indexOf(q) >= 0; }).map(function (s) {
+    var n = cartLines(s.id).length;
+    var right = n ? '<span class="badge" aria-label="' + n + ' produits dans la commande">' + n + '</span>' : (!emailsOf(s.email).length ? '<span class="noemail">sans mail</span>' : "");
+    return '<button class="sup" data-act="sup" data-id="' + esc(s.id) + '" aria-current="' + (s.id === S.supId) + '"><span class="bar"></span><span class="t"><span class="n">' + esc(s.nom) + '</span><span class="c">' + esc(s.categorie || "") + '</span></span>' + right + '</button>';
+  }).join("");
+  if (!list.length) html = S.loaded.sups ? '<p style="padding:10px;color:var(--mut);font-size:14px">Aucun fournisseur. Ajoutez-en dans Réglages.</p>' : '<p style="padding:10px;color:var(--mut);font-size:14px">Chargement…</p>';
+  $("supList").innerHTML = html;
+  $("supSelect").innerHTML = list.map(function (s) { var n = cartLines(s.id).length; return '<option value="' + esc(s.id) + '"' + (s.id === S.supId ? " selected" : "") + '>' + esc(s.nom) + (n ? " (" + n + ")" : "") + '</option>'; }).join("");
+}
+
+function renderHead() {
+  var s = sup();
+  if (!s) { $("supName").textContent = S.loaded.sups ? "Choisissez un fournisseur" : "Chargement…"; $("supMeta").textContent = ""; $("btnRepeat").hidden = true; $("btnEdit").hidden = true; return; }
+  $("supName").textContent = s.nom;
+  var c = lastCmd(s.id), parts = [];
+  if (s.categorie) parts.push(s.categorie);
+  parts.push(c ? "dernière commande " + frDate(c.envoyeLe) : "pas encore de commande depuis l'appli");
+  $("supMeta").textContent = parts.join(" · ");
+  $("btnRepeat").hidden = !c;
+  $("btnEdit").hidden = false;
+  $("btnEdit").textContent = S.edit ? "Terminer" : "Gérer les produits";
+  $("addProdForm").hidden = !S.edit;
+  var fams = {}; supProds(s.id).forEach(function (p) { if (p.famille) fams[p.famille] = 1; });
+  $("famList").innerHTML = Object.keys(fams).map(function (f) { return '<option value="' + esc(f) + '">'; }).join("");
+}
+
+function renderChips() {
+  var s = sup(); if (!s) { $("chips").innerHTML = ""; return; }
+  var fams = []; supProds(s.id).forEach(function (p) { var f = p.famille || "Autres"; if (fams.indexOf(f) < 0) fams.push(f); });
+  if (fams.length < 2 && S.fam && S.fam !== "__cart" && S.fam.indexOf("__r:") !== 0) S.fam = "";
+  var n = cartLines(s.id).length;
+  var html = '<button class="chip" data-act="fam" data-f="" aria-pressed="' + (S.fam === "") + '">Tout</button>';
+  if (fams.length >= 2) html += fams.map(function (f) { return '<button class="chip" data-act="fam" data-f="' + esc(f) + '" aria-pressed="' + (S.fam === f) + '">' + esc(f) + '</button>'; }).join("");
+  var rac = []; supProds(s.id).forEach(function (p) { (p.raccourcis || []).forEach(function (r) { if (rac.indexOf(r) < 0) rac.push(r); }); });
+  rac.sort(function (a, b) { return famRank(a) - famRank(b) || a.localeCompare(b, "fr"); });
+  html += rac.map(function (r) { var k = "__r:" + r; return '<button class="chip rac" data-act="fam" data-f="' + esc(k) + '" aria-pressed="' + (S.fam === k) + '">★ ' + esc(r) + '</button>'; }).join("");
+  html += '<button class="chip" data-act="fam" data-f="__cart" aria-pressed="' + (S.fam === "__cart") + '">Dans la commande (' + n + ')</button>';
+  $("chips").innerHTML = html;
+}
+
+function prodRow(p, q, last) {
+  var on = q > 0;
+  var sub = (p.ref ? "Réf. " + esc(p.ref) + " · " : "") + esc(p.unite || "") + (last != null ? " · dernière fois : " + esc(fmtQ(last)) : "");
+  var right = S.edit
+    ? '<button class="del" data-act="delProd" data-id="' + esc(p.id) + '" aria-label="Retirer ' + esc(p.nom) + ' de la mercuriale">✕</button>'
+    : '<button class="step" data-act="minus" data-k="' + esc(p.id) + '" aria-label="Retirer un">−</button>' +
+      '<input class="qty" data-k="' + esc(p.id) + '" type="number" inputmode="decimal" min="0" step="any" value="' + (on ? fmtQ(q).replace(",", ".") : "") + '" placeholder="0" aria-label="Quantité ' + esc(p.nom) + '">' +
+      '<button class="step plus" data-act="plus" data-k="' + esc(p.id) + '" aria-label="Ajouter un">+</button>';
+  return '<div class="prod' + (on ? " on" : "") + '" data-row="' + esc(p.id) + '"><div class="t"><span class="n">' + esc(p.nom) + '</span><span class="u">' + sub + '</span></div>' + right + '</div>';
+}
+
+function renderProds() {
+  var s = sup(); var area = $("prodArea");
+  if (!s) { area.innerHTML = ""; $("cartExtra").innerHTML = ""; return; }
+  if (!S.loaded.prods) { area.innerHTML = '<div class="empty">Chargement de la mercuriale…</div>'; return; }
+  var all = supProds(s.id), c = cart(s.id), last = lastQty(s.id), q = S.q.toLowerCase();
+  var list = all.filter(function (p) {
+    if (q && (p.nom + " " + (p.famille || "") + " " + (p.raccourcis || []).join(" ") + " " + (p.ref || "")).toLowerCase().indexOf(q) < 0) return false;
+    if (S.fam.indexOf("__r:") === 0) return (p.raccourcis || []).indexOf(S.fam.slice(4)) >= 0;
+    if (S.fam === "__cart") return c.lignes[p.id] && c.lignes[p.id].q > 0;
+    if (S.fam && (p.famille || "Autres") !== S.fam) return false;
+    return true;
+  });
+  var html = "";
+  if (!all.length) {
+    html = '<div class="empty"><b>La mercuriale de ' + esc(s.nom) + ' est vide pour l\'instant.</b><br>Vous pouvez déjà commander avec les lignes libres ci-dessous, ou cliquer sur « Gérer les produits » pour ajouter les produits habituels.</div>';
+  } else if (!list.length) {
+    html = '<div class="empty">Aucun produit ne correspond.</div>';
+  } else {
+    var groups = {}, order = [];
+    list.forEach(function (p) { var f = S.fam.indexOf("__r:") === 0 ? S.fam.slice(4) : (p.famille || "Autres"); if (!groups[f]) { groups[f] = []; order.push(f); } groups[f].push(p); });
+    var showTitles = order.length > 1 || order[0] !== "Autres";
+    html = order.map(function (f, i) {
+      return (showTitles ? '<div class="section"' + (i === 0 ? ' style="margin-top:4px"' : "") + '>' + esc(f) + '</div>' : "") +
+        '<div class="grid">' + groups[f].map(function (p) { var l = c.lignes[p.id]; return prodRow(p, l ? l.q : 0, last[p.id]); }).join("") + '</div>';
+    }).join("");
+  }
+  area.innerHTML = html;
+  var free = Object.keys(c.lignes).filter(function (k) { return k.indexOf("libre-") === 0 && c.lignes[k].q > 0; });
+  $("cartExtra").innerHTML = free.length ? '<div class="section">Lignes libres dans la commande</div><div class="grid">' + free.map(function (k) {
+    var l = c.lignes[k];
+    return '<div class="prod on"><div class="t"><span class="n">' + esc(l.nom) + '</span><span class="u">' + esc(fmtQ(l.q)) + ' ' + esc(l.unite || "") + '</span></div><button class="del" data-act="delFree" data-k="' + esc(k) + '" aria-label="Retirer ' + esc(l.nom) + '">✕</button></div>';
+  }).join("") + '</div>' : "";
+}
+
+function renderFoot() {
+  var s = sup(), lines = s ? cartLines(s.id) : [];
+  $("sumCount").textContent = plural(lines.length, "produit", "produits");
+  var to = s ? emailsOf(s.email) : [];
+  $("sumTo").textContent = s ? (to.length ? "à " + to.join(", ") : "Adresse mail à renseigner dans Réglages") : "";
+  $("sumTo").style.color = s && !to.length ? "var(--warn)" : "";
+  if (s) { var c = cart(s.id); if (document.activeElement !== $("rem")) $("rem").value = c.remarque || ""; }
+  renderConfirm();
+}
+
+function renderConfirm() {
+  var s = sup(), area = $("confirmArea");
+  if (!S.confirming || !s) { area.innerHTML = ""; return; }
+  var lines = cartLines(s.id), to = emailsOf(s.email);
+  area.innerHTML = '<div class="confirm"><div class="grow">Envoyer ' + esc(plural(lines.length, "produit", "produits")) + ' à <b>' + esc(s.nom) + '</b> (' + esc(to.join(", ")) + ')' + ($("liv").value ? ', livraison ' + esc(frDay($("liv").value)) : "") + ' ?</div>' +
+    '<button class="btn" data-act="cancelSend">Annuler</button><button class="btn pri" data-act="doSend"' + (S.sending ? " disabled" : "") + '>' + (S.sending ? "Envoi…" : "Confirmer l'envoi") + '</button></div>';
+}
+
+function setMsg(id, kind, html) { $(id).innerHTML = html ? '<div class="msg ' + kind + '">' + html + '</div>' : ""; }
+
+function renderHist() {
+  var sel = $("histSup"), cur = sel.value;
+  sel.innerHTML = '<option value="">Tous les fournisseurs</option>' + activeSups().map(function (s) { return '<option value="' + esc(s.id) + '">' + esc(s.nom) + '</option>'; }).join("");
+  sel.value = cur;
+  if (!S.loaded.cmds) { $("histList").innerHTML = '<div class="empty">Chargement…</div>'; return; }
+  var list = S.cmds.filter(function (c) { return !sel.value || c.fournisseurId === sel.value; });
+  if (!list.length) { $("histList").innerHTML = '<div class="empty">Aucune commande envoyée pour l\'instant.</div>'; return; }
+  var ids = list.map(function (c) { return c.envoyePar; }).filter(Boolean);
+  var draw = function (ps) {
+    $("histList").innerHTML = list.map(function (c) {
+      var who = c.envoyePar ? String(c.envoyePar) : "";
+      var lines = Array.isArray(c.lignes) ? c.lignes : [];
+      return '<details class="card"><summary><span class="when">' + esc(frDate(c.envoyeLe)) + '</span><span class="nm">' + esc(c.fournisseurNom || "") + '</span><span class="who">' + esc(plural(lines.length, "ligne", "lignes")) + (who ? " · par " + esc(who) : "") + '</span></summary>' +
+        '<div class="meta">Envoyée à ' + esc((c.emails || []).join(", ")) + (c.livraison ? " · livraison " + esc(frDay(c.livraison)) : "") + '</div>' +
+        '<ul>' + lines.map(function (l) { return '<li>' + esc(fmtQ(l.q)) + ' ' + esc(l.unite || "") + ' – ' + esc(l.nom) + '</li>'; }).join("") + '</ul>' +
+        (c.remarque ? '<div class="meta">Remarque : ' + esc(c.remarque) + '</div>' : "") +
+        '<button class="btn sm" data-act="reorder" data-id="' + esc(c.id) + '">Recommander la même chose</button></details>';
+    }).join("");
+  };
+  draw(null);
+}
+
+function renderAdmin() {
+  var list = activeSups();
+  $("supAdmin").innerHTML = list.length ? list.map(function (s) {
+    return '<div class="suprow" data-sid="' + esc(s.id) + '">' +
+      '<input data-f="nom" value="' + esc(s.nom) + '" aria-label="Nom">' +
+      '<input data-f="categorie" value="' + esc(s.categorie || "") + '" placeholder="Catégorie" aria-label="Catégorie">' +
+      '<input data-f="email" type="email" value="' + esc(s.email || "") + '" placeholder="Adresse mail de commande" aria-label="Adresse mail de commande de ' + esc(s.nom) + '">' +
+      '<button class="btn sm danger" data-act="archiveSup" data-id="' + esc(s.id) + '">Retirer</button></div>';
+  }).join("") : '<div class="empty">Aucun fournisseur.</div>';
+  if (document.activeElement !== $("sig")) $("sig").value = S.settings.signature || "";
+  if (document.activeElement !== $("ccAll")) $("ccAll").value = S.settings.cc || "";
+}
+
+function renderAll() {
+  renderSide(); renderHead(); renderChips(); renderProds(); renderFoot();
+  if (S.view === "historique") renderHist();
+  if (S.view === "reglages") renderAdmin();
+  if (S.view === "accueil") renderHome();
+}
+
+/* ---------- cart actions ---------- */
+function setQty(key, q) {
+  var s = sup(); if (!s) return;
+  var c = cart(s.id), p = S.prods.find(function (x) { return x.id === key; });
+  q = Math.max(0, Math.round((+q || 0) * 1000) / 1000);
+  if (q === 0) delete c.lignes[key];
+  else c.lignes[key] = {produitId: p ? p.id : null, ref: p ? (p.ref || "") : ((c.lignes[key] || {}).ref || ""), nom: p ? p.nom : (c.lignes[key] || {}).nom, unite: p ? (p.unite || "") : (c.lignes[key] || {}).unite, q: q};
+  saveCarts();
+  var row = document.querySelector('[data-row="' + CSS.escape(key) + '"]');
+  if (row) { row.classList.toggle("on", q > 0); var inp = row.querySelector(".qty"); if (inp && document.activeElement !== inp) inp.value = q > 0 ? String(q) : ""; }
+  S.confirming = false;
+  renderSide(); renderChips(); renderFoot();
+}
+
+/* ---------- sending ---------- */
+var API_URL = "https://script.google.com/macros/s/AKfycby4uQOXtb8Mxxcc_YumhKX7_nqtbSIyd-t3Qvo-ew-gl_fmJncOJrTl2wWmFuZGjkzq/exec";
+function api(fn) {
+  var args = [].slice.call(arguments, 1);
+  if (window.google && google.script && google.script.run) {
+    return new Promise(function (res, rej) {
+      var r = google.script.run.withSuccessHandler(res).withFailureHandler(rej);
+      r[fn].apply(r, args);
+    });
+  }
+  return fetch(API_URL, {
+    method: "POST", credentials: "omit", redirect: "follow",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ fn: fn, args: args })
+  }).then(function (r) {
+    if (!r.ok) throw new Error("Serveur indisponible (" + r.status + "), réessayez.");
+    return r.json();
+  }).then(function (j) {
+    if (!j.ok) throw new Error(j.error || "Erreur serveur.");
+    return j.data;
+  }, function (e) {
+    if (e instanceof TypeError) throw new Error("Pas de connexion au serveur, vérifiez le réseau.");
+    throw e;
+  });
+}
+function errText(e) { return esc((e && e.message) ? e.message.replace(/^Exception: /, "") : "Erreur inconnue, réessayez."); }
+
+function askSend() {
+  setMsg("sendMsg", "", "");
+  var s = sup(); if (!s) return;
+  var lines = cartLines(s.id);
+  if (!lines.length) { setMsg("sendMsg", "err", "Ajoutez au moins un produit avant d'envoyer."); return; }
+  var to = emailsOf(s.email);
+  if (!to.length || !to.every(validEmail)) { setMsg("sendMsg", "warn", "Il manque une adresse mail valide pour " + esc(s.nom) + ". Renseignez-la dans <a href=\"#\" data-act=\"view\" data-v=\"reglages\">Réglages</a>."); return; }
+  if (!($("par").value || "").trim()) { setMsg("sendMsg", "warn", "Indiquez votre prénom dans « Commandé par » avant d'envoyer."); $("par").focus(); return; }
+  S.confirming = true; renderConfirm();
+}
+
+function doSend() {
+  var s = sup(); if (!s || S.sending) return;
+  var lines = cartLines(s.id);
+  S.sending = true; renderConfirm();
+  api("sendOrder", {fournisseurId: s.id, livraison: $("liv").value, remarque: ($("rem").value || "").trim(), par: ($("par").value || "").trim(),
+    lignes: lines.map(function (l) { return {produitId: l.produitId || null, ref: l.ref || "", nom: l.nom, unite: l.unite || "", q: l.q}; })}).then(function (rec) {
+    delete S.carts[s.id]; saveCarts();
+    S.sending = false; S.confirming = false;
+    $("rem").value = "";
+    rec.id = "new" + Date.now(); S.cmds.unshift(rec);
+    setMsg("sendMsg", "ok", "Commande envoyée à " + esc(s.nom) + " (" + esc((rec.emails || []).join(", ")) + ").");
+    renderAll(); load();
+  }, function (e) {
+    S.sending = false; S.confirming = false; renderConfirm();
+    setMsg("sendMsg", "err", "L'envoi a échoué : " + errText(e) + " Vérifiez dans la boîte d'envoi Gmail du Rohan avant de réessayer, pour éviter une commande en double.");
+  });
+}
+
+/* ---------- écritures ---------- */
+function addProd() {
+  var s = sup(); if (!s) return;
+  var nom = $("npNom").value.trim(); if (!nom) { setMsg("sendMsg", "err", "Indiquez le nom du produit."); $("npNom").focus(); return; }
+  api("addProduct", {fournisseurId: s.id, nom: nom, unite: $("npUnite").value.trim(), famille: $("npFam").value.trim()}).then(function () {
+    $("npNom").value = ""; $("npUnite").value = ""; $("npNom").focus(); setMsg("sendMsg", "ok", esc(nom) + " ajouté."); load();
+  }, function (e) { setMsg("sendMsg", "err", errText(e)); });
+}
+
+function delProd(id) {
+  S.prods = S.prods.filter(function (p) { return p.id !== id; }); renderProds();
+  api("deleteProduct", id).then(load, function (e) { setMsg("sendMsg", "err", errText(e)); load(); });
+}
+
+function addSup() {
+  var nom = $("nsNom").value.trim(); if (!nom) { setMsg("setMsg", "err", "Indiquez le nom du fournisseur."); return; }
+  var mail = $("nsMail").value.trim();
+  if (mail && !emailsOf(mail).every(validEmail)) { setMsg("setMsg", "err", "L'adresse mail n'est pas valide."); return; }
+  api("addSupplier", {nom: nom, categorie: $("nsCat").value.trim(), email: mail}).then(function () {
+    $("nsNom").value = ""; $("nsCat").value = ""; $("nsMail").value = ""; setMsg("setMsg", "ok", esc(nom) + " ajouté."); load();
+  }, function (e) { setMsg("setMsg", "err", errText(e)); });
+}
+
+function updateSup(id, field, value) {
+  if (field === "email" && value && !emailsOf(value).every(validEmail)) { setMsg("setMsg", "err", "L'adresse mail n'est pas valide."); return; }
+  if (field === "nom" && !value) return;
+  api("updateSupplier", id, field, value).then(function () { setMsg("setMsg", "ok", "Enregistré."); load(); }, function (e) { setMsg("setMsg", "err", errText(e)); });
+}
+
+function archiveSup(id) {
+  S.sups.forEach(function (s) { if (s.id === id) s.actif = false; }); renderAll();
+  api("archiveSupplier", id).then(load, function (e) { setMsg("setMsg", "err", errText(e)); load(); });
+}
+
+function saveSettings() {
+  var cc = $("ccAll").value.trim();
+  if (cc && !emailsOf(cc).every(validEmail)) { setMsg("setMsg", "err", "L'adresse de copie n'est pas valide."); return; }
+  api("saveSettings", {signature: $("sig").value.trim(), cc: cc}).then(function () { setMsg("setMsg", "ok", "Réglages enregistrés."); load(); }, function (e) { setMsg("setMsg", "err", errText(e)); });
+}
+
+/* ---------- accueil ---------- */
+var PALETTE = ["#C0392B", "#2E8B57", "#7A3E2E", "#2C6FB0", "#8E5AA8", "#D4A017", "#1F8A70", "#5D6D7E", "#1B6CA8", "#B03A2E", "#C98B2B", "#4A90A4", "#6E4B2A", "#A0522D"];
+var GROUPES = {novalys: "Entretien et emballages"};
+S.names = S.names || {};
+function initials(n) { var all = String(n).replace(/\(.*?\)/g, " ").replace(/[^A-Za-zÀ-ÿ0-9 ]/g, " ").split(/\s+/).filter(Boolean), w = all.filter(function (x) { return x.length > 1; }); if (w.length < 2) w = all.length >= 2 ? all : w; var r = w.length >= 2 ? w[0][0] + w[1][0] : (w[0] || "?").slice(0, 2); return r.toUpperCase(); }
+function colorOf(id) { var h = 0; for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0; return PALETTE[h % PALETTE.length]; }
+function dayStart(d) { var x = new Date(d); x.setHours(0, 0, 0, 0); return x; }
+function relDay(iso) {
+  if (!iso) return ""; var d = new Date(iso), diff = Math.round((dayStart(new Date()) - dayStart(d)) / 864e5);
+  if (diff <= 0) return "aujourd'hui"; if (diff === 1) return "hier";
+  if (diff < 7) return d.toLocaleDateString("fr-FR", {weekday: "short"});
+  return d.toLocaleDateString("fr-FR", {day: "numeric", month: "short"});
+}
+function renderHome() {
+  var now = new Date();
+  var h = now.getHours();
+  $("homeName").textContent = CONFIG.nom;
+  $("homeHello").textContent = (h < 18 ? "Bonjour" : "Bonsoir") + ", " + now.toLocaleDateString("fr-FR", {weekday: "long", day: "numeric", month: "long"});
+  $("homeSub").textContent = "Livraison proposée par défaut : " + frDay(tomorrow());
+  var list = activeSups();
+  var enCours = list.filter(function (s) { return cartLines(s.id).length; });
+  var monday = dayStart(now); monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+  var semaine = S.cmds.filter(function (c) { return c.envoyeLe && new Date(c.envoyeLe) >= monday; }).length;
+  var last = S.cmds[0];
+  var sansMail = list.filter(function (s) { return !emailsOf(s.email).length; }).length;
+  var who = last && last.envoyePar ? String(last.envoyePar) : "";
+  $("homeKpis").innerHTML =
+    '<div class="kpi' + (enCours.length ? " hl" : "") + '"><b>' + enCours.length + '</b><span>' + (enCours.length > 1 ? "commandes en cours, pas encore envoyées" : "commande en cours, pas encore envoyée") + '</span></div>' +
+    '<button class="kpi" data-act="view" data-v="historique"><b>' + semaine + '</b><span>' + (semaine > 1 ? "commandes envoyées" : "commande envoyée") + ' cette semaine</span></button>' +
+    '<div class="kpi"><b class="sm">' + (last ? esc(last.fournisseurNom || "") : "—") + '</b><span>' + (last ? "dernière commande : " + esc(relDay(last.envoyeLe)) + " " + esc(new Date(last.envoyeLe).toLocaleTimeString("fr-FR", {hour: "2-digit", minute: "2-digit"})) + (who ? " · par " + esc(who) : "") : "aucune commande envoyée depuis l'appli") + '</span></div>' +
+    '<button class="kpi" data-act="view" data-v="reglages"><b>' + sansMail + '</b><span>' + (sansMail > 1 ? "fournisseurs sans adresse mail" : "fournisseur sans adresse mail") + '</span></button>';
+  var q = ($("homeQ").value || "").trim().toLowerCase();
+  var shown = list.filter(function (s) {
+    if (!q) return true;
+    if ((s.nom + " " + (s.categorie || "")).toLowerCase().indexOf(q) >= 0) return true;
+    return supProds(s.id).some(function (p) { return (p.nom + " " + (p.ref || "")).toLowerCase().indexOf(q) >= 0; });
+  });
+  if (!S.loaded.sups) { $("homeTiles").innerHTML = '<div class="empty">Chargement…</div>'; return; }
+  if (!shown.length) { $("homeTiles").innerHTML = '<div class="empty">Aucun fournisseur ne correspond.</div>'; return; }
+  var groups = {}, order = [];
+  shown.forEach(function (s) { var g = GROUPES[s.id] || "Cuisine"; if (!groups[g]) { groups[g] = []; order.push(g); } groups[g].push(s); });
+  order.sort(function (a, b) { return (a === "Cuisine" ? 0 : 1) - (b === "Cuisine" ? 0 : 1); });
+  $("homeTiles").innerHTML = order.map(function (g) {
+    return '<div class="section">' + esc(g) + '</div><div class="tiles">' + groups[g].map(function (s) {
+      var n = cartLines(s.id).length, np = supProds(s.id).length, lc = lastCmd(s.id);
+      var match = "";
+      if (q && (s.nom + " " + (s.categorie || "")).toLowerCase().indexOf(q) < 0) {
+        var m = supProds(s.id).filter(function (p) { return (p.nom + " " + (p.ref || "")).toLowerCase().indexOf(q) >= 0; });
+        match = m.length + (m.length > 1 ? " produits trouvés" : " produit trouvé");
+      }
+      var pill = !emailsOf(s.email).length ? '<span class="pill w">sans mail</span>' : (lc ? '<span class="pill">' + esc(relDay(lc.envoyeLe)) + '</span>' : "");
+      return '<button class="tile' + (n ? " on" : "") + '" data-act="sup" data-id="' + esc(s.id) + '">' + (n ? '<span class="badge" aria-label="' + n + ' produits dans la commande">' + n + '</span>' : "") +
+        '<span class="h"><span class="av" style="background:' + colorOf(s.id) + '">' + esc(initials(s.nom)) + '</span><span><span class="n">' + esc(s.nom) + '</span><br><span class="c">' + esc(s.categorie || "") + '</span></span></span>' +
+        '<span class="f"><span>' + (match ? esc(match) : esc(plural(np, "produit", "produits"))) + '</span>' + pill + '</span></button>';
+    }).join("") + '</div>';
+  }).join("");
+}
+
+/* ---------- events ---------- */
+function selectSup(id) {
+  S.supId = id; S.fam = ""; S.q = ""; S.confirming = false; $("prodQ").value = "";
+  try { localStorage.setItem("sup-" + CONFIG.etab, id); } catch (e) {}
+  setMsg("sendMsg", "", "");
+  if (S.view !== "commander") setView("commander");
+  renderAll();
+}
+
+function setView(v) {
+  S.view = v;
+  ["accueil", "commander", "historique", "reglages"].forEach(function (x) { $("v-" + x).hidden = x !== v; });
+  document.querySelectorAll(".tab,.htop nav button").forEach(function (b) { b.setAttribute("aria-current", String(b.dataset.v === v)); });
+  document.body.classList.toggle("not-order", v !== "commander");
+  document.body.classList.toggle("home", v === "accueil");
+  if (v === "accueil") renderHome();
+  window.scrollTo(0, 0);
+  if (v === "historique") renderHist();
+  if (v === "reglages") renderAdmin();
+}
+
+document.addEventListener("click", function (ev) {
+  var t = ev.target.closest("[data-act]"); if (!t) return;
+  var a = t.dataset.act;
+  if (t.tagName === "A") ev.preventDefault();
+  if (a === "view") setView(t.dataset.v);
+  else if (a === "sup") selectSup(t.dataset.id);
+  else if (a === "fam") { S.fam = t.dataset.f; renderChips(); renderProds(); }
+  else if (a === "plus" || a === "minus") { var l = cart().lignes[t.dataset.k]; setQty(t.dataset.k, (l ? l.q : 0) + (a === "plus" ? 1 : -1)); }
+  else if (a === "toggleEdit") { S.edit = !S.edit; renderHead(); renderProds(); }
+  else if (a === "addProd") addProd();
+  else if (a === "delProd") delProd(t.dataset.id);
+  else if (a === "addFree") {
+    var nom = $("flNom").value.trim(), q = +$("flQ").value;
+    if (!nom || !(q > 0)) { setMsg("sendMsg", "err", "Indiquez un produit et une quantité."); return; }
+    cart().lignes["libre-" + Date.now().toString(36)] = {produitId: null, nom: nom, unite: $("flU").value.trim(), q: q};
+    saveCarts(); $("flNom").value = ""; $("flQ").value = ""; $("flU").value = ""; setMsg("sendMsg", "", ""); S.confirming = false;
+    renderSide(); renderChips(); renderProds(); renderFoot();
+  }
+  else if (a === "delFree") { delete cart().lignes[t.dataset.k]; saveCarts(); S.confirming = false; renderSide(); renderChips(); renderProds(); renderFoot(); }
+  else if (a === "repeat") {
+    var c = lastCmd(S.supId); if (!c) return;
+    var ct = cart(); ct.lignes = {};
+    (c.lignes || []).forEach(function (l, i) { ct.lignes[l.produitId || ("libre-r" + i)] = {produitId: l.produitId || null, ref: l.ref || "", nom: l.nom, unite: l.unite, q: l.q}; });
+    saveCarts(); S.confirming = false; renderAll();
+  }
+  else if (a === "reorder") {
+    var c2 = S.cmds.find(function (x) { return x.id === t.dataset.id; }); if (!c2) return;
+    selectSup(c2.fournisseurId);
+    var ct2 = cart(); ct2.lignes = {};
+    (c2.lignes || []).forEach(function (l, i) { ct2.lignes[l.produitId || ("libre-r" + i)] = {produitId: l.produitId || null, ref: l.ref || "", nom: l.nom, unite: l.unite, q: l.q}; });
+    saveCarts(); renderAll();
+  }
+  else if (a === "askSend") askSend();
+  else if (a === "cancelSend") { S.confirming = false; renderConfirm(); }
+  else if (a === "doSend") doSend();
+  else if (a === "addSup") addSup();
+  else if (a === "archiveSup") archiveSup(t.dataset.id);
+  else if (a === "saveSettings") saveSettings();
+});
+
+document.addEventListener("input", function (ev) {
+  var t = ev.target;
+  if (t.id === "supQ") { S.supQ = t.value; renderSide(); }
+  else if (t.id === "homeQ") renderHome();
+  else if (t.id === "prodQ") { S.q = t.value; renderProds(); }
+  else if (t.classList.contains("qty")) setQty(t.dataset.k, t.value);
+  else if (t.id === "rem" && S.supId) { cart().remarque = t.value; saveCarts(); }
+  else if (t.id === "par") { try { localStorage.setItem("par-" + CONFIG.etab, t.value); } catch (e) {} }
+});
+document.addEventListener("change", function (ev) {
+  var t = ev.target;
+  if (t.id === "supSelect") selectSup(t.value);
+  else if (t.id === "histSup") renderHist();
+  else if (t.closest && t.closest(".suprow") && t.dataset.f) updateSup(t.closest(".suprow").dataset.sid, t.dataset.f, t.value.trim());
+  else if (t.id === "liv") S.confirming = false, renderConfirm();
+});
+
+/* ---------- boot ---------- */
+$("liv").value = tomorrow();
+try { $("par").value = localStorage.getItem("par-" + CONFIG.etab) || ""; } catch (e) {}
+loadCarts();
+try { S.supId = localStorage.getItem("sup-" + CONFIG.etab) || null; } catch (e) {}
+renderAll();
+setView("accueil");
+
+var loadTimer = setTimeout(function () {
+  if (!S.loaded.sups) $("banner").innerHTML = '<div class="banner msg warn">Les données de l\'appli ne répondent pas encore. Vérifiez votre connexion.</div>';
+}, 15000);
+
+var loading = false;
+function load() {
+  if (loading) return; loading = true;
+  api("getData").then(function (d) {
+    loading = false; clearTimeout(loadTimer); $("banner").innerHTML = "";
+    S.sups = d.sups || []; S.prods = d.prods || []; S.cmds = d.cmds || []; S.settings = d.settings || {};
+    S.loaded.sups = S.loaded.prods = S.loaded.cmds = true;
+    var act = activeSups();
+    if (!act.some(function (s) { return s.id === S.supId; })) S.supId = act.length ? act[0].id : null;
+    var ae = document.activeElement;
+    if (!(ae && ae.matches && ae.matches(".qty, input[type=search], #rem, #par, .suprow input, #sig, #ccAll, #npNom, #npUnite, #npFam, #flNom, #flQ, #flU, #nsNom, #nsCat, #nsMail"))) renderAll();
+    else { renderSide(); if (S.view === "accueil") renderHome(); }
+  }, function (e) {
+    loading = false; clearTimeout(loadTimer);
+    $("banner").innerHTML = '<div class="banner msg err">Les données ne sont pas accessibles : ' + errText(e) + '</div>';
+  });
+}
+load();
+setInterval(function () { if (document.visibilityState === "visible" && !S.sending) load(); }, 60000);
+document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") load(); });
+</script>
+</body>
+</html>
