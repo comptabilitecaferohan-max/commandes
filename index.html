@@ -637,35 +637,36 @@ button.kpi{cursor:pointer}
 
   /* ---------- transformation photo -> dessin (calque) ---------- */
   var TOON = {};
-  try { TOON = JSON.parse(localStorage.getItem('toon-v2') || '{}'); } catch (e) { TOON = {}; }
+  try { TOON = JSON.parse(localStorage.getItem('toon-v3') || '{}'); } catch (e) { TOON = {}; }
   var saveT = null;
-  function persist() { clearTimeout(saveT); saveT = setTimeout(function () { try { localStorage.setItem('toon-v2', JSON.stringify(TOON)); } catch (e) {} }, 800); }
+  function persist() { clearTimeout(saveT); saveT = setTimeout(function () { try { localStorage.setItem('toon-v3', JSON.stringify(TOON)); } catch (e) {} }, 800); }
+  var STRONG = { romaine: 1, sucrine: 1, mesclun: 1, epinard: 1, basilic: 1, menthe: 1, coriandre: 1, persilfrise: 1, persilplat: 1, thym: 1, aromatique: 1, citronnelle: 1, raisin: 1, chou: 1, soja: 1, haricots: 1, celeri: 1 };
   function toon(img) {
     if (!img || img.dataset.done) return; img.dataset.done = '1';
-    var src = img.getAttribute('src');
+    var src = img.getAttribute('src'), strong = !!STRONG[img.getAttribute('data-k')];
     try {
-      var N = 96, c = document.createElement('canvas'); c.width = c.height = N;
+      var N = strong ? 72 : 96, K = strong ? 7 : 14, R = strong ? 2 : 1, PASS = strong ? 3 : 2, TH = strong ? 90 : 110;
+      var c = document.createElement('canvas'); c.width = c.height = N;
       var g = c.getContext('2d', { willReadFrequently: true });
       var w = img.naturalWidth, h = img.naturalHeight, m = Math.min(w, h);
       g.drawImage(img, (w - m) / 2, (h - m) / 2, m, m, 0, 0, N, N);
       var d = g.getImageData(0, 0, N, N), p = d.data, i, x, y, k;
-      /* 1. lissage (filtre médian) */
-      function med(a) { var o = new Uint8ClampedArray(a.length), v = []; for (y = 0; y < N; y++) for (x = 0; x < N; x++) { for (k = 0; k < 3; k++) { v.length = 0; for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) { var xx = Math.min(N - 1, Math.max(0, x + dx)), yy = Math.min(N - 1, Math.max(0, y + dy)); v.push(a[(yy * N + xx) * 4 + k]); } v.sort(function (a, b) { return a - b; }); o[(y * N + x) * 4 + k] = v[4]; } o[(y * N + x) * 4 + 3] = 255; } return o; }
-      var s = med(med(p));
-      /* 2. aplats de couleur (14 teintes) */
-      var K = 14, cent = [], lab = new Uint8Array(N * N);
+      function med(a) { var o = new Uint8ClampedArray(a.length), v = []; for (y = 0; y < N; y++) for (x = 0; x < N; x++) { for (k = 0; k < 3; k++) { v.length = 0; for (var dy = -R; dy <= R; dy++) for (var dx = -R; dx <= R; dx++) { var xx = Math.min(N - 1, Math.max(0, x + dx)), yy = Math.min(N - 1, Math.max(0, y + dy)); v.push(a[(yy * N + xx) * 4 + k]); } v.sort(function (a, b) { return a - b; }); o[(y * N + x) * 4 + k] = v[v.length >> 1]; } o[(y * N + x) * 4 + 3] = 255; } return o; }
+      var s = p; for (var ps = 0; ps < PASS; ps++) s = med(s);
+      var cent = [], lab = new Uint8Array(N * N);
       for (k = 0; k < K; k++) { var r0 = Math.floor((k + .5) * N * N / K) * 4; cent.push([s[r0], s[r0 + 1], s[r0 + 2]]); }
-      for (var it = 0; it < 8; it++) {
+      for (var it = 0; it < 9; it++) {
         var acc = []; for (k = 0; k < K; k++) acc.push([0, 0, 0, 0]);
         for (i = 0; i < N * N; i++) { var best = 0, bd = 1e9; for (k = 0; k < K; k++) { var dr = s[i * 4] - cent[k][0], dg = s[i * 4 + 1] - cent[k][1], db = s[i * 4 + 2] - cent[k][2], dd = dr * dr + dg * dg + db * db; if (dd < bd) { bd = dd; best = k; } } lab[i] = best; acc[best][0] += s[i * 4]; acc[best][1] += s[i * 4 + 1]; acc[best][2] += s[i * 4 + 2]; acc[best][3]++; }
         for (k = 0; k < K; k++) if (acc[k][3]) cent[k] = [acc[k][0] / acc[k][3], acc[k][1] / acc[k][3], acc[k][2] / acc[k][3]];
       }
-      for (k = 0; k < K; k++) { var cc = cent[k], av = (cc[0] + cc[1] + cc[2]) / 3; cent[k] = cc.map(function (v) { return Math.max(0, Math.min(255, av + (v - av) * 1.25 + 8)); }); }
+      for (k = 0; k < K; k++) { var cc = cent[k], av = (cc[0] + cc[1] + cc[2]) / 3, sat = strong ? 1.3 : 1.25, br = strong ? 12 : 8; cent[k] = cc.map(function (v) { return Math.max(0, Math.min(255, av + (v - av) * sat + br)); }); }
+      if (strong) { var l2 = new Uint8Array(N * N); for (y = 0; y < N; y++) for (x = 0; x < N; x++) { var cnt = {}, bk = lab[y * N + x], bc = 0; for (var ey = -1; ey <= 1; ey++) for (var ex = -1; ex <= 1; ex++) { var X = Math.min(N - 1, Math.max(0, x + ex)), Y = Math.min(N - 1, Math.max(0, y + ey)), LL = lab[Y * N + X]; cnt[LL] = (cnt[LL] || 0) + 1; if (cnt[LL] > bc) { bc = cnt[LL]; bk = LL; } } l2[y * N + x] = bk; } lab = l2; }
       var q = new Uint8ClampedArray(p.length);
       for (i = 0; i < N * N; i++) { var c2 = cent[lab[i]]; q[i * 4] = c2[0]; q[i * 4 + 1] = c2[1]; q[i * 4 + 2] = c2[2]; q[i * 4 + 3] = 255; }
-      /* 3. contours foncés entre zones bien différentes */
       function cd(a, b) { var A = cent[a], B = cent[b]; return Math.abs(A[0] - B[0]) + Math.abs(A[1] - B[1]) + Math.abs(A[2] - B[2]); }
-      for (y = 0; y < N; y++) for (x = 0; x < N; x++) { var j = y * N + x, e = 0; if (x < N - 1) e = Math.max(e, cd(lab[j], lab[j + 1])); if (y < N - 1) e = Math.max(e, cd(lab[j], lab[j + N])); if (e > 110) { var c3 = cent[lab[j]]; q[j * 4] = c3[0] * .4; q[j * 4 + 1] = c3[1] * .4; q[j * 4 + 2] = c3[2] * .4; } }
+      var dk = strong ? .35 : .4;
+      for (y = 0; y < N; y++) for (x = 0; x < N; x++) { var j = y * N + x, e = 0; if (x < N - 1) e = Math.max(e, cd(lab[j], lab[j + 1])); if (y < N - 1) e = Math.max(e, cd(lab[j], lab[j + N])); if (e > TH) { var c3 = cent[lab[j]]; q[j * 4] = c3[0] * dk; q[j * 4 + 1] = c3[1] * dk; q[j * 4 + 2] = c3[2] * dk; } }
       d.data.set(q); g.putImageData(d, 0, 0);
       var url = c.toDataURL('image/webp', 0.9);
       if (url.indexOf('data:image/webp') !== 0) url = c.toDataURL('image/png');
@@ -703,14 +704,14 @@ button.kpi{cursor:pointer}
     [/^moutarde/, 'moutarde'], [/sauce soja/, 'soja2'], [/balsamique/, 'balsamique'], [/^huile.*olive/, 'huileolive'], [/confiture fraise/, 'confiture'],
     [/^creme (liquide|fraiche)/, 'creme'], [/guacamole/, 'guaca'], [/bearnaise/, 'bearnaise'], [/^vin rouge/, 'vin'], [/chantilly/, 'chantilly'], [/creme brulee/, 'brulee']
   ];
-  function photoFor(p) { var n = norm(p.nom); if (/aiguillette baronne|^(creme glacee|glace|sorbet)/.test(n)) return null; for (var i = 0; i < PR.length; i++) if (PR[i][0].test(n)) return PH[PR[i][1]] || null; return null; }
+  function photoFor(p) { var n = norm(p.nom); if (/aiguillette baronne|^(creme glacee|glace|sorbet)/.test(n)) return null; for (var i = 0; i < PR.length; i++) if (PR[i][0].test(n)) { var o = PH[PR[i][1]]; if (o) o.k = PR[i][1]; return o || null; } return null; }
   function escA(s) { return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
   window.PRODUCT_ICONS = {
     forProduct: function (p) {
       var ph = photoFor(p), svg = draw(specFor(p));
       if (!ph) return svg;
       if (TOON[ph.u]) return '<img src="' + TOON[ph.u] + '" alt="">';
-      return '<img src="' + escA(ph.u) + '" alt="" crossorigin="anonymous" loading="lazy" onload="PRODUCT_ICONS.toon(this)" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'block\'"><span class="fb" style="display:none">' + svg + '</span>';
+      return '<img src="' + escA(ph.u) + '" data-k="' + ph.k + '" alt="" crossorigin="anonymous" loading="lazy" onload="PRODUCT_ICONS.toon(this)" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'block\'"><span class="fb" style="display:none">' + svg + '</span>';
     },
     toon: toon,
     photo: photoFor, spec: specFor, draw: draw, credits: function () { return Object.keys(PH).map(function (k) { return PH[k]; }); }
