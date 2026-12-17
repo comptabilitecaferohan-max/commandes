@@ -58,6 +58,7 @@ button{cursor:pointer}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:10px;align-content:start}
 .prod{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--card);border-radius:12px;border:1px solid var(--line)}
 .prod.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.prod .ico{width:46px;height:46px;flex:none;display:flex;align-items:center;justify-content:center;background:#F7F5F0;border-radius:10px}.prod .ico svg{width:42px;height:42px}
 .prod .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .prod .n{font-size:15px;font-weight:600}
 .prod .u{font-size:12px;color:var(--mut)}
@@ -278,6 +279,347 @@ button.kpi{cursor:pointer}
 </div>
 
 <script>
+/* Illustrations produits – Le Café Rohan (SVG 64x64, style dessin) */
+(function () {
+  var O = ' stroke="#3B2F2A" stroke-opacity=".28" stroke-width="1.2" stroke-linejoin="round"';
+  function sh(d, f, extra) { return '<path d="' + d + '" fill="' + f + '"' + O + (extra || '') + '/>'; }
+  function el(cx, cy, rx, ry, f, o) { return '<ellipse cx="' + cx + '" cy="' + cy + '" rx="' + rx + '" ry="' + ry + '" fill="' + f + '"' + (o === false ? '' : O) + '/>'; }
+  function ci(cx, cy, r, f, o) { return el(cx, cy, r, r, f, o); }
+  function rc(x, y, w, h, r, f, o) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + r + '" fill="' + f + '"' + (o === false ? '' : O) + '/>'; }
+  function ln(d, c, w) { return '<path d="' + d + '" fill="none" stroke="' + c + '" stroke-width="' + (w || 2) + '" stroke-linecap="round" stroke-linejoin="round"/>'; }
+  function hi(cx, cy, rx, ry) { return '<ellipse cx="' + cx + '" cy="' + cy + '" rx="' + rx + '" ry="' + ry + '" fill="#fff" opacity=".45"/>'; }
+  function leaf(x, y, rot, c) { return '<path transform="translate(' + x + ' ' + y + ') rotate(' + rot + ')" d="M0 0 q6 -7 14 -4 q-5 8 -14 4z" fill="' + (c || '#5A9E3A') + '"' + O + '/>'; }
+
+  /* ---------- emballages génériques ---------- */
+  function bottle(body, cap, lab, acc) {
+    return rc(27, 6, 10, 7, 2, cap) + sh('M26 14 h12 v6 q8 4 8 12 v24 a4 4 0 0 1 -4 4 h-20 a4 4 0 0 1 -4 -4 v-24 q0 -8 8 -12z', body) +
+      rc(19, 34, 26, 16, 2, lab || '#F6EEDC') + (acc ? rc(24, 39, 16, 6, 2, acc, false) : '') + '<rect x="21" y="22" width="4" height="30" rx="2" fill="#fff" opacity=".3"/>';
+  }
+  function slim(body, cap, lab, acc) {
+    return rc(28, 4, 8, 7, 2, cap) + sh('M28 11 h8 v10 q6 3 6 10 v25 a4 4 0 0 1 -4 4 h-12 a4 4 0 0 1 -4 -4 v-25 q0 -7 6 -10z', body) +
+      rc(22, 34, 20, 14, 2, lab || '#F6EEDC') + (acc ? rc(26, 38, 12, 5, 2, acc, false) : '') + '<rect x="24" y="24" width="3" height="28" rx="1.5" fill="#fff" opacity=".3"/>';
+  }
+  function jerry(body, cap, lab, acc) {
+    return sh('M14 18 q0 -6 6 -6 h14 l6 -6 h6 v8 q4 2 4 8 v32 a4 4 0 0 1 -4 4 h-28 a4 4 0 0 1 -4 -4z', body) + rc(40, 3, 8, 6, 2, cap) +
+      sh('M20 12 h10 v8 h-10z', '#fff', ' opacity=".55"') + rc(18, 30, 28, 20, 3, lab || '#F6EEDC') + (acc ? rc(23, 36, 18, 7, 2, acc, false) : '');
+  }
+  function jar(content, lid, lab) {
+    return rc(18, 8, 28, 8, 3, lid || '#C9A227') + sh('M17 16 h30 v38 a6 6 0 0 1 -6 6 h-18 a6 6 0 0 1 -6 -6z', content) +
+      rc(20, 30, 24, 14, 2, lab || '#F6EEDC') + '<rect x="20" y="19" width="4" height="34" rx="2" fill="#fff" opacity=".35"/>';
+  }
+  function can(body, lab, acc) {
+    return el(32, 12, 16, 5, '#C8CBD0') + sh('M16 12 v40 a16 5 0 0 0 32 0 v-40 a16 5 0 0 1 -32 0z', body) +
+      sh('M16 24 a16 5 0 0 0 32 0 v16 a16 5 0 0 1 -32 0z', lab || '#F6EEDC') + (acc ? ci(32, 34, 5, acc) : '') + el(32, 12, 12, 3, '#E4E6E9', false);
+  }
+  function sack(body, band, acc) {
+    return sh('M14 14 l4 -6 h28 l4 6 l2 42 a4 4 0 0 1 -4 4 h-32 a4 4 0 0 1 -4 -4z', body) + ln('M18 14 h28', '#000', 1) +
+      rc(16, 30, 32, 14, 2, band || '#1B3A5C') + (acc ? rc(24, 34, 16, 6, 2, acc, false) : '');
+  }
+  function pouch(body, win, acc) {
+    return sh('M16 10 h32 l-2 6 v38 a4 4 0 0 1 -4 4 h-20 a4 4 0 0 1 -4 -4 v-38z', body) + ln('M17 15 h30', '#fff', 1.5) +
+      (win ? rc(22, 28, 20, 18, 6, win) : '') + (acc ? rc(22, 20, 20, 5, 2, acc, false) : '');
+  }
+  function tub(body, lid, acc, content) {
+    return sh('M12 22 h40 l-4 32 a4 4 0 0 1 -4 4 h-24 a4 4 0 0 1 -4 -4z', body) + el(32, 22, 20, 6, lid) +
+      (content ? el(32, 21, 14, 3.5, content, false) : '') + (acc ? rc(22, 34, 20, 10, 3, acc, false) : '');
+  }
+  function brick(body, top, acc) {
+    return sh('M18 16 l4 -8 h20 l4 8z', top || body) + rc(18, 16, 28, 42, 2, body) + rc(18, 28, 28, 18, 0, '#fff', false) +
+      (acc ? rc(24, 33, 16, 8, 2, acc, false) : '');
+  }
+  function box(body, top, acc) {
+    return sh('M10 24 l22 -10 l22 10 l-22 10z', top || body) + sh('M10 24 l22 10 v22 l-22 -10z', body) + sh('M54 24 l-22 10 v22 l22 -10z', body, ' opacity=".85"') +
+      (acc ? sh('M14 32 l14 6 v6 l-14 -6z', acc) : '');
+  }
+  function roll(c, core) { return rc(12, 18, 40, 30, 4, c) + el(52, 33, 5, 15, c) + el(52, 33, 3, 6, core || '#C9A97A'); }
+
+  /* ---------- produits frais ---------- */
+  var L = {};
+  L.citron = function (c, d) { c = c || '#F4D03F'; d = d || '#D9AE00'; return el(32, 36, 20, 15, c) + el(12, 36, 4, 3, d) + el(52, 36, 4, 3, d) + hi(26, 30, 7, 3) + leaf(36, 20, -20); };
+  L.orange = function () { return ci(32, 36, 19, '#F39C24') + hi(25, 29, 6, 3) + ci(32, 18, 2, '#7A5A2A') + leaf(33, 17, -30); };
+  L.ananas = function () { return sh('M32 4 l4 12 l6 -8 l-2 12 l8 -4 l-8 10 h-16 l-8 -10 l8 4 l-2 -12 l6 8z', '#4E9A3A') + el(32, 42, 14, 18, '#E8B33A') + ln('M22 32 l20 20 M20 42 l14 14 M30 26 l16 16 M42 32 l-20 20 M44 42 l-14 14 M34 26 l-16 16', '#B7791F', 1.2); };
+  L.banane = function () { return sh('M10 22 q4 30 34 30 q10 0 12 -4 q-26 4 -38 -28z', '#F4D03F') + sh('M10 22 l-2 -6 l4 -1 l2 6z', '#6B4F2A') + sh('M56 48 l3 2 l-2 2 l-3 -2z', '#6B4F2A'); };
+  L.pomme = function (c) { return sh('M32 20 q-14 -6 -20 6 q-6 14 6 28 q6 6 14 2 q8 4 14 -2 q12 -14 6 -28 q-6 -12 -20 -6z', c) + hi(22, 30, 5, 3) + ln('M32 20 q0 -6 3 -10', '#6B4F2A', 2.5) + leaf(34, 12, -10); };
+  L.poire = function (c) { return sh('M32 12 q-6 0 -6 10 q0 6 -8 14 q-6 8 0 16 q6 8 14 8 q8 0 14 -8 q6 -8 0 -16 q-8 -8 -8 -14 q0 -10 -6 -10z', c || '#C5CF3A') + hi(25, 40, 4, 5) + ln('M32 12 q0 -5 2 -8', '#6B4F2A', 2.5) + leaf(34, 7, 0); };
+  L.raisin = function () { var s = '', p = [[24, 20], [34, 20], [44, 22], [28, 29], [38, 29], [24, 37], [34, 37], [44, 34], [29, 45], [39, 44], [34, 53]]; p.forEach(function (q) { s += ci(q[0], q[1], 6, '#5B2A6B') + ci(q[0] - 2, q[1] - 2, 1.5, '#fff', false).replace('fill="#fff"', 'fill="#fff" opacity=".4"'); }); return ln('M34 14 q0 -6 4 -9', '#6B4F2A', 2.5) + leaf(36, 8, -10) + s; };
+  L.grenade = function () { return ci(32, 36, 19, '#B8292F') + sh('M26 18 l2 -8 l4 4 l4 -4 l2 8z', '#8E1F24') + hi(24, 30, 6, 3); };
+  L.kiwi = function () { return el(24, 34, 14, 18, '#8B6B3E') + ci(40, 36, 16, '#8DBA3A') + ci(40, 36, 11, '#B7D96A', false) + ci(40, 36, 4, '#F1F3D5', false) + [0, 45, 90, 135, 180, 225, 270, 315].map(function (a) { var r = a * Math.PI / 180; return ci((40 + Math.cos(r) * 7).toFixed(1), (36 + Math.sin(r) * 7).toFixed(1), 1, '#2B2B2B', false); }).join(''); };
+  L.peche = function (c) { return ci(32, 36, 19, c || '#F5A25D') + sh('M32 18 q-4 18 0 36', 'none', ' stroke-opacity=".35"') + el(24, 32, 8, 10, '#E8594A', false).replace('fill="#E8594A"', 'fill="#E8594A" opacity=".45"') + leaf(33, 17, -30); };
+  L.pasteque = function () { return sh('M6 26 a26 26 0 0 0 52 0z', '#3E8E3A') + sh('M10 26 a22 22 0 0 0 44 0z', '#E8453C') + [[20, 33], [30, 38], [40, 34], [26, 42], [36, 45]].map(function (q) { return el(q[0], q[1], 1.5, 2.5, '#2B2B2B', false); }).join(''); };
+  L.mangue = function () { return sh('M10 46 l14 -6 l10 6 l-14 6z', '#F6B93B') + sh('M10 46 l10 6 v8 l-10 -6z', '#E59A1E') + sh('M34 46 l-14 6 v8 l14 -6z', '#D98B14') + sh('M30 30 l14 -6 l10 6 l-14 6z', '#F6B93B') + sh('M30 30 l10 6 v8 l-10 -6z', '#E59A1E') + sh('M54 30 l-14 6 v8 l14 -6z', '#D98B14'); };
+  L.herbe = function (c) { c = c || '#3F8A2E'; var s = ln('M32 60 v-22 M32 60 l-8 -20 M32 60 l8 -20', '#5F7F3A', 2); [[20, 22, -40], [30, 14, -10], [38, 18, 20], [18, 34, -60], [40, 30, 30], [28, 26, -20]].forEach(function (q) { s += '<ellipse cx="' + q[0] + '" cy="' + q[1] + '" rx="8" ry="5" transform="rotate(' + q[2] + ' ' + q[0] + ' ' + q[1] + ')" fill="' + c + '"' + O + '/>'; }); return s + rc(26, 46, 12, 5, 2, '#C0392B'); };
+  L.citronnelle = function () { return ln('M24 60 l6 -50 M32 60 v-52 M40 60 l-6 -50', '#9BBE5A', 5) + ln('M24 60 l6 -50 M32 60 v-52 M40 60 l-6 -50', '#D8E6A6', 2); };
+  L.salade = function (c) { c = c || '#7FB543'; return el(32, 40, 18, 16, '#5E9A33') + el(32, 34, 14, 16, c) + ln('M32 54 v-30 M32 44 l-8 -8 M32 38 l8 -8', '#E6F0C8', 1.5); };
+  L.feuilles = function (c) { var s = el(32, 46, 24, 10, '#EDE7DA'); [[20, 38, -30, c], [32, 34, 10, '#4E8F2F'], [44, 38, 40, c], [26, 44, -10, '#8BC34A'], [38, 44, 20, '#4E8F2F']].forEach(function (q) { s += '<ellipse cx="' + q[0] + '" cy="' + q[1] + '" rx="9" ry="5" transform="rotate(' + q[2] + ' ' + q[0] + ' ' + q[1] + ')" fill="' + q[3] + '"' + O + '/>'; }); return s; };
+  L.concombre = function () { return '<g transform="rotate(-35 32 32)">' + rc(6, 24, 52, 16, 8, '#3E7D32') + hi(30, 28, 18, 2) + ci(14, 30, 1, '#C5E1A5', false) + ci(26, 35, 1, '#C5E1A5', false) + ci(40, 30, 1, '#C5E1A5', false) + '</g>'; };
+  L.tomate = function () { return el(32, 38, 20, 17, '#E0412B') + hi(24, 32, 6, 3) + sh('M32 22 l-10 -4 l8 6 l-10 4 l12 0 l0 6 l3 -6 l11 0 l-9 -4 l7 -6z', '#3F8A2E'); };
+  L.tomcerise = function (c2) { return [[22, 40, '#E0412B'], [42, 40, c2 || '#E0412B'], [32, 28, '#E8553A']].map(function (q) { return ci(q[0], q[1], 11, q[2]) + hi(q[0] - 4, q[1] - 4, 3, 2) + sh('M' + q[0] + ' ' + (q[1] - 11) + ' l-4 -3 l4 1 l4 -1z', '#3F8A2E'); }).join(''); };
+  L.courgette = function () { return '<g transform="rotate(-35 32 32)">' + rc(6, 25, 50, 14, 7, '#3C6E2A') + ln('M12 29 h36 M12 35 h36', '#7FB35A', 1) + rc(54, 28, 6, 8, 2, '#C9B458') + '</g>'; };
+  L.aubergine = function () { return '<g transform="rotate(-30 32 32)">' + el(28, 34, 22, 13, '#5B2A6B') + hi(22, 29, 8, 2) + sh('M48 27 l8 -2 l4 7 l-4 7 l-8 -2 q4 -5 0 -10z', '#3F8A2E') + '</g>'; };
+  L.poivron = function (c) { return sh('M32 18 q-16 -4 -18 12 q-2 14 6 22 q6 6 12 2 q6 4 12 -2 q8 -8 6 -22 q-2 -16 -18 -12z', c) + ln('M32 20 v30', '#000', .6) + sh('M28 18 q4 -4 8 0 l-2 -8 h-4z', '#3F8A2E') + hi(22, 30, 3, 6); };
+  L.carotte = function () { return sh('M18 18 l30 28 q4 6 -2 8 l-34 -30 q-2 -6 6 -6z', '#EF7D1A') + ln('M22 26 l4 -2 M30 34 l4 -2 M38 42 l4 -2', '#C55E0B', 1.2) + leaf(16, 18, -140, '#4E9A3A') + leaf(18, 16, -100, '#4E9A3A'); };
+  L.oignon = function (c, d) { return sh('M32 12 q4 8 14 16 q8 10 0 22 q-6 8 -14 8 q-8 0 -14 -8 q-8 -12 0 -22 q10 -8 14 -16z', c) + ln('M32 16 q-10 20 -2 40 M32 16 q10 20 2 40', d, 1.2) + ln('M30 58 l-2 4 M32 58 v4 M34 58 l2 4', '#B59A7A', 1); };
+  L.echalote = function () { return L.oignon('#C98A6A', '#9C5E44').replace(/M32 12 q4 8 14 16 q8 10 0 22/, 'M32 10 q4 10 10 18 q6 10 0 22'); };
+  L.ail = function () { return sh('M32 10 q2 8 10 14 q12 10 6 24 q-6 10 -16 10 q-10 0 -16 -10 q-6 -14 6 -24 q8 -6 10 -14z', '#F3EEE2') + ln('M32 14 v42 M32 18 q-10 14 -6 38 M32 18 q10 14 6 38', '#C9BFA9', 1.2) + ln('M30 58 l-2 4 M34 58 l2 4', '#B59A7A', 1); };
+  L.gingembre = function () { return sh('M10 40 q4 -10 14 -8 q4 -12 12 -8 q4 -10 12 -4 q8 6 2 14 q6 8 -4 12 q-4 8 -14 4 q-6 6 -14 2 q-10 -2 -8 -12z', '#D8B27A') + ln('M20 40 h8 M34 34 l4 4 M40 44 h6', '#A97F45', 1.2); };
+  L.chou = function () { return ci(32, 36, 20, '#7B2A5E') + sh('M32 16 q-10 10 -4 22 M32 16 q10 10 4 22 M14 34 q10 2 18 10 M50 34 q-10 2 -18 10', 'none', ' stroke="#D49BC1" stroke-width="1.5"') + hi(24, 28, 5, 3); };
+  L.celeri = function () { return ln('M24 60 l2 -36 M32 60 v-38 M40 60 l-2 -36', '#9CCB5A', 6) + ln('M24 60 l2 -36 M32 60 v-38 M40 60 l-2 -36', '#C9E39A', 2) + leaf(22, 24, -120) + leaf(30, 20, -90) + leaf(36, 22, -50); };
+  L.soja = function () { var s = el(32, 50, 24, 8, '#EDE7DA'); for (var i = 0; i < 9; i++) { var x = 14 + i * 4.5; s += ln('M' + x + ' 50 q' + (i % 2 ? 6 : -6) + ' -16 ' + (i % 2 ? 2 : -2) + ' -32', '#F4F1E4', 2.5) + el(x + (i % 2 ? 2 : -2), 18, 3, 2, '#C9D86A'); } return s; };
+  L.champignon = function () { return rc(26, 34, 12, 20, 5, '#F2EBDD') + sh('M10 36 q0 -22 22 -22 q22 0 22 22 q-22 6 -44 0z', '#E8DCC4') + hi(24, 24, 7, 3); };
+  L.butternut = function () { return sh('M28 8 q8 0 8 10 q0 8 6 14 q10 10 4 20 q-6 8 -14 8 q-8 0 -14 -8 q-6 -10 4 -20 q6 -6 6 -14 q0 -10 0 -10z', '#E8B067') + rc(29, 4, 6, 6, 2, '#6B4F2A') + hi(24, 44, 4, 5); };
+  L.potimarron = function () { return el(32, 38, 22, 18, '#E2702A') + ln('M32 22 v32 M20 24 q-6 14 2 28 M44 24 q6 14 -2 28', '#B4511A', 1.2) + rc(29, 14, 6, 8, 2, '#6B4F2A'); };
+  L.pdt = function () { return el(24, 40, 14, 11, '#D7B27A') + el(42, 34, 13, 10, '#CFA66A') + ci(20, 38, 1, '#8B6B3E', false) + ci(28, 44, 1, '#8B6B3E', false) + ci(44, 32, 1, '#8B6B3E', false) + ci(38, 36, 1, '#8B6B3E', false); };
+  L.frites = function () { var s = ''; [[20, 14], [26, 10], [32, 12], [38, 9], [44, 14]].forEach(function (q, i) { s += '<rect x="' + q[0] + '" y="' + q[1] + '" width="5" height="30" rx="1" transform="rotate(' + (i * 4 - 8) + ' ' + q[0] + ' 40)" fill="#F6C343"' + O + '/>'; }); return s + sh('M14 28 h36 l-4 30 h-28z', '#C0392B') + rc(22, 38, 20, 8, 2, '#F6EEDC'); };
+  L.pois = function () { return sh('M8 40 q24 -26 48 0 q-24 16 -48 0z', '#6AA84F') + [16, 24, 32, 40, 48].map(function (x) { return ci(x, 38, 4.5, '#9ACD5A'); }).join(''); };
+  L.edamame = function () { return '<g transform="rotate(-20 32 32)">' + sh('M8 34 q4 -10 14 -6 q4 -6 10 -2 q6 -6 12 0 q10 -2 12 6 q-4 10 -14 6 q-6 4 -10 0 q-6 4 -12 0 q-8 4 -12 -4z', '#7DBB4A') + ci(20, 32, 3.5, '#B5DD7A') + ci(32, 30, 3.5, '#B5DD7A') + ci(44, 32, 3.5, '#B5DD7A') + '</g>'; };
+  L.haricots = function () { var s = ''; for (var i = 0; i < 6; i++) s += '<path d="M' + (14 + i * 6) + ' 56 q' + (i % 2 ? 6 : -4) + ' -24 ' + (2 + i) + ' -46" fill="none" stroke="#4E8F2F" stroke-width="4" stroke-linecap="round"/>'; return can('#2E7D32', '#F6EEDC', '#6AA84F').replace('</g>', '') + s.replace(/stroke="#4E8F2F"/g, 'stroke="#4E8F2F" opacity="0"'); };
+
+  /* ---------- viandes / poissons ---------- */
+  L.steak = function () { return sh('M10 30 q2 -14 20 -14 q20 -2 24 12 q4 14 -10 22 q-14 8 -26 2 q-10 -6 -8 -22z', '#B5332B') + sh('M12 30 q2 -12 18 -12', 'none', ' stroke="#F3E2D2" stroke-width="4"') + ln('M22 30 q8 6 18 0 M24 40 q8 4 14 -2', '#E8A39A', 1.5); };
+  L.piece = function () { return sh('M8 34 q4 -16 26 -16 q20 0 24 14 q2 12 -14 16 q-20 6 -32 -2 q-6 -4 -4 -12z', '#B5332B') + sh('M10 30 q8 -10 24 -10 q16 0 22 10', 'none', ' stroke="#F3E2D2" stroke-width="3"') + ln('M18 38 l6 -10 M28 40 l6 -10 M38 40 l6 -10', '#8E2620', 1); };
+  L.poulet = function () { return sh('M8 38 q2 -16 22 -18 q22 -2 26 12 q2 12 -14 16 q-20 4 -30 -2 q-6 -2 -4 -8z', '#F2C4A8') + hi(26, 28, 10, 3) + ln('M20 38 q10 4 22 -2', '#D99E80', 1.2); };
+  L.cuisse = function () { return sh('M14 16 q14 -8 26 4 q12 12 4 24 l-10 6 q-10 -2 -18 -12 q-8 -12 -2 -22z', '#E2A065') + rc(36, 44, 8, 14, 3, '#F4EAD8') + ci(36, 58, 4, '#F4EAD8') + ci(44, 58, 4, '#F4EAD8') + hi(22, 22, 6, 3); };
+  L.pane = function () { return sh('M8 38 q2 -16 22 -18 q22 -2 26 12 q2 12 -14 16 q-20 4 -30 -2 q-6 -2 -4 -8z', '#D58A2E') + [[18, 30], [28, 26], [38, 28], [46, 34], [24, 40], [36, 40]].map(function (q) { return ci(q[0], q[1], 2, '#B0651A', false); }).join(''); };
+  L.cordon = function () { return L.pane() + sh('M14 40 q16 4 34 -4', 'none', ' stroke="#F6D36B" stroke-width="2.5"'); };
+  L.hache = function () { return el(32, 40, 22, 10, '#7A3B2A') + el(32, 36, 22, 10, '#9E4A34') + ln('M16 34 q4 2 8 0 M28 32 q4 2 8 0 M40 36 q4 2 8 0', '#6E2E20', 1.2); };
+  L.saucisse = function (c) { c = c || '#C9785A'; return sh('M8 44 q0 -18 24 -18 q24 0 24 -10 q6 4 2 12 q-6 12 -26 12 q-18 0 -18 10 q-6 -2 -6 -6z', c) + hi(30, 32, 8, 2); };
+  L.jambon = function () { return el(32, 38, 24, 16, '#F1A7A0') + el(32, 38, 24, 16, 'none') + sh('M8 38 a24 16 0 0 0 48 0', 'none', ' stroke="#F6EEDC" stroke-width="3"') + ln('M20 34 q12 6 24 -2', '#E28B83', 1.2); };
+  L.parme = function () { return sh('M6 30 q6 -18 30 -18 q18 0 22 12 q2 10 -8 14 l-30 18 q-14 0 -14 -26z', '#B9473F') + sh('M10 30 q4 -14 26 -14', 'none', ' stroke="#F3E2D2" stroke-width="4"') + rc(48, 34, 10, 6, 3, '#F4EAD8'); };
+  L.salami = function (c) { return el(20, 36, 12, 16, '#7A2E2E') + rc(20, 20, 28, 32, 0, '#7A2E2E') + el(48, 36, 12, 16, c || '#B5473F') + [[44, 30], [50, 36], [46, 42], [52, 28], [42, 38]].map(function (q) { return ci(q[0], q[1], 1.6, '#F3E2D2', false); }).join('') + ln('M24 22 v28 M32 21 v30 M40 22 v28', '#5E2020', .8); };
+  L.lard = function () { var s = ''; for (var i = 0; i < 3; i++) s += '<g transform="translate(0 ' + (i * 10) + ')">' + sh('M8 18 q12 -6 24 0 q12 6 24 0 v8 q-12 6 -24 0 q-12 -6 -24 0z', '#C94F4A') + ln('M8 22 q12 -6 24 0 q12 6 24 0', '#F6E1D2', 2) + '</g>'; return s; };
+  L.guanciale = function () { return sh('M8 26 l40 -10 l8 10 v20 l-40 10 l-8 -10z', '#E9C8B8') + sh('M8 26 l8 10 l40 -10', 'none', ' stroke="#C9584E" stroke-width="3"') + sh('M16 36 v20', 'none', ' stroke="#3B2F2A" stroke-opacity=".28"') + ln('M24 44 l20 -6 M22 50 l20 -6', '#D97F72', 1.5); };
+  L.rillettes = function () { return jar('#C99A6E', '#6E4B2A'); };
+  L.saumon = function () {
+    var s = sh('M4 22 q0 -6 6 -6 h44 q6 0 6 6 v20 q0 6 -6 6 h-44 q-6 0 -6 -6z', '#F28A50');
+    for (var i = 0; i < 7; i++) { var x = 9 + i * 7.5; s += ln('M' + x + ' 18 l5 13 l-5 13', '#FDE6D6', 1.8); }
+    return '<g transform="translate(0 4)">' + s + sh('M4 42 q0 6 6 6 h44 q6 0 6 -6 v4 q0 6 -6 6 h-44 q-6 0 -6 -6z', '#D9693A') + '</g>';
+  };
+  L.dorade = function () { return sh('M6 34 q4 -14 24 -14 q18 0 26 10 l-4 4 l4 4 q-8 10 -26 10 q-20 0 -24 -14z', '#F2E6DA') + sh('M6 34 q4 -14 24 -14 q18 0 26 10', 'none', ' stroke="#9AA7B0" stroke-width="3"') + ln('M18 30 q10 4 24 0', '#E7CFBF', 1.2); };
+  L.sardine = function () { return el(32, 36, 26, 18, '#B9BEC4') + el(32, 36, 22, 14, '#D6DADE') + [0, 1, 2].map(function (i) { var y = 28 + i * 8; return sh('M14 ' + y + ' q14 -5 30 0 l6 -3 v6 l-6 -3 q-16 5 -30 0z', '#8FA3B5'); }).join('') + el(48, 24, 6, 3, '#9AA0A6'); };
+
+  /* ---------- crèmerie ---------- */
+  L.oeufs = function () { return rc(6, 36, 52, 18, 3, '#C9B79C') + [[16, 32], [32, 30], [48, 32]].map(function (q) { return el(q[0], q[1], 8, 10, '#F2D9B8') + hi(q[0] - 3, q[1] - 4, 2, 3); }).join('') + ln('M12 44 v8 M22 44 v8 M32 44 v8 M42 44 v8 M52 44 v8', '#A8957A', 1); };
+  L.oeufliq = function (c) { return brick('#F6EEDC', '#E9DCC0', c || '#F5B82E') + el(32, 22, 5, 6, '#F2D9B8'); };
+  L.beurre = function () { return sh('M8 30 l24 -10 l24 10 l-24 10z', '#FBE7A1') + sh('M8 30 l24 10 v14 l-24 -10z', '#F6D66B') + sh('M56 30 l-24 10 v14 l24 -10z', '#EBC24A') + sh('M14 30 l18 7 v6 l-18 -7z', '#1B3A5C'); };
+  L.micro = function () { var s = ''; [[10, 30], [26, 24], [42, 30], [18, 42], [34, 40]].forEach(function (q) { s += rc(q[0], q[1], 14, 10, 2, '#F6D66B') + rc(q[0], q[1], 14, 4, 2, '#E9EEF5'); }); return s; };
+  L.creme = function () { return brick('#F6EEDC', '#E2E6EC', '#1B3A5C'); };
+  L.lait = function (c) { return brick('#FFFFFF', c || '#3B82C4', c || '#3B82C4') + ci(32, 22, 3, '#fff', false); };
+  L.fromage = function (c, r) { return sh('M8 40 l40 -22 l8 14 v14 l-48 0z', c || '#F4D35E') + sh('M8 40 h48 v8 h-48z', r || '#E2B53A') + ci(26, 36, 3, r || '#E2B53A') + ci(40, 30, 2.5, r || '#E2B53A') + ci(46, 40, 2, r || '#E2B53A'); };
+  L.bloc = function (c, r) { return sh('M8 30 l24 -10 l24 10 l-24 10z', c) + sh('M8 30 l24 10 v16 l-24 -10z', r) + sh('M56 30 l-24 10 v16 l24 -10z', r, ' opacity=".85"'); };
+  L.meule = function (c, r) { return el(32, 44, 24, 8, r) + rc(8, 30, 48, 14, 0, r, false) + el(32, 30, 24, 8, c) + sh('M32 30 l24 -2 v14 l-24 2z', c); };
+  L.persille = function () { return L.fromage('#F3EEDC', '#D9D2BC') + [[20, 40], [30, 36], [42, 32], [36, 42], [48, 40]].map(function (q) { return ci(q[0], q[1], 2, '#5D7E8C', false); }).join(''); };
+  L.mozza = function () { return el(32, 50, 26, 8, '#D6E9F2') + ci(24, 38, 13, '#FBFAF4') + ci(42, 40, 11, '#FBFAF4') + hi(20, 33, 4, 2) + leaf(30, 26, -30, '#3F8A2E'); };
+  L.burrata = function () { return el(32, 50, 26, 8, '#D6E9F2') + ci(32, 36, 17, '#FBFAF4') + sh('M24 22 q8 -8 16 0 l-4 6 h-8z', '#F2EEE2') + ln('M26 22 q6 4 12 0', '#3F8A2E', 2); };
+  L.julienne = function () { var s = tub('#E9EEF5', '#FFFFFF'); for (var i = 0; i < 8; i++) s += '<rect x="' + (16 + i * 4) + '" y="' + (12 + (i % 3) * 2) + '" width="3" height="12" rx="1" fill="#FBFAF4"' + O + '/>'; return s; };
+  L.rape = function () { var s = pouch('#E9EEF5', '#FFFFFF', '#2E7D32'); for (var i = 0; i < 10; i++) s += '<rect x="' + (24 + (i * 7) % 16) + '" y="' + (30 + (i * 5) % 14) + '" width="2" height="6" rx="1" transform="rotate(' + (i * 37 % 90 - 45) + ' 32 38)" fill="#F4D35E"/>'; return s; };
+  L.buche = function () { return rc(8, 26, 44, 20, 10, '#F7F4EC') + el(52, 36, 6, 10, '#ECE6D6') + ln('M16 28 v16 M24 28 v16', '#E5DDC9', 1); };
+  L.camembert = function () { return el(32, 42, 22, 8, '#E8D7A8') + rc(10, 30, 44, 12, 0, '#E8D7A8', false) + el(32, 30, 22, 8, '#F7F1DF') + sh('M32 30 l22 2 v10 l-22 -2z', '#F2E6A6'); };
+  L.ricotta = function () { return tub('#F7F4EC', '#FFFFFF', '#2E7D32', '#FBFAF4'); };
+  L.mascarpone = function () { return tub('#F7F4EC', '#F2EEE2', '#C0392B', '#FFFDF4'); };
+  L.cream = function () { return tub('#E9F1FA', '#3B82C4', '#FFFFFF'); };
+  L.chantilly = function () { return rc(26, 4, 12, 6, 2, '#1B3A5C') + sh('M24 12 h16 v44 a4 4 0 0 1 -4 4 h-8 a4 4 0 0 1 -4 -4z', '#E9EEF5') + rc(24, 26, 16, 16, 0, '#3B82C4', false) + ci(32, 34, 4, '#fff', false); };
+  L.vegetop = function () { return brick('#EAF5E4', '#7DBB4A', '#2E7D32'); };
+  L.brulee = function () { return el(32, 44, 24, 10, '#F7F4EC') + el(32, 38, 22, 8, '#D68A2E') + el(28, 37, 8, 2, '#F3B25A', false); };
+
+  /* ---------- boulangerie / pâtisserie ---------- */
+  L.croissant = function () { return sh('M6 44 q4 -20 26 -22 q22 2 26 22 q-6 4 -10 0 q-4 -12 -16 -12 q-12 0 -16 12 q-4 4 -10 0z', '#D9952B') + ln('M18 30 l4 12 M32 24 v14 M46 30 l-4 12', '#B0701A', 1.5); };
+  L.painchoc = function () { return rc(8, 26, 48, 24, 6, '#D9952B') + rc(14, 30, 36, 4, 2, '#5C3A21', false) + rc(14, 40, 36, 4, 2, '#5C3A21', false) + hi(30, 28, 14, 2); };
+  L.tartine = function () { return sh('M6 40 q0 -14 26 -16 q26 2 26 16 v6 q-26 6 -52 0z', '#C68A3E') + sh('M10 40 q22 -12 44 0 q-22 4 -44 0z', '#F1DDB4') + ci(24, 38, 1.2, '#C9A66B', false) + ci(36, 36, 1.2, '#C9A66B', false); };
+  L.bun = function () { return el(32, 46, 24, 6, '#E8B060') + sh('M8 42 q0 -20 24 -20 q24 0 24 20z', '#D9952B') + [[22, 30], [30, 27], [38, 29], [44, 34], [26, 36]].map(function (q) { return el(q[0], q[1], 1.5, 1, '#FBF1D6', false); }).join(''); };
+  L.paindemie = function () { return rc(8, 26, 48, 30, 4, '#F3E6C6') + rc(8, 26, 48, 6, 3, '#C68A3E') + ln('M20 32 v24 M32 32 v24 M44 32 v24', '#E2D0A6', 1); };
+  L.brownie = function () { return sh('M8 32 l24 -10 l24 10 l-24 10z', '#6B3E26') + sh('M8 32 l24 10 v12 l-24 -10z', '#4E2A18') + sh('M56 32 l-24 10 v12 l24 -10z', '#5A3220') + ci(26, 30, 2, '#8B5A3C', false) + ci(36, 28, 2, '#8B5A3C', false); };
+  L.tartelette = function () { return el(32, 40, 22, 9, '#D9A55B') + el(32, 36, 18, 6, '#F0D6A6') + ln('M12 38 q2 6 4 2 q2 6 4 2 q2 6 4 2 q2 6 4 2 q2 6 4 2 q2 6 4 2 q2 6 4 2 q2 6 4 2 q2 6 4 2 q2 6 4 2', '#B9833A', 1); };
+  L.cannoli = function () { return '<g transform="rotate(-25 32 32)">' + rc(10, 24, 44, 16, 8, '#C9893E') + ln('M18 26 v12 M26 26 v12 M34 26 v12 M42 26 v12', '#A86A24', 1) + el(10, 32, 5, 8, '#F7F1DF') + el(54, 32, 5, 8, '#F7F1DF') + ci(8, 30, 1.5, '#6AA84F', false) + ci(56, 34, 1.5, '#6AA84F', false) + '</g>'; };
+  L.boudoir = function () { var s = ''; [0, 1, 2].forEach(function (i) { s += '<g transform="rotate(' + (-20 + i * 10) + ' 32 32) translate(0 ' + (i * 8 - 8) + ')">' + rc(8, 28, 48, 10, 5, '#E8B060') + [16, 24, 32, 40, 48].map(function (x) { return ci(x, 30, 1, '#FFFFFF', false); }).join('') + '</g>'; }); return s; };
+  L.gateaux = function () { return box('#C0392B', '#E74C3C', '#F6EEDC') + ci(22, 22, 4, '#E8B060') + ci(34, 20, 4, '#E8B060'); };
+  L.biscuitc = function () { return L.boudoir(); };
+  L.glace = function (c, d) { return tub('#FFFFFF', c, '#1B3A5C', d) + ci(26, 14, 8, d || c) + ci(36, 12, 8, d || c) + ci(31, 8, 6, d || c); };
+  L.chocolat = function () { var s = rc(10, 14, 44, 40, 3, '#5C3A21'); for (var x = 0; x < 3; x++) for (var y = 0; y < 3; y++) s += rc(14 + x * 14, 18 + y * 12, 10, 8, 1.5, '#6E4630'); return s; };
+  L.noisette = function () { return [[22, 38], [40, 40], [32, 26]].map(function (q) { return sh('M' + q[0] + ' ' + (q[1] - 10) + ' q10 2 10 12 q0 8 -10 8 q-10 0 -10 -8 q0 -10 10 -12z', '#B0763C') + el(q[0], q[1] - 9, 6, 2.5, '#8E5A2A'); }).join(''); };
+  L.pignon = function () { var s = el(32, 46, 22, 8, '#EDE7DA'); for (var i = 0; i < 14; i++) s += '<ellipse cx="' + (16 + (i * 9) % 32) + '" cy="' + (36 + (i * 5) % 12) + '" rx="2" ry="4" transform="rotate(' + (i * 29 % 70 - 35) + ' ' + (16 + (i * 9) % 32) + ' ' + (36 + (i * 5) % 12) + ')" fill="#F1E2B8"' + O + '/>'; return s; };
+  L.graines = function (c) { var s = el(32, 46, 24, 9, '#EDE7DA'); for (var i = 0; i < 26; i++) s += '<ellipse cx="' + (12 + (i * 7) % 40) + '" cy="' + (40 + (i * 3) % 10) + '" rx="1.4" ry="2.3" transform="rotate(' + (i * 41 % 90) + ' ' + (12 + (i * 7) % 40) + ' ' + (40 + (i * 3) % 10) + ')" fill="' + c + '"/>'; return s + el(32, 32, 14, 6, c).replace('<ellipse', '<ellipse opacity="0"'); };
+  L.poudre = function (c) { return el(32, 48, 24, 8, '#EDE7DA') + sh('M12 48 q8 -22 20 -24 q12 2 20 24z', c); };
+  L.cannelle = function () { return [0, 1, 2].map(function (i) { return '<g transform="rotate(' + (-30 + i * 6) + ' 32 32) translate(0 ' + (i * 9 - 9) + ')">' + rc(6, 28, 52, 8, 4, '#A0522D') + ln('M8 32 h48', '#7A3B1D', 1) + '</g>'; }).join(''); };
+  L.badiane = function () { var s = ''; for (var i = 0; i < 8; i++) s += '<ellipse cx="32" cy="18" rx="5" ry="12" transform="rotate(' + (i * 45) + ' 32 32)" fill="#7A3B1D"' + O + '/>'; for (i = 0; i < 8; i++) s += '<ellipse cx="32" cy="20" rx="1.8" ry="3" transform="rotate(' + (i * 45) + ' 32 32)" fill="#D8A86A"/>'; return s + ci(32, 32, 4, '#5E2A12'); };
+  L.girofle = function () { var s = ''; [[18, 20, -20], [32, 16, 10], [44, 22, 30], [24, 36, -40], [40, 38, 20]].forEach(function (q) { s += '<g transform="rotate(' + q[2] + ' ' + q[0] + ' ' + q[1] + ')">' + rc(q[0] - 1.5, q[1], 3, 18, 1.5, '#5E2A12') + ci(q[0], q[1], 4, '#7A3B1D') + '</g>'; }); return s; };
+  L.poivre = function () { var s = el(32, 48, 24, 8, '#EDE7DA'); for (var i = 0; i < 18; i++) s += ci(14 + (i * 7) % 36, 38 + (i * 5) % 12, 2.3, i % 3 ? '#2E2420' : '#4A3B33'); return s; };
+  L.espelette = function () { return sh('M44 12 q8 6 4 16 q-6 22 -32 30 q-4 0 -2 -4 q20 -14 22 -36 q2 -8 8 -6z', '#C62828') + sh('M44 12 q2 -6 8 -6 l-2 6z', '#3F8A2E') + hi(40, 26, 2, 6); };
+  L.badianeSac = L.badiane;
+
+  /* ---------- épicerie (emballages colorés) ---------- */
+  L.farine = function (b) { return sack('#F3EBDA', b || '#1B3A5C', '#E27B22') + el(32, 10, 10, 2.5, '#FFFFFF', false); };
+  L.sucre = function (c) { return sack('#FFFFFF', c || '#2B7BB9', '#FFFFFF') + [0, 1, 2].map(function (i) { return rc(40 + i * 3, 48, 3, 3, .5, '#fff'); }).join(''); };
+  L.cassonade = function () { return sack('#E9C99A', '#8B5A2B', '#F3E2C4'); };
+  L.riz = function (c) { return sack('#F7F3E8', c || '#C0392B', '#F4D03F') + [[22, 52], [30, 54], [38, 51]].map(function (q) { return el(q[0], q[1], 2, 1, '#FFFFFF'); }).join(''); };
+  L.sel = function () { return tub('#FFFFFF', '#2B7BB9', '#2B7BB9'); };
+  L.fleurdesel = function () { return jar('#FAFAF7', '#1B3A5C', '#F6EEDC'); };
+  L.pates = function (type) {
+    var s = '';
+    if (type === 'penne') { [[16, 30, 30], [30, 24, -20], [40, 36, 40], [24, 42, -10]].forEach(function (q) { s += '<g transform="rotate(' + q[2] + ' ' + q[0] + ' ' + q[1] + ')">' + sh('M' + (q[0] - 10) + ' ' + (q[1] - 4) + ' l18 0 l4 8 l-18 0z', '#EFC26A') + ln('M' + (q[0] - 7) + ' ' + (q[1] - 3) + ' l15 0 M' + (q[0] - 6) + ' ' + (q[1]) + ' l15 0', '#D7A240', .8) + '</g>'; }); }
+    else if (type === 'conchi') { [[22, 32], [42, 30], [32, 44]].forEach(function (q) { s += sh('M' + (q[0] - 10) + ' ' + q[1] + ' q10 -14 20 0 q-10 10 -20 0z', '#EFC26A') + ln('M' + (q[0] - 6) + ' ' + (q[1] - 4) + ' q6 4 12 0', '#D7A240', 1); }); }
+    else if (type === 'ruban') { [[22, 38], [42, 38], [32, 26]].forEach(function (q) { s += ci(q[0], q[1], 11, '#F3CE6E') + '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="7" fill="none" stroke="#D7A240" stroke-width="1.5"/><circle cx="' + q[0] + '" cy="' + q[1] + '" r="3" fill="none" stroke="#D7A240" stroke-width="1.5"/>'; }); }
+    else { [[20, 26, 20], [38, 22, -30], [26, 42, -10], [44, 40, 40]].forEach(function (q) { s += '<g transform="rotate(' + q[2] + ' ' + q[0] + ' ' + q[1] + ')">' + rc(q[0] - 4, q[1] - 10, 8, 20, 4, '#EFC26A') + ln('M' + (q[0] - 4) + ' ' + (q[1] - 6) + ' l8 4 M' + (q[0] - 4) + ' ' + (q[1]) + ' l8 4 M' + (q[0] - 4) + ' ' + (q[1] + 6) + ' l8 3', '#D7A240', 1.2) + '</g>'; }); }
+    return s;
+  };
+  L.semoule = function () { return sack('#F3E6B8', '#2E7D32', '#F4D03F'); };
+  L.levure = function () { return pouch('#E53935', null, '#FFFFFF') + ci(32, 38, 7, '#F4D03F'); };
+  L.gelatine = function () { return [0, 1, 2].map(function (i) { return '<g transform="translate(' + (i * 4) + ' ' + (i * -5) + ')">' + rc(12, 30, 34, 22, 2, '#F6E7B0') + '<path d="M14 34 l30 0 M14 40 l30 0 M14 46 l30 0" stroke="#E2CC86" stroke-width=".8" fill="none"/></g>'; }).join(''); };
+  L.maizena = function () { return box('#F4D03F', '#F9E27A', '#1B3A5C'); };
+  L.chapelure = function (c) { return pouch(c || '#E8C38A', '#F3DFB5', '#C0392B') + [[26, 34], [32, 38], [38, 33], [28, 41], [36, 42]].map(function (q) { return ci(q[0], q[1], 1.3, '#C9A06A', false); }).join(''); };
+  L.bouillon = function () { return tub('#F4D03F', '#2E7D32', '#FFFFFF'); };
+  L.jus = function () { return tub('#7A3B2A', '#3E1F15', '#F6EEDC'); };
+  L.confiture = function (c) { return jar(c || '#C62828', '#E8E2D4').replace('fill="#C9A227"', 'fill="#E8E2D4"') + '<path d="M16 12 l6 -4 l6 4 l6 -4 l6 4 l6 -4 l6 4" fill="none" stroke="#C0392B" stroke-width="1.5"/>'; };
+  L.miel = function () { return slim('#E8A317', '#F6EEDC', '#F6EEDC', '#8B5A2B'); };
+  L.nutella = function () { return pouch('#5C3A21', '#7A4A2A', '#E53935'); };
+  L.pistache = function () { return tub('#9CBF5A', '#6B8E23', '#F6EEDC', '#B5D27A'); };
+  L.ketchup = function () { return jerry('#C62828', '#FFFFFF', '#F6EEDC', '#C62828'); };
+  L.mayo = function () { return jerry('#F7F0D0', '#1B3A5C', '#FFFFFF', '#F4D03F'); };
+  L.moutarde = function () { return tub('#D4A017', '#8B5A2B', '#F6EEDC', '#C8961E'); };
+  L.soja = L.soja;
+  L.sauceSoja = function (c) { return slim('#3B1F15', c || '#C62828', '#FFFFFF', c || '#C62828'); };
+  L.tabasco = function () { return rc(29, 6, 6, 8, 2, '#C62828') + sh('M28 14 h8 v8 q4 2 4 6 v26 a3 3 0 0 1 -3 3 h-10 a3 3 0 0 1 -3 -3 v-26 q0 -4 4 -6z', '#B71C1C') + rc(25, 34, 14, 12, 1, '#F6EEDC') + ci(32, 40, 3, '#2E7D32'); };
+  L.balsamique = function () { return slim('#2B1A14', '#B08D57', '#B08D57', '#2B1A14'); };
+  L.vinaigre = function () { return bottle('#E9F0F2', '#C62828', '#FFFFFF', '#C62828'); };
+  L.vinaigreRiz = function () { return slim('#F4EEDC', '#1B3A5C', '#FFFFFF', '#C62828'); };
+  L.huile = function (c, lab) { return bottle(c || '#F4D03F', '#2E7D32', '#FFFFFF', lab || '#2E7D32'); };
+  L.olive = function () { return slim('#6B7F1F', '#2B2B2B', '#F3EBD3', '#6B7F1F'); };
+  L.huileBidon = function (c) { return jerry(c || '#F4D03F', '#2E7D32', '#FFFFFF', '#2E7D32'); };
+  L.sesameHuile = function () { return slim('#6E3B1F', '#C62828', '#F4D03F', '#C62828'); };
+  L.arome = function (c) { return slim(c || '#4E342E', '#F6EEDC', '#F6EEDC', '#8B5A2B'); };
+  L.dosettes = function () { var s = ''; [[14, 30], [30, 24], [44, 34], [22, 44], [38, 46]].forEach(function (q) { s += rc(q[0], q[1], 12, 10, 3, '#C62828') + rc(q[0] + 2, q[1] + 2, 8, 3, 1, '#F6EEDC', false); }); return s; };
+  L.cornichons = function () { var s = jar('#9CB54A', '#2E7D32', null); return s.replace('fill="#F6EEDC"', 'fill="#B5C96A"') + [[24, 24], [36, 26], [28, 40], [40, 44]].map(function (q) { return el(q[0], q[1], 4, 7, '#5C7F2A'); }).join(''); };
+  L.capres = function () { return jar('#A2B25A', '#1B3A5C') + [[24, 24], [32, 22], [40, 26], [28, 48], [38, 50]].map(function (q) { return ci(q[0], q[1], 3, '#6B7F2A'); }).join(''); };
+  L.guindilla = function () { return jar('#C9D27A', '#C62828') + [0, 1, 2, 3].map(function (i) { return ln('M' + (22 + i * 6) + ' 20 q4 16 -2 32', '#8FA63A', 3); }).join(''); };
+  L.olives = function () { return tub('#FFFFFF', '#2E7D32', null, '#2B2B2B') + [[22, 18], [30, 16], [38, 18], [44, 20], [26, 22], [36, 22]].map(function (q) { return el(q[0], q[1], 4, 3, '#2B2B2B') + ci(q[0] - 1, q[1] - 1, .8, '#888', false); }).join(''); };
+  L.poischiche = function () { return can('#D4A017', '#F6EEDC', '#E9C77A') + [[26, 34], [32, 36], [38, 33]].map(function (q) { return ci(q[0], q[1], 3, '#E9C77A'); }).join(''); };
+  L.haricotsBoite = function () { return can('#2E7D32', '#F6EEDC') + ln('M24 30 q4 6 2 12 M30 28 q4 6 2 14 M36 30 q4 6 2 12 M42 30 q2 6 0 10', '#4E8F2F', 2.5); };
+  L.tomateBoite = function (c) { return can(c || '#C62828', '#F6EEDC', '#E0412B'); };
+  L.concentre = function () { return can('#C62828', '#F4D03F', '#C62828'); };
+  L.tartufata = function () { return jar('#3B2A1E', '#2B2B2B', '#F6EEDC') + el(32, 38, 6, 5, '#2B1A14'); };
+  L.cerises = function () { return can('#5B1A2E', '#F6EEDC', '#8E1F3F'); };
+  L.coulis = function () { return pouch('#B71C1C', '#D84343', '#FFFFFF'); };
+  L.puree = function () { return pouch('#F39C24', '#F7B860', '#FFFFFF'); };
+  L.guacamole = function () { return tub('#6E9A2A', '#2E7D32', null, '#9CC75A'); };
+  L.bearnaise = function () { return tub('#F4D03F', '#2E7D32', '#FFFFFF', '#F3D97A'); };
+  L.cocktail = function () { return pouch('#2E7D32', '#E9D9A6', '#E27B22') + ci(28, 36, 2, '#B0763C', false) + ci(36, 40, 2, '#B0763C', false); };
+  L.popiroll = function () { var s = ''; [0, 1, 2].forEach(function (i) { s += '<g transform="rotate(' + (-30 + i * 10) + ' 32 32) translate(0 ' + (i * 8 - 8) + ')">' + rc(8, 28, 48, 7, 3.5, '#E8B060') + ln('M12 31 l40 0', '#C68A3E', 1) + '</g>'; }); return s; };
+  L.graisse = function () { return rc(26, 4, 12, 8, 2, '#C62828') + sh('M22 12 h20 v44 a4 4 0 0 1 -4 4 h-12 a4 4 0 0 1 -4 -4z', '#F4D03F') + rc(22, 28, 20, 14, 0, '#FFFFFF', false); };
+  L.cuillers = L.boudoir;
+  L.vin = function () { return box('#7B1E3A', '#9E2A4C', '#F6EEDC') + ci(32, 48, 3, '#2B2B2B'); };
+
+  /* ---------- non alimentaire ---------- */
+  L.papierCuisson = function () { return roll('#F3E6C6') + rc(4, 46, 30, 8, 1, '#F7EFD8'); };
+  L.film = function () { return roll('#DCEBF5', '#9AA7B0') + rc(8, 48, 48, 8, 2, '#3B82C4'); };
+  L.poche = function () { return sh('M10 10 h28 l16 40 l-6 6 z', '#E9F1FA') + sh('M48 50 l6 6 l-4 4 l-6 -6z', '#9AA7B0') + ln('M14 14 l32 38', '#B9C9D6', 1); };
+  L.selAdou = function () { return sack('#FFFFFF', '#2B7BB9', '#FFFFFF') + [[22, 52], [30, 54], [40, 52]].map(function (q) { return rc(q[0], q[1], 4, 4, 1, '#E3EEF7'); }).join(''); };
+  L.etiquettes = function () { return roll('#FFFFFF', '#C9A97A') + rc(4, 44, 18, 10, 2, '#F4D03F') + rc(24, 44, 18, 10, 2, '#E27B22'); };
+  L.gaz = function () { return rc(27, 6, 10, 8, 2, '#2B2B2B') + sh('M18 18 q0 -4 14 -4 q14 0 14 4 v34 q0 6 -14 6 q-14 0 -14 -6z', '#1B3A5C') + rc(18, 30, 28, 12, 0, '#E27B22', false); };
+  L.sacs = function (c, tie) { return sh('M16 20 q-6 20 0 38 h32 q6 -18 0 -38z', c) + sh('M26 20 l6 -12 l6 12z', c) + ln('M28 16 h8', tie || '#E27B22', 3); };
+  L.paille = function (c) { return [0, 1, 2].map(function (i) { return '<g transform="rotate(' + (8 - i * 8) + ' 32 56)">' + rc(28 + i * 4 - 4, 6, 5, 50, 2, c) + (c === '#C9A06A' ? ln('M' + (28 + i * 4 - 4) + ' 14 l5 4 M' + (28 + i * 4 - 4) + ' 26 l5 4 M' + (28 + i * 4 - 4) + ' 38 l5 4', '#A27A44', 1) : '') + '</g>'; }).join('') + rc(16, 46, 32, 12, 3, '#F6EEDC'); };
+  L.boiteKraft = function () { return box('#C9A06A', '#D8B07A'); };
+  L.pizzaBox = function () { return sh('M6 34 l26 -12 l26 12 l-26 12z', '#D9B47A') + sh('M6 34 l26 12 v8 l-26 -12z', '#C69A5C') + sh('M58 34 l-26 12 v8 l26 -12z', '#B58A4E') + el(32, 34, 10, 4, '#C62828', false) + el(32, 33, 8, 3, '#F4D03F', false); };
+  L.potSoupe = function () { return sh('M14 20 h36 l-4 36 a4 4 0 0 1 -4 4 h-20 a4 4 0 0 1 -4 -4z', '#C9A06A') + el(32, 20, 18, 4, '#D8B07A') + rc(18, 34, 28, 8, 2, '#1B3A5C', false); };
+  L.couvercle = function () { return el(32, 40, 24, 8, '#C9A06A') + el(32, 36, 24, 8, '#D8B07A') + el(32, 35, 18, 5, '#E2C38E'); };
+  L.carres = function () { return [0, 1, 2].map(function (i) { return sh('M8 ' + (40 - i * 5) + ' l24 -10 l24 10 l-24 10z', i === 2 ? '#F3E6C6' : '#E2D0A6'); }).join('') + ln('M20 31 l12 5 l12 -5', '#C9A97A', .8); };
+  L.lavette = function (c) { return '<g transform="rotate(-8 32 32)">' + rc(10, 14, 44, 38, 4, c) + '<path d="M14 18 h36 M14 24 h36 M14 30 h36 M14 36 h36 M14 42 h36 M14 48 h36" stroke="#fff" stroke-opacity=".35" stroke-width="1"/></g>'; };
+  L.gants = function () { return sh('M20 58 v-18 l-6 -14 q-2 -6 3 -6 q3 0 5 6 l2 6 v-22 q0 -4 3.5 -4 q3.5 0 3.5 4 v16 v-20 q0 -4 3.5 -4 q3.5 0 3.5 4 v20 v-16 q0 -4 3.5 -4 q3.5 0 3.5 4 v18 v-12 q0 -4 3 -4 q3 0 3 4 v22 q0 10 -8 16 v6z', '#2B2B2B'); };
+  L.tampon = function () { return rc(10, 20, 44, 26, 4, '#F4D03F') + rc(10, 20, 44, 10, 4, '#2E7D32') + '<path d="M14 24 l4 2 l4 -2 l4 2 l4 -2 l4 2 l4 -2 l4 2 l4 -2 l4 2" fill="none" stroke="#1B5E20" stroke-width="1"/>'; };
+  L.javel = function () { return jerry('#FFFFFF', '#2B7BB9', '#2B7BB9', '#FFFFFF'); };
+  L.produit = function (c, cap) { return jerry(c, cap || '#FFFFFF', '#FFFFFF', c); };
+  L.flacon = function (c, cap) { return slim(c, cap || '#FFFFFF', '#FFFFFF', c); };
+  L.spray = function (c) { return sh('M24 4 h14 l6 6 h-6 v6 h-8z', '#2B2B2B') + rc(28, 14, 8, 6, 1, '#2B2B2B') + sh('M24 20 h16 q4 4 4 12 v24 a4 4 0 0 1 -4 4 h-16 a4 4 0 0 1 -4 -4 v-24 q0 -8 4 -12z', c) + rc(22, 34, 20, 14, 2, '#FFFFFF'); };
+  L.manche = function () { return '<g transform="rotate(35 32 32)">' + rc(29, 2, 6, 60, 3, '#B0BEC5') + rc(28, 2, 8, 8, 3, '#C62828') + '</g>'; };
+  L.frange = function () { var s = rc(22, 4, 20, 10, 3, '#B0BEC5'); for (var i = 0; i < 10; i++) s += '<path d="M' + (20 + i * 2.6) + ' 14 q' + (i % 2 ? 6 : -6) + ' 20 ' + (i * 1.5 - 7) + ' 44" fill="none" stroke="#F1EBDD" stroke-width="3.5" stroke-linecap="round"/>'; return s; };
+  L.wc = function () { return slim('#2E9D5A', '#FFFFFF', '#FFFFFF', '#2E9D5A').replace('M28 11 h8 v10', 'M28 11 h8 v10'); };
+  L.ptoilette = function () { return [0, 1].map(function (i) { return '<g transform="translate(' + (i * 18 - 9) + ' 0)">' + rc(16, 16, 22, 36, 3, '#FFFFFF') + el(27, 16, 11, 4, '#F4F4F4') + el(27, 16, 3, 1.5, '#C9A97A') + '</g>'; }).join(''); };
+  L.bobine = function () { return rc(14, 10, 36, 46, 4, '#FFFFFF') + el(32, 10, 18, 5, '#F4F4F4') + el(32, 10, 5, 2, '#C9A97A') + sh('M28 56 q4 4 8 0 v4 h-8z', '#FFFFFF'); };
+  L.essuie = function () { return [0, 1, 2].map(function (i) { return sh('M10 ' + (44 - i * 7) + ' l22 -10 l22 10 l-22 10z', '#F4F4F4'); }).join('') + ln('M21 30 l11 5 l11 -5', '#D9D9D9', 1); };
+  L.serviettes = function () { return [0, 1, 2].map(function (i) { return sh('M10 ' + (44 - i * 6) + ' l22 -10 l22 10 l-22 10z', '#2B2B2B'); }).join('') + ln('M20 26 l12 5 l12 -5', '#555', 1); };
+  L.savon = function () { return rc(27, 4, 10, 6, 2, '#FFFFFF') + sh('M30 10 h4 v6 h-4z', '#FFFFFF') + jerry('#F48FB1', '#FFFFFF', '#FFFFFF', '#F48FB1').replace('M14 18', 'M14 20'); };
+  L.carton = function (c) { return box(c || '#C9A06A', null, '#F6EEDC'); };
+
+  /* ---------- règles d'association (ordre = priorité) ---------- */
+  var R = [
+    [/croissant/, ['croissant']], [/pains? au chocolat/, ['painchoc']], [/caramel/, ['glace', '#D9952B', '#E3A84A']],
+    [/saumon/, ['saumon']], [/dorade|coryphene|cabillaud|poisson/, ['dorade']], [/sardine/, ['sardine']],
+    [/\borange\b/, ['orange']], [/citron vert/, ['citron', '#8CC63F', '#5E9A1F']], [/sorbet.*citron/, ['glace', '#F9E36B', '#FBEB8E']],
+    [/citronnelle/, ['citronnelle']], [/liquide vaisselle/, ['produit', '#F4D03F', '#2E7D32']], [/citron/, ['citron']],
+    [/ananas/, ['ananas']], [/banane/, ['banane']], [/granny/, ['pomme', '#8CC63F']], [/golden/, ['pomme', '#F2D35B']],
+    [/poire/, ['poire']], [/raisin noir/, ['raisin']], [/grenade/, ['grenade']], [/kiwi/, ['kiwi']],
+    [/peche blanche/, ['peche', '#F6C9A8']], [/peche/, ['peche']], [/pasteque/, ['pasteque']], [/mangue/, ['mangue']],
+    [/menthe/, ['herbe', '#4CAF50']], [/coriandre|persil plat/, ['herbe', '#3F8A2E']], [/persil fris/, ['herbe', '#2E7D32']],
+    [/thym/, ['herbe', '#6B8E5A']], [/basilic|aromatique/, ['herbe', '#3F9A2E']],
+    [/romaine|sucrine/, ['salade']], [/roquette/, ['feuilles', '#4E8F2F']], [/jeunes pousses|epinard/, ['feuilles', '#6AA84F']],
+    [/concombre/, ['concombre']], [/tomate cerise|cœur de pigeon|coeur de pigeon|apero party/, ['tomcerise']],
+    [/wildmix/, ['tomcerise', '#E9A23B']], [/san marzano|polpa|sauce tomate|sauce pizza|pizza aromat/, ['tomateBoite']],
+    [/concentre de tomate/, ['concentre']], [/tomate/, ['tomate']],
+    [/courgette/, ['courgette']], [/aubergine/, ['aubergine']], [/poivron vert/, ['poivron', '#4E9A3A']], [/poivron rouge/, ['poivron', '#D9412B']], [/poivron jaune/, ['poivron', '#F4C430']],
+    [/carotte/, ['carotte']], [/oignon rouge/, ['oignon', '#8E3B6B', '#5E1F45']], [/oignon/, ['oignon', '#D9A45B', '#A9732E']],
+    [/echalion|echalote/, ['echalote']], [/^ail|ail entier/, ['ail']], [/gingembre/, ['gingembre']], [/chou rouge/, ['chou']],
+    [/celeri/, ['celeri']], [/soja frais|pousses\)/, ['soja']], [/champignon/, ['champignon']], [/butternut/, ['butternut']], [/potimarron/, ['potimarron']],
+    [/frites/, ['frites']], [/pomme de terre/, ['pdt']], [/petits pois/, ['pois']], [/edamame/, ['edamame']], [/haricots verts/, ['haricotsBoite']],
+    [/pois chiche/, ['poischiche']],
+    [/faux-filet|faux filet|rumsteak/, ['steak']], [/bavette|aiguillette baronne/, ['piece']], [/steak hache/, ['hache']],
+    [/cornflakes/, ['pane']], [/cordon bleu/, ['cordon']], [/cuisse/, ['cuisse']], [/poulet/, ['poulet']],
+    [/merguez/, ['saucisse', '#B5473F']], [/saucisse/, ['saucisse']], [/parme/, ['parme']], [/guanciale/, ['guanciale']],
+    [/spianata|rosette/, ['salami', '#C9473F']], [/fuet/, ['salami', '#D98A7A']], [/poitrine/, ['lard']], [/jambon/, ['jambon']], [/rillettes/, ['rillettes']],
+    [/blanc d.oeuf|blanc d.œuf/, ['oeufliq', '#FFFFFF']], [/jaune d/, ['oeufliq', '#F5B82E']], [/oeuf entier liquide|œuf entier liquide/, ['oeufliq', '#F4C430']], [/oeuf|œuf/, ['oeufs']],
+    [/micropain|beurre doux micro|beurre demi-sel micro/, ['micro']], [/beurre/, ['beurre']], [/chantilly/, ['chantilly']], [/vegetop/, ['vegetop']],
+    [/creme brulee/, ['brulee']], [/creme liquide|creme fraiche/, ['creme']], [/lait/, ['lait']],
+    [/mozzarella.*rap|fior di latte rap/, ['rape']], [/julienne|taglio/, ['julienne']], [/mozzarella/, ['mozza']], [/burrata|stracciatella/, ['burrata']],
+    [/gorgonzola/, ['persille']], [/ricotta/, ['ricotta']], [/mascarpone/, ['mascarpone']], [/cream cheese/, ['cream']],
+    [/grana.*rap/, ['rape']], [/parmigiano|grana/, ['fromage', '#F2CF63', '#D8A93A']], [/comte/, ['fromage', '#F4D35E', '#C98F2A']],
+    [/cheddar/, ['bloc', '#F39C24', '#DB7F12']], [/feta|brique pur brebis/, ['bloc', '#FBFAF4', '#E9E4D4']], [/taleggio/, ['bloc', '#F2D7A0', '#D9A76A']],
+    [/ossau/, ['meule', '#F3E6B8', '#B0763C']], [/chevre/, ['buche']], [/camembert/, ['camembert']],
+    [/croissant/, ['croissant']], [/pains? au chocolat/, ['painchoc']], [/tartine|pain rustique/, ['tartine']], [/buns/, ['bun']], [/pain de mie/, ['paindemie']],
+    [/brownie/, ['brownie']], [/tartelette/, ['tartelette']], [/cannoli/, ['cannoli']], [/boudoir|biscuits cuiller|cuillers patissier/, ['boudoir']],
+    [/gateaux sales/, ['gateaux']], [/popiroll|cigarettes/, ['popiroll']],
+    [/glace.*vanille|creme glacee vanille|isigny/, ['glace', '#F7EBC2', '#FBF1D6']], [/chocolat 2|glace.*chocolat|glacee chocolat/, ['glace', '#7A4A2A', '#8B5A3C']],
+    [/cafe/, ['glace', '#A9744F', '#B98563']], [/rhum/, ['glace', '#E9D3A8', '#EEDDBA']], [/caramel/, ['glace', '#D9952B', '#E3A84A']],
+    [/sorbet.*framboise/, ['glace', '#D6336C', '#E25585']], [/sorbet.*fraise/, ['glace', '#E8453C', '#EE6A5E']], [/sorbet.*passion/, ['glace', '#F2B530', '#F5C75A']],
+    [/chocolat/, ['chocolat']], [/noisette/, ['noisette']], [/pignon/, ['pignon']], [/amande/, ['poudre', '#F1E2C4']],
+    [/sesame noir/, ['graines', '#2B2B2B']], [/sesame dore/, ['graines', '#D9A55B']], [/huile de sesame/, ['sesameHuile']], [/sesame/, ['graines', '#F3EBD3']],
+    [/cannelle/, ['cannelle']], [/badiane/, ['badiane']], [/girofle/, ['girofle']], [/poivre/, ['poivre']], [/espelette/, ['espelette']],
+    [/farine/, ['farine']], [/semoule/, ['semoule']], [/levure/, ['levure']], [/gelatine/, ['gelatine']], [/maizena/, ['maizena']],
+    [/sucre glace/, ['sucre', '#7E57C2']], [/cassonade/, ['cassonade']], [/sucre/, ['sucre']],
+    [/riz.*sushi/, ['riz', '#C62828']], [/riz thai/, ['riz', '#2E7D32']], [/riz/, ['riz', '#1B3A5C']],
+    [/sel adoucisseur/, ['selAdou']], [/fleur de sel/, ['fleurdesel']], [/sel/, ['sel']],
+    [/penne/, ['pates', 'penne']], [/conchiglioni/, ['pates', 'conchi']], [/tagliatelle|tagliolini|pappardelle/, ['pates', 'ruban']], [/fusill/, ['pates', 'fusilli']],
+    [/chapelure panko/, ['chapelure', '#F3E6C6']], [/chapelure/, ['chapelure']],
+    [/bouillon/, ['bouillon']], [/jus de veau/, ['jus']], [/confiture cerise/, ['confiture', '#5B1A2E']], [/confiture/, ['confiture']], [/preparation cerises/, ['cerises']],
+    [/miel/, ['miel']], [/nutella/, ['nutella']], [/pistache/, ['pistache']], [/ketchup/, ['ketchup']], [/mayonnaise/, ['mayo']], [/moutarde/, ['moutarde']],
+    [/soja sucree/, ['sauceSoja', '#F4D03F']], [/sauce soja/, ['sauceSoja']], [/tabasco/, ['tabasco']], [/balsamique/, ['balsamique']],
+    [/vinaigre de riz/, ['vinaigreRiz']], [/vinaigre/, ['vinaigre']], [/tartufata|truffe/, ['tartufata']],
+    [/huile.*olive/, ['olive']], [/friture|cuisinor/, ['huileBidon', '#F4D03F']], [/huile.*colza/, ['huileBidon', '#F2DC6B']], [/huile/, ['huile']],
+    [/arome vanille/, ['arome', '#4E342E']], [/fleur d.oranger/, ['arome', '#F6EEDC']], [/sauce piment|pimentee/, ['dosettes']],
+    [/cornichon/, ['cornichons']], [/capres/, ['capres']], [/guindilla/, ['guindilla']], [/olives/, ['olives']],
+    [/coulis/, ['coulis']], [/puree mandarine/, ['puree']], [/guacamole/, ['guacamole']], [/bearnaise/, ['bearnaise']], [/cocktail mix/, ['cocktail']],
+    [/graisse a demouler/, ['graisse']], [/vin rouge|bib/, ['vin']],
+    [/papier cuisson/, ['papierCuisson']], [/film alimentaire/, ['film']], [/poche/, ['poche']], [/etiquette/, ['etiquettes']], [/cartouche gaz/, ['gaz']],
+    [/sacs? (dechets|poubelle).*(transparent)/, ['sacs', '#DCEBF5']], [/sacs? poubelle.*blanc/, ['sacs', '#F7F7F7']], [/sacs? (dechets|poubelle)/, ['sacs', '#2B2B2B']],
+    [/pailles kraft/, ['paille', '#C9A06A']], [/paille/, ['paille', '#2B2B2B']], [/boites? a pizza/, ['pizzaBox']], [/boites? kraft/, ['boiteKraft']],
+    [/couvercle/, ['couvercle']], [/pots? a soupe/, ['potSoupe']], [/carres raines/, ['carres']],
+    [/lavettes.*bleu/, ['lavette', '#2B7BB9']], [/lavettes.*rose/, ['lavette', '#F06292']], [/gants/, ['gants']], [/tampon/, ['tampon']],
+    [/gel javel/, ['flacon', '#FFFFFF', '#2B7BB9']], [/javel|chlore/, ['javel']], [/savon.*rose|savon creme/, ['produit', '#F48FB1']], [/savon/, ['produit', '#81C784']],
+    [/vitres/, ['produit', '#4FC3F7']], [/sols/, ['produit', '#66BB6A']], [/elispray|spray/, ['spray', '#4FC3F7']], [/desinfectant|detergent/, ['produit', '#26A69A']],
+    [/wc|detartrant/, ['wc']], [/manche/, ['manche']], [/frange/, ['frange']],
+    [/papier toilette/, ['ptoilette']], [/bobine|devidage/, ['bobine']], [/essuie/, ['essuie']], [/serviette/, ['serviettes']]
+  ];
+  var FAM = { 'fruits': ['orange'], 'legumes': ['salade'], 'herbes': ['herbe'], 'boeuf': ['piece'], 'viande': ['piece'], 'poisson': ['dorade'], 'charcuterie': ['salami'], 'cremerie': ['fromage'], 'fromages': ['fromage'], 'glaces': ['glace', '#F7EBC2', '#FBF1D6'], 'patisserie': ['brownie'], 'boulangerie': ['tartine'], 'pain': ['bun'], 'entretien': ['produit', '#26A69A'], 'papier': ['bobine'], 'emballages': ['boiteKraft'], 'bar': ['paille', '#2B2B2B'], 'sauces': ['coulis'], 'farines': ['farine'], 'pates fraiches': ['pates', 'ruban'], 'tomates': ['tomateBoite'], 'desserts': ['cannoli'] };
+
+  function norm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/g, 'oe'); }
+  var cache = {};
+  function draw(spec) { var k = spec.join('|'); if (cache[k]) return cache[k]; var f = L[spec[0]]; var inner = f ? f.apply(null, spec.slice(1)) : L.carton(); return (cache[k] = '<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' + inner + '</svg>'); }
+  function specFor(p) {
+    var n = norm(p.nom);
+    for (var i = 0; i < R.length; i++) if (R[i][0].test(n)) return R[i][1];
+    var f = FAM[norm(p.famille)]; return f || ['carton'];
+  }
+  window.PRODUCT_ICONS = { forProduct: function (p) { return draw(specFor(p)); }, spec: specFor, draw: draw, keys: Object.keys(L) };
+})();
+
+</script>
+<script>
 var CONFIG = {etab: "rohan", nom: "Le Café Rohan", accent: "#1B3A5C", accentDark: "#122842", accentSoft: "#E5ECF5"};
 
 (function () {
@@ -381,7 +723,8 @@ function prodRow(p, q, last) {
     : '<button class="step" data-act="minus" data-k="' + esc(p.id) + '" aria-label="Retirer un">−</button>' +
       '<input class="qty" data-k="' + esc(p.id) + '" type="number" inputmode="decimal" min="0" step="any" value="' + (on ? fmtQ(q).replace(",", ".") : "") + '" placeholder="0" aria-label="Quantité ' + esc(p.nom) + '">' +
       '<button class="step plus" data-act="plus" data-k="' + esc(p.id) + '" aria-label="Ajouter un">+</button>';
-  return '<div class="prod' + (on ? " on" : "") + '" data-row="' + esc(p.id) + '"><div class="t"><span class="n">' + esc(p.nom) + '</span><span class="u">' + sub + '</span></div>' + right + '</div>';
+  var ico = window.PRODUCT_ICONS ? '<div class="ico">' + PRODUCT_ICONS.forProduct(p) + '</div>' : '';
+  return '<div class="prod' + (on ? " on" : "") + '" data-row="' + esc(p.id) + '">' + ico + '<div class="t"><span class="n">' + esc(p.nom) + '</span><span class="u">' + sub + '</span></div>' + right + '</div>';
 }
 
 function renderProds() {
