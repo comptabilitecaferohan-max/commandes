@@ -1057,19 +1057,21 @@ function applyRole() {
 }
 function logout() {
   $("banner").innerHTML = ""; S.rcpId = null; S.refusing = null;
-  S.code = ""; S.me = null; try { localStorage.removeItem("code-" + CONFIG.etab); } catch (e) {}
+  S.code = ""; S.me = null; try { localStorage.removeItem("code-" + CONFIG.etab); localStorage.removeItem("data-" + CONFIG.etab); } catch (e) {}
   $("loginCode").value = ""; showLogin("");
 }
 function tryLogin(c, silent) {
   if (tryLogin.busy === c) return;
   tryLogin.busy = c; S.code = c; $("loginBtn").disabled = true; $("loginBtn").textContent = "Vérification…";
-  api("login").then(function (me) {
-    tryLogin.busy = null; $("loginBtn").disabled = false; $("loginBtn").textContent = "Entrer";
+  loading = true;
+  api("getData").then(function (d) {
+    tryLogin.busy = null; loading = false; $("loginBtn").disabled = false; $("loginBtn").textContent = "Entrer";
     if (($("loginCode").value || "").replace(/\s/g, "") !== c) return;
-    S.me = me; try { localStorage.setItem("code-" + CONFIG.etab, c); } catch (e) {}
-    $("loginMsg").innerHTML = ""; $("login").hidden = true; applyRole(); setView(role() === "cuisine" ? "reception" : "accueil"); load();
+    S.me = d.me; try { localStorage.setItem("code-" + CONFIG.etab, c); } catch (e) {}
+    $("loginMsg").innerHTML = ""; $("login").hidden = true; applyRole(); setView(role() === "cuisine" ? "reception" : "accueil");
+    applyData(d);
   }, function (e) {
-    tryLogin.busy = null; $("loginBtn").disabled = false; $("loginBtn").textContent = "Entrer";
+    tryLogin.busy = null; loading = false; $("loginBtn").disabled = false; $("loginBtn").textContent = "Entrer";
     if (($("loginCode").value || "").replace(/\s/g, "") !== c) return;
     $("loginMsg").innerHTML = silent ? "" : '<div class="msg err">' + errText(e) + '</div>';
   });
@@ -1440,8 +1442,14 @@ var loading = false;
 function load() {
   if (!S.code) { showLogin(""); return; }
   if (loading) return; loading = true;
-  api("getData").then(function (d) {
-    loading = false; clearTimeout(loadTimer); if (!setMsgTop.t || !$("banner").textContent) $("banner").innerHTML = ""; else if (/ne répondent pas|pas accessibles/.test($("banner").textContent)) $("banner").innerHTML = "";
+  api("getData").then(function (d) { loading = false; applyData(d); }, function (e) {
+    loading = false; clearTimeout(loadTimer);
+    if (S.loaded.sups) return; /* données en cache déjà affichées : on garde, on réessaiera */
+    $("banner").innerHTML = '<div class="banner msg err">Les données ne sont pas accessibles : ' + errText(e) + '</div>';
+  });
+}
+function applyData(d, fromCache) {
+    if (!fromCache) { clearTimeout(loadTimer); try { localStorage.setItem("data-" + CONFIG.etab, JSON.stringify(d)); } catch (e) {} } if (!setMsgTop.t || !$("banner").textContent) $("banner").innerHTML = ""; else if (/ne répondent pas|pas accessibles/.test($("banner").textContent)) $("banner").innerHTML = "";
     S.sups = d.sups || []; S.prods = d.prods || []; S.cmds = d.cmds || []; S.settings = d.settings || {};
     var first = !S.loaded.sups;
     S.loaded.sups = S.loaded.prods = S.loaded.cmds = true;
@@ -1452,11 +1460,15 @@ function load() {
     if (d.me) { S.me = d.me; applyRole(); }
     if (!(ae && ae.matches && ae.matches(".qty, input[type=search], #rem, #par, .suprow input, #sig, #ccAll, #npNom, #npUnite, #npFam, #flNom, #flQ, #flU, #nsNom, #nsCat, #nsMail, .rqin, #rcpPar, #rcpRem, #refMotif"))) renderAll();
     else { renderSide(); if (S.view === "accueil") renderHome(); }
-  }, function (e) {
-    loading = false; clearTimeout(loadTimer);
-    $("banner").innerHTML = '<div class="banner msg err">Les données ne sont pas accessibles : ' + errText(e) + '</div>';
-  });
 }
+/* Ouverture instantanée : on affiche tout de suite les dernières données connues, puis on rafraîchit. */
+(function () {
+  if (!S.code) return;
+  try { var d = JSON.parse(localStorage.getItem("data-" + CONFIG.etab) || "null"); } catch (e) { d = null; }
+  if (!d || !d.me) return;
+  S.me = d.me; $("login").hidden = true; applyRole(); setView(d.me.role === "cuisine" ? "reception" : "accueil");
+  applyData(d, true);
+})();
 load();
 setInterval(function () { if (document.visibilityState === "visible" && !S.sending) load(); }, 60000);
 document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") load(); });
