@@ -183,6 +183,13 @@ button.kpi{cursor:pointer}
  .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
  .tile .av{width:34px;height:34px}
 }
+.topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:10px;min-height:52px;padding:calc(6px + env(safe-area-inset-top)) 16px 6px;background:rgba(27,58,92,.97);color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent;box-shadow:0 1px 0 rgba(0,0,0,.08)}
+.topbar[hidden]{display:none}
+.topbar .tb-back{height:38px;padding:0 14px 0 8px;border:0;border-radius:10px;background:rgba(255,255,255,.14);color:#fff;font-size:15px;font-weight:700;display:inline-flex;align-items:center;gap:4px;flex:none}
+.topbar .tb-back svg{width:20px;height:20px}
+.topbar .tb-t{flex:1;min-width:0;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .tb-up{font-size:12px;opacity:.75;flex:none}
+.head .backhome{display:none}
 </style>
 </head>
 <body>
@@ -200,6 +207,11 @@ button.kpi{cursor:pointer}
   </nav>
 
   <main class="main">
+    <div class="topbar" id="topbar" hidden role="button" aria-label="Remonter en haut de la page">
+      <button class="tb-back" data-act="view" data-v="accueil" aria-label="Retour à l'accueil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Accueil</button>
+      <div class="tb-t" id="tbTitle"></div>
+      <span class="tb-up">▲ haut</span>
+    </div>
     <div id="banner"></div>
 
     <section id="v-accueil" class="view" hidden>
@@ -1107,12 +1119,26 @@ function selectSup(id) {
   renderAll();
 }
 
+function setTopTitle() {
+  var t = $("tbTitle"); if (!t) return;
+  if (S.view === "commander") t.textContent = ($("supName") && $("supName").textContent) || "Commande";
+  else if (S.view === "historique") t.textContent = "Historique";
+  else if (S.view === "reglages") t.textContent = "Réglages";
+  else t.textContent = "";
+}
+document.addEventListener("click", function (ev) {
+  var bar = ev.target.closest("#topbar"); if (!bar || ev.target.closest(".tb-back")) return;
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
+new MutationObserver(setTopTitle).observe(document.getElementById("supName"), { childList: true, characterData: true, subtree: true });
+
 function setView(v) {
   S.view = v;
   ["accueil", "commander", "historique", "reglages"].forEach(function (x) { $("v-" + x).hidden = x !== v; });
   document.querySelectorAll(".tab,.htop nav button").forEach(function (b) { b.setAttribute("aria-current", String(b.dataset.v === v)); });
   document.body.classList.toggle("not-order", v !== "commander");
   document.body.classList.toggle("home", v === "accueil");
+  $("topbar").hidden = v === "accueil"; setTopTitle();
   if (v === "accueil") renderHome();
   window.scrollTo(0, 0);
   if (v === "historique") renderHist();
