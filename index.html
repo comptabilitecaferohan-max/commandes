@@ -183,21 +183,66 @@ button.kpi{cursor:pointer}
  .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
  .tile .av{width:34px;height:34px}
 }
-.topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:10px;min-height:52px;padding:calc(6px + env(safe-area-inset-top)) 16px 6px;background:rgba(27,58,92,.97);color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent;box-shadow:0 1px 0 rgba(0,0,0,.08)}
+.topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:10px;min-height:52px;padding:calc(6px + env(safe-area-inset-top)) 16px 6px;background:#1B3A5C;color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent;box-shadow:0 1px 0 rgba(0,0,0,.08)}
 .topbar[hidden]{display:none}
 .topbar .tb-back{height:38px;padding:0 14px 0 8px;border:0;border-radius:10px;background:rgba(255,255,255,.14);color:#fff;font-size:15px;font-weight:700;display:inline-flex;align-items:center;gap:4px;flex:none}
 .topbar .tb-back svg{width:20px;height:20px}
 .topbar .tb-t{flex:1;min-width:0;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .topbar .tb-up{font-size:12px;opacity:.75;flex:none}
 .head .backhome{display:none}
+
+.topbar{flex-wrap:wrap}
+.topbar .tb-ic{width:38px;height:38px;border:0;border-radius:10px;background:rgba(255,255,255,.14);color:#fff;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.topbar .tb-ic svg{width:20px;height:20px}
+.topbar .tb-sbox{flex-basis:100%;padding:2px 0 4px}
+.topbar .tb-sbox[hidden]{display:none}
+.topbar .tb-sbox input{width:100%;height:40px;border:0;border-radius:10px;padding:0 12px;font-size:16px;color:var(--ink);background:#fff;outline:none}
+body.r-cuisine .tb-back{display:none}
+.login{position:fixed;inset:0;z-index:100;background:#1B3A5C;display:flex;align-items:center;justify-content:center;padding:24px}
+.login[hidden]{display:none}
+.login .box{width:100%;max-width:360px;background:#fff;border-radius:18px;padding:26px 22px;display:flex;flex-direction:column;gap:14px;text-align:center}
+.login img{width:72px;height:72px;border-radius:16px;margin:0 auto}
+.login h2{margin:0;font-size:22px}
+.login p{margin:0;color:var(--mut);font-size:14px}
+.login input{height:56px;border:1px solid var(--line2);border-radius:12px;text-align:center;font-size:26px;letter-spacing:.3em;font-weight:700}
+.login button{height:52px;border:0;border-radius:12px;background:#E27B22;color:#fff;font-size:17px;font-weight:700}
+.st{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.st.v{background:#FEF3C7;color:#92400E}.st.e{background:var(--accent-soft);color:var(--accent-dark)}.st.r{background:var(--danger-soft);color:var(--danger)}.st.ok{background:#DCFCE7;color:#166534}.st.ko{background:#FFE4E6;color:#9F1239}
+.pend{border-left:4px solid #E27B22}
+.pend .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.rrow{display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:12px}
+.rrow.miss{border-color:#F43F5E;background:#FFF1F2}
+.rrow .rn{font-weight:600;font-size:15px}.rrow .rq{font-size:13px;color:var(--mut)}
+.rrow .rc{display:flex;gap:6px;align-items:center}
+.rrow .rc input{width:74px;height:40px;border:1px solid var(--line2);border-radius:9px;text-align:center;font-size:16px}
+.rrow .rc button{height:40px;padding:0 10px;border-radius:9px;border:1px solid var(--line2);background:#fff;font-weight:700;font-size:13px}
+.rrow .rc button.okb[aria-pressed="true"]{background:#16A34A;border-color:#16A34A;color:#fff}
+.rrow .rc button.kob[aria-pressed="true"]{background:#E11D48;border-color:#E11D48;color:#fff}
+.rlist{display:flex;flex-direction:column;gap:8px;max-width:820px}
+.who-chip{font-size:12px;opacity:.85}
+body:not(.r-responsable) [data-v="reglages"],body:not(.r-responsable) #btnEdit{display:none!important}
+body.r-cuisine [data-v="accueil"],body.r-cuisine .supselect,body.r-cuisine .suplist,body.r-cuisine .supsearch{display:none!important}
+body.r-responsable .fpar{display:none}
+@media (max-width:820px){.rrow{grid-template-columns:1fr}.rrow .rc input{flex:1}}
 </style>
 </head>
 <body>
+<div class="login" id="login" hidden>
+  <form class="box" id="loginForm" autocomplete="off">
+    <img src="apple-touch-icon.png" alt="">
+    <h2>Commandes Rohan</h2>
+    <p>Entrez votre code d'accès</p>
+    <input id="loginCode" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="10" aria-label="Code d'accès" autocomplete="off">
+    <button type="submit" id="loginBtn">Entrer</button>
+    <div id="loginMsg" aria-live="polite"></div>
+  </form>
+</div>
 <div class="app">
   <nav class="side" aria-label="Fournisseurs">
     <div class="brand"><small>Commandes fournisseurs</small><h1 id="etabName">Le Café Rohan</h1></div>
     <div class="tabs" role="tablist">
       <button class="tab" data-act="view" data-v="accueil" aria-current="false">Accueil</button>
+      <button class="tab" data-act="view" data-v="reception" aria-current="false">Réceptions</button>
       <button class="tab" data-act="view" data-v="historique" aria-current="false">Historique</button>
       <button class="tab" data-act="view" data-v="reglages" aria-current="false">Réglages</button>
     </div>
@@ -211,17 +256,20 @@ button.kpi{cursor:pointer}
       <button class="tb-back" data-act="view" data-v="accueil" aria-label="Retour à l'accueil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Accueil</button>
       <div class="tb-t" id="tbTitle"></div>
       <span class="tb-up">▲ haut</span>
+      <button class="tb-ic" id="tbSearchBtn" data-act="tbSearch" aria-label="Rechercher un produit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
+      <div class="tb-sbox" id="tbSbox" hidden><input id="tbQ" type="search" placeholder="Chercher un produit…" aria-label="Chercher un produit"></div>
     </div>
     <div id="banner"></div>
 
     <section id="v-accueil" class="view" hidden>
       <div class="htop">
         <div class="hb"><small>Commandes fournisseurs</small><strong id="homeName">Le Café Rohan</strong></div>
-        <nav><button data-act="view" data-v="accueil" aria-current="true">Accueil</button><button data-act="view" data-v="historique" aria-current="false">Historique</button><button data-act="view" data-v="reglages" aria-current="false">Réglages</button></nav>
+        <nav><button data-act="view" data-v="accueil" aria-current="true">Accueil</button><button data-act="view" data-v="reception" aria-current="false">Réceptions</button><button data-act="view" data-v="historique" aria-current="false">Historique</button><button data-act="view" data-v="reglages" aria-current="false">Réglages</button><button data-act="logout" class="who-chip" id="whoChip">Déconnexion</button></nav>
         <label class="hsearch"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#AFC0D4" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="homeQ" type="search" placeholder="Chercher un fournisseur ou un produit" aria-label="Chercher un fournisseur ou un produit"></label>
       </div>
       <div class="hbody">
         <div class="hhello"><h2 id="homeHello">Bonjour</h2><span id="homeSub"></span></div>
+        <div id="homePending"></div>
         <div id="homeKpis" class="kpis"></div>
         <div id="homeTiles"></div>
       </div>
@@ -259,13 +307,18 @@ button.kpi{cursor:pointer}
         <div class="footrow">
           <div class="sum"><b id="sumCount">0 produit</b><span id="sumTo"></span></div>
           <label class="field" style="max-width:190px"><span>Livraison souhaitée</span><input id="liv" type="date"></label>
-          <label class="field" style="max-width:170px"><span>Commandé par</span><input id="par" placeholder="Votre prénom" autocomplete="given-name"></label>
+          <label class="field fpar" style="max-width:170px"><span>Commandé par</span><input id="par" placeholder="Votre prénom" autocomplete="given-name"></label>
           <label class="field w2"><span>Remarque pour le fournisseur</span><input id="rem" placeholder="Livraison avant 10h, merci"></label>
-          <button class="send" data-act="askSend"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l16-8-6 16-3-7-7-1z"/></svg>Envoyer la commande</button>
+          <button class="send" data-act="askSend"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l16-8-6 16-3-7-7-1z"/></svg><span id="sendLbl">Envoyer la commande</span></button>
         </div>
         <div id="confirmArea"></div>
         <div id="sendMsg" aria-live="polite"></div>
       </div>
+    </section>
+
+    <section id="v-reception" class="view" hidden>
+      <div class="head"><div class="ti"><h2>Réceptions</h2><p id="rcpSub">Cochez ce qui est arrivé. S'il manque quelque chose, un mail de demande d'avoir part au fournisseur.</p></div><button class="btn ghost" data-act="logout">Changer de code</button></div>
+      <div class="content"><div id="rcpArea"></div><div id="rcpMsg" aria-live="polite"></div></div>
     </section>
 
     <section id="v-historique" class="view" hidden>
@@ -754,8 +807,12 @@ var S = {
   db: null, mcp: null, user: null, me: null,
   sups: [], prods: [], cmds: [], settings: {},
   supId: null, view: "commander", fam: "", q: "", supQ: "", edit: false,
-  carts: {}, confirming: false, sending: false, loaded: {sups: false, prods: false, cmds: false}
+  carts: {}, confirming: false, sending: false, loaded: {sups: false, prods: false, cmds: false},
+  code: "", me: null, rcpId: null, rcpVals: {}, refusing: null, busy: {}
 };
+try { S.code = localStorage.getItem("code-" + CONFIG.etab) || ""; } catch (e) {}
+function role() { return S.me ? S.me.role : ""; }
+function isResp() { return role() === "responsable"; }
 
 function $(id) { return document.getElementById(id); }
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]; }); }
@@ -894,7 +951,7 @@ function renderConfirm() {
   var s = sup(), area = $("confirmArea");
   if (!S.confirming || !s) { area.innerHTML = ""; return; }
   var lines = cartLines(s.id), to = emailsOf(s.email);
-  area.innerHTML = '<div class="confirm"><div class="grow">Envoyer ' + esc(plural(lines.length, "produit", "produits")) + ' à <b>' + esc(s.nom) + '</b> (' + esc(to.join(", ")) + ')' + ($("liv").value ? ', livraison ' + esc(frDay($("liv").value)) : "") + ' ?</div>' +
+  area.innerHTML = '<div class="confirm"><div class="grow">' + (isResp() ? 'Envoyer ' : 'Transmettre pour validation (Yann ou Pierre) ') + esc(plural(lines.length, "produit", "produits")) + ' pour <b>' + esc(s.nom) + '</b> (' + esc(to.join(", ")) + ')' + ($("liv").value ? ', livraison ' + esc(frDay($("liv").value)) : "") + ' ?</div>' +
     '<button class="btn" data-act="cancelSend">Annuler</button><button class="btn pri" data-act="doSend"' + (S.sending ? " disabled" : "") + '>' + (S.sending ? "Envoi…" : "Confirmer l'envoi") + '</button></div>';
 }
 
@@ -906,14 +963,15 @@ function renderHist() {
   sel.value = cur;
   if (!S.loaded.cmds) { $("histList").innerHTML = '<div class="empty">Chargement…</div>'; return; }
   var list = S.cmds.filter(function (c) { return !sel.value || c.fournisseurId === sel.value; });
-  if (!list.length) { $("histList").innerHTML = '<div class="empty">Aucune commande envoyée pour l\'instant.</div>'; return; }
+  if (!list.length) { $("histList").innerHTML = '<div class="empty">Aucune commande pour l\'instant.</div>'; return; }
   var ids = list.map(function (c) { return c.envoyePar; }).filter(Boolean);
   var draw = function (ps) {
     $("histList").innerHTML = list.map(function (c) {
       var who = c.envoyePar ? String(c.envoyePar) : "";
       var lines = Array.isArray(c.lignes) ? c.lignes : [];
-      return '<details class="card"><summary><span class="when">' + esc(frDate(c.envoyeLe)) + '</span><span class="nm">' + esc(c.fournisseurNom || "") + '</span><span class="who">' + esc(plural(lines.length, "ligne", "lignes")) + (who ? " · par " + esc(who) : "") + '</span></summary>' +
-        '<div class="meta">Envoyée à ' + esc((c.emails || []).join(", ")) + (c.livraison ? " · livraison " + esc(frDay(c.livraison)) : "") + '</div>' +
+      return '<details class="card"><summary><span class="when">' + esc(frDate(c.envoyeLe || c.creeLe)) + '</span><span class="nm">' + esc(c.fournisseurNom || "") + '</span>' + stBadge(c) + '<span class="who">' + esc(plural(lines.length, "ligne", "lignes")) + (who ? " · par " + esc(who) : "") + '</span></summary>' +
+        '<div class="meta">' + (c.statut === "envoyée" ? "Envoyée à " + esc((c.emails || []).join(", ")) : "") + (c.validePar ? " · " + (c.statut === "refusée" ? "refusée" : "validée") + " par " + esc(c.validePar) : "") + (c.motifRefus ? " (" + esc(c.motifRefus) + ")" : "") + (c.livraison ? " · livraison " + esc(frDay(c.livraison)) : "") + '</div>' +
+        (c.reception ? '<div class="meta">Réception contrôlée par ' + esc(c.reception.par) + ' le ' + esc(frDate(c.reception.le)) + (c.reception.lignes.some(function (l) { return l.manque > 0; }) ? ' – manquants : ' + esc(c.reception.lignes.filter(function (l) { return l.manque > 0; }).map(function (l) { return fmtQ(l.manque) + " " + (l.unite || "") + " " + l.nom; }).join(", ")) + (c.reception.avoirEnvoye ? " (avoir demandé)" : " (avoir à demander à la main : pas d'adresse mail)") : "") + '</div>' : "") +
         '<ul>' + lines.map(function (l) { return '<li>' + esc(fmtQ(l.q)) + ' ' + esc(l.unite || "") + ' – ' + esc(l.nom) + '</li>'; }).join("") + '</ul>' +
         (c.remarque ? '<div class="meta">Remarque : ' + esc(c.remarque) + '</div>' : "") +
         '<button class="btn sm" data-act="reorder" data-id="' + esc(c.id) + '">Recommander la même chose</button></details>';
@@ -940,6 +998,7 @@ function renderAll() {
   if (S.view === "historique") renderHist();
   if (S.view === "reglages") renderAdmin();
   if (S.view === "accueil") renderHome();
+  if (S.view === "reception") renderRcp();
 }
 
 /* ---------- cart actions ---------- */
@@ -960,16 +1019,13 @@ function setQty(key, q) {
 var API_URL = "https://script.google.com/macros/s/AKfycby4uQOXtb8Mxxcc_YumhKX7_nqtbSIyd-t3Qvo-ew-gl_fmJncOJrTl2wWmFuZGjkzq/exec";
 function api(fn) {
   var args = [].slice.call(arguments, 1);
+  var p;
   if (window.google && google.script && google.script.run) {
-    return new Promise(function (res, rej) {
-      var r = google.script.run.withSuccessHandler(res).withFailureHandler(rej);
-      r[fn].apply(r, args);
-    });
-  }
-  return fetch(API_URL, {
+    p = new Promise(function (res, rej) { google.script.run.withSuccessHandler(res).withFailureHandler(rej).call(S.code, fn, args); });
+  } else p = fetch(API_URL, {
     method: "POST", credentials: "omit", redirect: "follow",
     headers: { "Content-Type": "text/plain;charset=utf-8" },
-    body: JSON.stringify({ fn: fn, args: args })
+    body: JSON.stringify({ code: S.code, fn: fn, args: args })
   }).then(function (r) {
     if (!r.ok) throw new Error("Serveur indisponible (" + r.status + "), réessayez.");
     return r.json();
@@ -980,8 +1036,44 @@ function api(fn) {
     if (e instanceof TypeError) throw new Error("Pas de connexion au serveur, vérifiez le réseau.");
     throw e;
   });
+  return p.catch(function (e) {
+    var m = String(e && e.message || "");
+    if (/CODE:/.test(m)) { var mm = m.replace(/^.*CODE:\s*/, ""); showLogin(mm); throw new Error(mm); }
+    throw e;
+  });
 }
-function errText(e) { return esc((e && e.message) ? e.message.replace(/^Exception: /, "") : "Erreur inconnue, réessayez."); }
+function errText(e) { return esc((e && e.message) ? e.message.replace(/^Exception: /, "").replace(/^CODE:\s*/, "") : "Erreur inconnue, réessayez."); }
+
+/* ---------- connexion par code ---------- */
+function showLogin(msg) {
+  S.me = null; $("login").hidden = false; applyRole();
+  $("loginMsg").innerHTML = msg ? '<div class="msg err">' + esc(msg) + '</div>' : "";
+  setTimeout(function () { try { $("loginCode").focus(); } catch (e) {} }, 50);
+}
+function applyRole() {
+  ["responsable", "commande", "cuisine"].forEach(function (r) { document.body.classList.toggle("r-" + r, role() === r); });
+  $("whoChip").textContent = S.me ? S.me.nom + " · déconnexion" : "Déconnexion";
+  $("sendLbl").textContent = isResp() ? "Envoyer la commande" : "Envoyer pour validation";
+}
+function logout() {
+  $("banner").innerHTML = ""; S.rcpId = null; S.refusing = null;
+  S.code = ""; S.me = null; try { localStorage.removeItem("code-" + CONFIG.etab); } catch (e) {}
+  $("loginCode").value = ""; showLogin("");
+}
+$("loginForm").addEventListener("submit", function (ev) {
+  ev.preventDefault();
+  var c = ($("loginCode").value || "").replace(/\s/g, "");
+  if (!/^\d{4,10}$/.test(c)) { $("loginMsg").innerHTML = '<div class="msg err">Entrez votre code (chiffres uniquement).</div>'; return; }
+  S.code = c; $("loginBtn").disabled = true; $("loginBtn").textContent = "Vérification…";
+  api("login").then(function (me) {
+    $("loginBtn").disabled = false; $("loginBtn").textContent = "Entrer";
+    S.me = me; try { localStorage.setItem("code-" + CONFIG.etab, c); } catch (e) {}
+    $("login").hidden = true; applyRole(); setView(role() === "cuisine" ? "reception" : "accueil"); load();
+  }, function (e) {
+    $("loginBtn").disabled = false; $("loginBtn").textContent = "Entrer";
+    $("loginMsg").innerHTML = '<div class="msg err">' + errText(e) + '</div>';
+  });
+});
 
 function askSend() {
   setMsg("sendMsg", "", "");
@@ -990,7 +1082,7 @@ function askSend() {
   if (!lines.length) { setMsg("sendMsg", "err", "Ajoutez au moins un produit avant d'envoyer."); return; }
   var to = emailsOf(s.email);
   if (!to.length || !to.every(validEmail)) { setMsg("sendMsg", "warn", "Il manque une adresse mail valide pour " + esc(s.nom) + ". Renseignez-la dans <a href=\"#\" data-act=\"view\" data-v=\"reglages\">Réglages</a>."); return; }
-  if (!($("par").value || "").trim()) { setMsg("sendMsg", "warn", "Indiquez votre prénom dans « Commandé par » avant d'envoyer."); $("par").focus(); return; }
+  if (!isResp() && !($("par").value || "").trim()) { setMsg("sendMsg", "warn", "Indiquez votre prénom dans « Commandé par » avant d'envoyer."); $("par").focus(); return; }
   S.confirming = true; renderConfirm();
 }
 
@@ -1003,8 +1095,9 @@ function doSend() {
     delete S.carts[s.id]; saveCarts();
     S.sending = false; S.confirming = false;
     $("rem").value = "";
-    rec.id = "new" + Date.now(); S.cmds.unshift(rec);
-    setMsg("sendMsg", "ok", "Commande envoyée à " + esc(s.nom) + " (" + esc((rec.emails || []).join(", ")) + ").");
+    S.cmds.unshift(rec);
+    if (rec.statut === "à valider") setMsg("sendMsg", "ok", "Commande transmise. Elle partira chez " + esc(s.nom) + " dès que Yann ou Pierre l'aura validée.");
+    else setMsg("sendMsg", "ok", "Commande envoyée à " + esc(s.nom) + " (" + esc((rec.emails || []).join(", ")) + ").");
     renderAll(); load();
   }, function (e) {
     S.sending = false; S.confirming = false; renderConfirm();
@@ -1074,15 +1167,18 @@ function renderHome() {
   var list = activeSups();
   var enCours = list.filter(function (s) { return cartLines(s.id).length; });
   var monday = dayStart(now); monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
-  var semaine = S.cmds.filter(function (c) { return c.envoyeLe && new Date(c.envoyeLe) >= monday; }).length;
+  var semaine = S.cmds.filter(function (c) { return c.statut === "envoyée" && c.envoyeLe && new Date(c.envoyeLe) >= monday; }).length;
+  var pend = S.cmds.filter(function (c) { return c.statut === "à valider"; });
+  var aCtrl = toReceive().length;
+  renderPending(pend);
   var last = S.cmds[0];
   var sansMail = list.filter(function (s) { return !emailsOf(s.email).length; }).length;
   var who = last && last.envoyePar ? String(last.envoyePar) : "";
   $("homeKpis").innerHTML =
     '<div class="kpi' + (enCours.length ? " hl" : "") + '"><b>' + enCours.length + '</b><span>' + (enCours.length > 1 ? "commandes en cours, pas encore envoyées" : "commande en cours, pas encore envoyée") + '</span></div>' +
-    '<button class="kpi" data-act="view" data-v="historique"><b>' + semaine + '</b><span>' + (semaine > 1 ? "commandes envoyées" : "commande envoyée") + ' cette semaine</span></button>' +
-    '<div class="kpi"><b class="sm">' + (last ? esc(last.fournisseurNom || "") : "—") + '</b><span>' + (last ? "dernière commande : " + esc(relDay(last.envoyeLe)) + " " + esc(new Date(last.envoyeLe).toLocaleTimeString("fr-FR", {hour: "2-digit", minute: "2-digit"})) + (who ? " · par " + esc(who) : "") : "aucune commande envoyée depuis l'appli") + '</span></div>' +
-    '<button class="kpi" data-act="view" data-v="reglages"><b>' + sansMail + '</b><span>' + (sansMail > 1 ? "fournisseurs sans adresse mail" : "fournisseur sans adresse mail") + '</span></button>';
+    '<div class="kpi' + (pend.length ? " hl" : "") + '"><b>' + pend.length + '</b><span>' + (pend.length > 1 ? "commandes à valider" : "commande à valider") + '</span></div>' +
+    '<button class="kpi' + (aCtrl ? " hl" : "") + '" data-act="view" data-v="reception"><b>' + aCtrl + '</b><span>' + (aCtrl > 1 ? "livraisons à contrôler" : "livraison à contrôler") + '</span></button>' +
+    '<button class="kpi" data-act="view" data-v="historique"><b>' + semaine + '</b><span>' + (semaine > 1 ? "commandes envoyées" : "commande envoyée") + ' cette semaine' + (last && last.envoyePar ? "" : "") + '</span></button>';
   var q = ($("homeQ").value || "").trim().toLowerCase();
   var shown = list.filter(function (s) {
     if (!q) return true;
@@ -1110,6 +1206,101 @@ function renderHome() {
   }).join("");
 }
 
+
+/* ---------- statuts, validation, réception ---------- */
+function stBadge(c) {
+  if (c.statut === "à valider") return '<span class="st v">À valider</span>';
+  if (c.statut === "refusée") return '<span class="st r">Refusée</span>';
+  if (c.reception) return c.reception.lignes.some(function (l) { return l.manque > 0; }) ? '<span class="st ko">Reçue incomplète</span>' : '<span class="st ok">Reçue</span>';
+  return '<span class="st e">Envoyée</span>';
+}
+function toReceive() {
+  var lim = Date.now() - 21 * 864e5;
+  return S.cmds.filter(function (c) { return c.statut === "envoyée" && !c.reception && c.envoyeLe && new Date(c.envoyeLe).getTime() > lim && /^r\d+$/.test(c.id || ""); });
+}
+function linesHtml(c) { return '<ul>' + (c.lignes || []).map(function (l) { return '<li>' + esc(fmtQ(l.q)) + ' ' + esc(l.unite || "") + ' – ' + esc(l.nom) + '</li>'; }).join("") + '</ul>'; }
+function renderPending(pend) {
+  var el = $("homePending"); if (!el) return;
+  if (!pend.length || role() === "cuisine") { el.innerHTML = ""; return; }
+  el.innerHTML = '<div class="section">' + (isResp() ? "Commandes à valider" : "En attente de validation par Yann ou Pierre") + '</div><div class="list">' + pend.map(function (c) {
+    var busy = S.busy[c.id];
+    return '<div class="card pend"><div style="display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center"><span class="nm" style="font-weight:700;flex:1">' + esc(c.fournisseurNom) + '</span><span class="who">' + esc(frDate(c.creeLe)) + (c.envoyePar ? " · par " + esc(c.envoyePar) : "") + (c.livraison ? " · livraison " + esc(frDay(c.livraison)) : "") + '</span></div>' +
+      linesHtml(c) + (c.remarque ? '<div class="meta">Remarque : ' + esc(c.remarque) + '</div>' : "") +
+      (isResp() ? (S.refusing === c.id
+        ? '<div class="acts"><input id="refMotif" class="field" style="flex:1;min-width:180px;height:40px;border:1px solid var(--line2);border-radius:9px;padding:0 10px" placeholder="Motif (facultatif)"><button class="btn sm" data-act="refuseCancel">Annuler</button><button class="btn sm danger" data-act="refuseOk" data-id="' + esc(c.id) + '"' + (busy ? " disabled" : "") + '>Confirmer le refus</button></div>'
+        : '<div class="acts"><button class="btn pri" data-act="validate" data-id="' + esc(c.id) + '"' + (busy ? " disabled" : "") + '>' + (busy ? "Envoi…" : "Valider et envoyer au fournisseur") + '</button><button class="btn danger" data-act="refuse" data-id="' + esc(c.id) + '">Refuser</button></div>') : "") +
+      '<div id="pm-' + esc(c.id) + '"></div></div>';
+  }).join("") + '</div>';
+}
+function validateCmd(id) {
+  S.busy[id] = true; renderHome();
+  api("validateOrder", id).then(function (rec) {
+    delete S.busy[id]; S.cmds = S.cmds.map(function (c) { return c.id === id ? rec : c; });
+    renderHome(); setMsgTop("ok", "Commande " + esc(rec.fournisseurNom) + " envoyée au fournisseur."); load();
+  }, function (e) { delete S.busy[id]; renderHome(); setMsgTop("err", "Validation impossible : " + errText(e)); });
+}
+function refuseCmd(id) {
+  var motif = ($("refMotif") && $("refMotif").value || "").trim();
+  S.busy[id] = true; renderHome();
+  api("refuseOrder", id, motif).then(function (rec) {
+    delete S.busy[id]; S.refusing = null; S.cmds = S.cmds.map(function (c) { return c.id === id ? rec : c; });
+    renderHome(); setMsgTop("ok", "Commande " + esc(rec.fournisseurNom) + " refusée."); load();
+  }, function (e) { delete S.busy[id]; renderHome(); setMsgTop("err", errText(e)); });
+}
+function setMsgTop(kind, html) {
+  $("banner").innerHTML = '<div class="banner msg ' + kind + '">' + html + '</div>';
+  clearTimeout(setMsgTop.t); setMsgTop.t = setTimeout(function () { $("banner").innerHTML = ""; }, 7000);
+}
+function rcpVals(c) {
+  if (!S.rcpVals[c.id]) S.rcpVals[c.id] = (c.lignes || []).map(function (l) { return l.q; });
+  return S.rcpVals[c.id];
+}
+function renderRcp() {
+  var el = $("rcpArea"); if (!el) return;
+  if (!S.loaded.cmds) { el.innerHTML = '<div class="empty">Chargement…</div>'; return; }
+  var list = toReceive();
+  var c = S.rcpId ? S.cmds.find(function (x) { return x.id === S.rcpId; }) : null;
+  if (c && c.statut === "envoyée" && !c.reception) {
+    var v = rcpVals(c), manq = 0;
+    var rows = (c.lignes || []).map(function (l, i) {
+      var r = v[i], miss = r < l.q; if (miss) manq++;
+      return '<div class="rrow' + (miss ? " miss" : "") + '"><div><div class="rn">' + esc(l.nom) + '</div><div class="rq">Commandé : ' + esc(fmtQ(l.q)) + ' ' + esc(l.unite || "") + (miss ? ' · <b style="color:#BE123C">manque ' + esc(fmtQ(Math.round((l.q - r) * 1000) / 1000)) + ' ' + esc(l.unite || "") + '</b>' : "") + '</div></div>' +
+        '<div class="rc"><button class="okb" data-act="rcpOk" data-i="' + i + '" aria-pressed="' + (r >= l.q) + '">✓ Reçu</button><input class="rqin" data-i="' + i + '" type="number" inputmode="decimal" min="0" step="any" value="' + esc(String(r)) + '" aria-label="Quantité reçue ' + esc(l.nom) + '"><button class="kob" data-act="rcpKo" data-i="' + i + '" aria-pressed="' + (r === 0) + '">✗ Manquant</button></div></div>';
+    }).join("");
+    var par = ""; try { par = localStorage.getItem("par-" + CONFIG.etab) || ""; } catch (e) {}
+    el.innerHTML = '<button class="btn sm" data-act="rcpBack" style="margin-bottom:10px">← Toutes les livraisons</button>' +
+      '<div class="card" style="margin-bottom:10px"><b>' + esc(c.fournisseurNom) + '</b><div class="meta">Commande du ' + esc(frDate(c.envoyeLe)) + (c.livraison ? " · livraison prévue " + esc(frDay(c.livraison)) : "") + (c.envoyePar ? " · par " + esc(c.envoyePar) : "") + '</div></div>' +
+      '<div class="rlist">' + rows + '</div>' +
+      '<div class="foot" style="position:static;margin-top:12px;border-radius:12px;border:1px solid var(--line)"><div class="footrow">' +
+      (isResp() ? "" : '<label class="field" style="max-width:200px"><span>Contrôlé par</span><input id="rcpPar" value="' + esc(par) + '" placeholder="Votre prénom"></label>') +
+      '<label class="field w2"><span>Remarque (produit abîmé, etc.)</span><input id="rcpRem" placeholder="Facultatif"></label>' +
+      '<button class="send" data-act="rcpSave"' + (S.busy.rcp ? " disabled" : "") + '>' + (S.busy.rcp ? "Enregistrement…" : (manq ? "Valider – " + manq + (manq > 1 ? " manquants" : " manquant") + " (mail d'avoir)" : "Valider : tout est reçu")) + '</button></div>' +
+      (manq ? '<div class="msg warn">Un mail de demande d\'avoir partira à ' + esc(c.fournisseurNom) + ' pour ' + manq + (manq > 1 ? " produits manquants." : " produit manquant.") + '</div>' : "") + '</div>';
+    return;
+  }
+  S.rcpId = null;
+  var done = S.cmds.filter(function (x) { return x.reception; }).slice(0, 8);
+  el.innerHTML = (list.length ? '<div class="section">Livraisons à contrôler</div><div class="list">' + list.map(function (x) {
+      return '<button class="card" data-act="rcpOpen" data-id="' + esc(x.id) + '" style="text-align:left;font:inherit;color:inherit;width:100%"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="font-weight:700;flex:1">' + esc(x.fournisseurNom) + '</span><span class="who">' + esc(plural((x.lignes || []).length, "produit", "produits")) + '</span></div><div class="meta" style="margin:4px 0 0">Commandée ' + esc(frDate(x.envoyeLe)) + (x.livraison ? " · livraison " + esc(frDay(x.livraison)) : "") + '</div></button>';
+    }).join("") + '</div>' : '<div class="empty">Aucune livraison à contrôler. Les commandes envoyées des 3 dernières semaines apparaissent ici.</div>') +
+    (done.length ? '<div class="section">Derniers contrôles</div><div class="list">' + done.map(function (x) {
+      return '<div class="card"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="font-weight:700;flex:1">' + esc(x.fournisseurNom) + '</span>' + stBadge(x) + '</div><div class="meta" style="margin:4px 0 0">Contrôlée par ' + esc(x.reception.par) + ' · ' + esc(frDate(x.reception.le)) + '</div></div>';
+    }).join("") + '</div>' : "");
+}
+function saveRcp() {
+  var c = S.cmds.find(function (x) { return x.id === S.rcpId; }); if (!c || S.busy.rcp) return;
+  var par = isResp() ? "" : (($("rcpPar") && $("rcpPar").value) || "").trim();
+  if (!isResp() && !par) { setMsg("rcpMsg", "warn", "Indiquez votre prénom dans « Contrôlé par »."); $("rcpPar").focus(); return; }
+  try { if (par) localStorage.setItem("par-" + CONFIG.etab, par); } catch (e) {}
+  S.busy.rcp = true; var rem = ($("rcpRem").value || "").trim(); renderRcp();
+  api("receiveOrder", c.id, {recu: rcpVals(c), remarque: rem, par: par}).then(function (rec) {
+    S.busy.rcp = false; S.cmds = S.cmds.map(function (x) { return x.id === rec.id ? rec : x; }); S.rcpId = null;
+    var m = rec.reception.lignes.filter(function (l) { return l.manque > 0; }).length;
+    setMsg("rcpMsg", "ok", m ? (rec.reception.avoirEnvoye ? "Réception enregistrée. Demande d'avoir envoyée à " + esc(rec.fournisseurNom) + "." : "Réception enregistrée. " + esc(rec.fournisseurNom) + " n'a pas d'adresse mail : la demande d'avoir est arrivée dans la boîte du Rohan, à transmettre.") : "Réception enregistrée : tout est reçu.");
+    renderRcp(); window.scrollTo(0, 0); load();
+  }, function (e) { S.busy.rcp = false; renderRcp(); setMsg("rcpMsg", "err", "Enregistrement impossible : " + errText(e)); });
+}
+
 /* ---------- events ---------- */
 function selectSup(id) {
   S.supId = id; S.fam = ""; S.q = ""; S.confirming = false; $("prodQ").value = "";
@@ -1124,21 +1315,26 @@ function setTopTitle() {
   if (S.view === "commander") t.textContent = ($("supName") && $("supName").textContent) || "Commande";
   else if (S.view === "historique") t.textContent = "Historique";
   else if (S.view === "reglages") t.textContent = "Réglages";
+  else if (S.view === "reception") t.textContent = "Réceptions";
   else t.textContent = "";
 }
 document.addEventListener("click", function (ev) {
-  var bar = ev.target.closest("#topbar"); if (!bar || ev.target.closest(".tb-back")) return;
+  var bar = ev.target.closest("#topbar"); if (!bar || ev.target.closest(".tb-back,.tb-ic,.tb-sbox")) return;
   window.scrollTo({ top: 0, behavior: "smooth" });
 });
 new MutationObserver(setTopTitle).observe(document.getElementById("supName"), { childList: true, characterData: true, subtree: true });
 
 function setView(v) {
+  if (role() === "cuisine" && v !== "reception" && v !== "historique") v = "reception";
+  if (v === "reglages" && S.me && !isResp()) v = "accueil";
   S.view = v;
-  ["accueil", "commander", "historique", "reglages"].forEach(function (x) { $("v-" + x).hidden = x !== v; });
+  $("tbSearchBtn").hidden = v !== "commander"; if (v !== "commander") $("tbSbox").hidden = true;
+  if (v === "reception") renderRcp();
+  ["accueil", "commander", "historique", "reglages", "reception"].forEach(function (x) { $("v-" + x).hidden = x !== v; });
   document.querySelectorAll(".tab,.htop nav button").forEach(function (b) { b.setAttribute("aria-current", String(b.dataset.v === v)); });
   document.body.classList.toggle("not-order", v !== "commander");
   document.body.classList.toggle("home", v === "accueil");
-  $("topbar").hidden = v === "accueil"; setTopTitle();
+  $("topbar").hidden = v === "accueil" || (v === "reception" && role() === "cuisine" && false); setTopTitle();
   if (v === "accueil") renderHome();
   window.scrollTo(0, 0);
   if (v === "historique") renderHist();
@@ -1183,6 +1379,16 @@ document.addEventListener("click", function (ev) {
   else if (a === "addSup") addSup();
   else if (a === "archiveSup") archiveSup(t.dataset.id);
   else if (a === "saveSettings") saveSettings();
+  else if (a === "logout") logout();
+  else if (a === "validate") validateCmd(t.dataset.id);
+  else if (a === "refuse") { S.refusing = t.dataset.id; renderHome(); }
+  else if (a === "refuseCancel") { S.refusing = null; renderHome(); }
+  else if (a === "refuseOk") refuseCmd(t.dataset.id);
+  else if (a === "rcpOpen") { S.rcpId = t.dataset.id; setMsg("rcpMsg", "", ""); renderRcp(); window.scrollTo(0, 0); }
+  else if (a === "rcpBack") { S.rcpId = null; renderRcp(); }
+  else if (a === "rcpOk" || a === "rcpKo") { var cc = S.cmds.find(function (x) { return x.id === S.rcpId; }); if (!cc) return; var i = +t.dataset.i; rcpVals(cc)[i] = a === "rcpOk" ? cc.lignes[i].q : 0; renderRcp(); }
+  else if (a === "rcpSave") saveRcp();
+  else if (a === "tbSearch") { var bx = $("tbSbox"); bx.hidden = !bx.hidden; if (!bx.hidden) { $("tbQ").value = S.q || ""; $("tbQ").focus(); } }
 });
 
 document.addEventListener("input", function (ev) {
@@ -1190,6 +1396,8 @@ document.addEventListener("input", function (ev) {
   if (t.id === "supQ") { S.supQ = t.value; renderSide(); }
   else if (t.id === "homeQ") renderHome();
   else if (t.id === "prodQ") { S.q = t.value; renderProds(); }
+  else if (t.id === "tbQ") { S.q = t.value; $("prodQ").value = t.value; renderProds(); var pa = $("prodArea"); if (pa) window.scrollTo(0, Math.max(0, pa.getBoundingClientRect().top + window.scrollY - $("topbar").offsetHeight - 8)); }
+  else if (t.classList.contains("rqin")) { var cr = S.cmds.find(function (x) { return x.id === S.rcpId; }); if (cr) { rcpVals(cr)[+t.dataset.i] = Math.max(0, +t.value || 0); clearTimeout(window.__rq); window.__rq = setTimeout(function () { var pos = t.dataset.i; renderRcp(); var n = document.querySelector('.rqin[data-i="' + pos + '"]'); if (n) { n.focus(); try { n.setSelectionRange(n.value.length, n.value.length); } catch (e) {} } }, 700); } }
   else if (t.classList.contains("qty")) setQty(t.dataset.k, t.value);
   else if (t.id === "rem" && S.supId) { cart().remarque = t.value; saveCarts(); }
   else if (t.id === "par") { try { localStorage.setItem("par-" + CONFIG.etab, t.value); } catch (e) {} }
@@ -1209,6 +1417,7 @@ loadCarts();
 try { S.supId = localStorage.getItem("sup-" + CONFIG.etab) || null; } catch (e) {}
 renderAll();
 setView("accueil");
+if (!S.code) showLogin("");
 
 var loadTimer = setTimeout(function () {
   if (!S.loaded.sups) $("banner").innerHTML = '<div class="banner msg warn">Les données de l\'appli ne répondent pas encore. Vérifiez votre connexion.</div>';
@@ -1216,15 +1425,19 @@ var loadTimer = setTimeout(function () {
 
 var loading = false;
 function load() {
+  if (!S.code) { showLogin(""); return; }
   if (loading) return; loading = true;
   api("getData").then(function (d) {
-    loading = false; clearTimeout(loadTimer); $("banner").innerHTML = "";
+    loading = false; clearTimeout(loadTimer); if (!setMsgTop.t || !$("banner").textContent) $("banner").innerHTML = ""; else if (/ne répondent pas|pas accessibles/.test($("banner").textContent)) $("banner").innerHTML = "";
     S.sups = d.sups || []; S.prods = d.prods || []; S.cmds = d.cmds || []; S.settings = d.settings || {};
+    var first = !S.loaded.sups;
     S.loaded.sups = S.loaded.prods = S.loaded.cmds = true;
+    if (first && d.me && d.me.role === "cuisine") setView("reception");
     var act = activeSups();
     if (!act.some(function (s) { return s.id === S.supId; })) S.supId = act.length ? act[0].id : null;
     var ae = document.activeElement;
-    if (!(ae && ae.matches && ae.matches(".qty, input[type=search], #rem, #par, .suprow input, #sig, #ccAll, #npNom, #npUnite, #npFam, #flNom, #flQ, #flU, #nsNom, #nsCat, #nsMail"))) renderAll();
+    if (d.me) { S.me = d.me; applyRole(); }
+    if (!(ae && ae.matches && ae.matches(".qty, input[type=search], #rem, #par, .suprow input, #sig, #ccAll, #npNom, #npUnite, #npFam, #flNom, #flQ, #flU, #nsNom, #nsCat, #nsMail, .rqin, #rcpPar, #rcpRem, #refMotif"))) renderAll();
     else { renderSide(); if (S.view === "accueil") renderHome(); }
   }, function (e) {
     loading = false; clearTimeout(loadTimer);
