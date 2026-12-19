@@ -51,6 +51,8 @@ button{cursor:pointer}
 .btn{height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line2);background:var(--card);font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
 .btn:hover{border-color:var(--faint)}
 .btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.wa{background:#25D366;border-color:#25D366;color:#fff;text-decoration:none;margin-top:8px}
+.btn.wa svg{width:18px;height:18px;fill:#fff}
 .btn.pri:hover{background:var(--accent-dark)}
 .btn.ghost{border-color:transparent;background:transparent;color:var(--accent-dark)}
 .btn.danger{color:var(--danger)}
@@ -105,7 +107,7 @@ button{cursor:pointer}
 .card .nm{font-weight:700;flex:1;min-width:140px}
 .card ul{margin:10px 0 6px;padding-left:18px;font-size:14px;line-height:1.6}
 .card .meta{font-size:13px;color:var(--mut);margin:4px 0 8px}
-.suprow{display:grid;grid-template-columns:minmax(140px,1.2fr) minmax(120px,1fr) minmax(180px,1.6fr) auto;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.suprow{display:grid;grid-template-columns:minmax(130px,1.2fr) minmax(110px,1fr) minmax(170px,1.6fr) minmax(130px,1fr) auto;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .suprow input{height:40px;padding:0 10px;border-radius:9px;border:1px solid var(--line2);font-size:14px;min-width:0;width:100%}
 .banner{margin:14px 28px 0;font-size:14px}
 .ic{width:18px;height:18px;flex-shrink:0}
@@ -343,6 +345,7 @@ body.r-responsable .fpar{display:none}
           <label class="field w2"><span>Nouveau fournisseur</span><input id="nsNom" placeholder="Nom du fournisseur"></label>
           <label class="field"><span>Catégorie</span><input id="nsCat" placeholder="Fruits et légumes"></label>
           <label class="field w2"><span>Adresse mail de commande</span><input id="nsMail" type="email" placeholder="commandes@fournisseur.fr"></label>
+          <label class="field"><span>WhatsApp (facultatif)</span><input id="nsTel" type="tel" inputmode="tel" placeholder="06 12 34 56 78"></label>
           <button class="btn pri" data-act="addSup">Ajouter</button>
         </div>
         <div class="section">Crédits photos</div>
@@ -853,7 +856,7 @@ function renderSide() {
   var q = S.supQ.toLowerCase(), list = activeSups();
   var html = list.filter(function (s) { return !q || (s.nom + " " + (s.categorie || "")).toLowerCase().indexOf(q) >= 0; }).map(function (s) {
     var n = cartLines(s.id).length;
-    var right = n ? '<span class="badge" aria-label="' + n + ' produits dans la commande">' + n + '</span>' : (!emailsOf(s.email).length ? '<span class="noemail">sans mail</span>' : "");
+    var right = n ? '<span class="badge" aria-label="' + n + ' produits dans la commande">' + n + '</span>' : (!emailsOf(s.email).length && !s.whatsapp ? '<span class="noemail">sans mail</span>' : "");
     return '<button class="sup" data-act="sup" data-id="' + esc(s.id) + '" aria-current="' + (s.id === S.supId) + '"><span class="bar"></span><span class="t"><span class="n">' + esc(s.nom) + '</span><span class="c">' + esc(s.categorie || "") + '</span></span>' + right + '</button>';
   }).join("");
   if (!list.length) html = S.loaded.sups ? '<p style="padding:10px;color:var(--mut);font-size:14px">Aucun fournisseur. Ajoutez-en dans Réglages.</p>' : '<p style="padding:10px;color:var(--mut);font-size:14px">Chargement…</p>';
@@ -941,8 +944,8 @@ function renderFoot() {
   var s = sup(), lines = s ? cartLines(s.id) : [];
   $("sumCount").textContent = plural(lines.length, "produit", "produits");
   var to = s ? emailsOf(s.email) : [];
-  $("sumTo").textContent = s ? (to.length ? "à " + to.join(", ") : "Adresse mail à renseigner dans Réglages") : "";
-  $("sumTo").style.color = s && !to.length ? "var(--warn)" : "";
+  $("sumTo").textContent = s ? (to.length ? "à " + to.join(", ") + (s.whatsapp ? " + WhatsApp" : "") : (s.whatsapp ? "par WhatsApp" : "Adresse mail ou WhatsApp à renseigner dans Réglages")) : "";
+  $("sumTo").style.color = s && !to.length && !s.whatsapp ? "var(--warn)" : "";
   if (s) { var c = cart(s.id); if (document.activeElement !== $("rem")) $("rem").value = c.remarque || ""; }
   renderConfirm();
 }
@@ -951,10 +954,25 @@ function renderConfirm() {
   var s = sup(), area = $("confirmArea");
   if (!S.confirming || !s) { area.innerHTML = ""; return; }
   var lines = cartLines(s.id), to = emailsOf(s.email);
-  area.innerHTML = '<div class="confirm"><div class="grow">' + (isResp() ? 'Envoyer ' : 'Transmettre pour validation (Yann ou Pierre) ') + esc(plural(lines.length, "produit", "produits")) + ' pour <b>' + esc(s.nom) + '</b> (' + esc(to.join(", ")) + ')' + ($("liv").value ? ', livraison ' + esc(frDay($("liv").value)) : "") + ' ?</div>' +
+  area.innerHTML = '<div class="confirm"><div class="grow">' + (isResp() ? 'Envoyer ' : 'Transmettre pour validation (Yann ou Pierre) ') + esc(plural(lines.length, "produit", "produits")) +  ' pour <b>' + esc(s.nom) + '</b> (' + esc(to.length ? to.join(", ") + (s.whatsapp ? " + WhatsApp" : "") : "WhatsApp") + ')' + ($("liv").value ? ', livraison ' + esc(frDay($("liv").value)) : "") + ' ?</div>' +
     '<button class="btn" data-act="cancelSend">Annuler</button><button class="btn pri" data-act="doSend"' + (S.sending ? " disabled" : "") + '>' + (S.sending ? "Envoi…" : "Confirmer l'envoi") + '</button></div>';
 }
 
+/* ---------- WhatsApp : message prêt, il suffit d'appuyer sur Envoyer ---------- */
+function telAff(t) { t = String(t || ""); return /^33\d{9}$/.test(t) ? ("0" + t.slice(2)).replace(/(\d{2})(?=\d)/g, "$1 ") : t; }
+function waText(c) {
+  var lines = Array.isArray(c.lignes) ? c.lignes : [];
+  return "Bonjour, ici " + CONFIG.nom + ". Voici notre commande" + (c.livraison ? " pour une livraison le " + frDay(c.livraison) : "") + " :\n\n" +
+    lines.map(function (l) { return "- " + fmtQ(l.q) + " " + (l.unite || "") + " – " + l.nom + (l.ref ? " (réf. " + l.ref + ")" : ""); }).join("\n") +
+    (c.remarque ? "\n\nRemarque : " + c.remarque : "") + "\n\nMerci de nous confirmer la bonne réception.\n" + (S.settings.signature || CONFIG.nom);
+}
+function waBtn(c, label) {
+  var s = S.sups.filter(function (x) { return x.id === c.fournisseurId; })[0];
+  if (!s || !s.whatsapp) return "";
+  return '<a class="btn wa" href="https://wa.me/' + esc(s.whatsapp) + '?text=' + encodeURIComponent(waText(c)) + '" target="_blank" rel="noopener">' +
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.3.5-.4.4c-.1.2-.3.3-.1.6.2.3.7 1.2 1.6 1.9 1.1 1 2 1.3 2.3 1.4.3.1.4.1.6-.1l.8-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.3z"/></svg>' +
+    esc(label || "Envoyer aussi sur WhatsApp") + '</a>';
+}
 function setMsg(id, kind, html) { $(id).innerHTML = html ? '<div class="msg ' + kind + '">' + html + '</div>' : ""; }
 
 function renderHist() {
@@ -970,11 +988,11 @@ function renderHist() {
       var who = c.envoyePar ? String(c.envoyePar) : "";
       var lines = Array.isArray(c.lignes) ? c.lignes : [];
       return '<details class="card"><summary><span class="when">' + esc(frDate(c.envoyeLe || c.creeLe)) + '</span><span class="nm">' + esc(c.fournisseurNom || "") + '</span>' + stBadge(c) + '<span class="who">' + esc(plural(lines.length, "ligne", "lignes")) + (who ? " · par " + esc(who) : "") + '</span></summary>' +
-        '<div class="meta">' + (c.statut === "envoyée" ? "Envoyée à " + esc((c.emails || []).join(", ")) : "") + (c.validePar ? " · " + (c.statut === "refusée" ? "refusée" : "validée") + " par " + esc(c.validePar) : "") + (c.motifRefus ? " (" + esc(c.motifRefus) + ")" : "") + (c.livraison ? " · livraison " + esc(frDay(c.livraison)) : "") + '</div>' +
+        '<div class="meta">' + (c.statut === "envoyée" ? ((c.emails || []).length ? "Envoyée à " + esc(c.emails.join(", ")) : "Pas de mail (WhatsApp)") : "") + (c.validePar ? " · " + (c.statut === "refusée" ? "refusée" : "validée") + " par " + esc(c.validePar) : "") + (c.motifRefus ? " (" + esc(c.motifRefus) + ")" : "") + (c.livraison ? " · livraison " + esc(frDay(c.livraison)) : "") + '</div>' +
         (c.reception ? '<div class="meta">Réception contrôlée par ' + esc(c.reception.par) + ' le ' + esc(frDate(c.reception.le)) + (c.reception.lignes.some(function (l) { return l.manque > 0; }) ? ' – manquants : ' + esc(c.reception.lignes.filter(function (l) { return l.manque > 0; }).map(function (l) { return fmtQ(l.manque) + " " + (l.unite || "") + " " + l.nom; }).join(", ")) + (c.reception.avoirEnvoye ? " (avoir demandé)" : " (avoir à demander à la main : pas d'adresse mail)") : "") + '</div>' : "") +
         '<ul>' + lines.map(function (l) { return '<li>' + esc(fmtQ(l.q)) + ' ' + esc(l.unite || "") + ' – ' + esc(l.nom) + '</li>'; }).join("") + '</ul>' +
         (c.remarque ? '<div class="meta">Remarque : ' + esc(c.remarque) + '</div>' : "") +
-        '<button class="btn sm" data-act="reorder" data-id="' + esc(c.id) + '">Recommander la même chose</button></details>';
+        '<button class="btn sm" data-act="reorder" data-id="' + esc(c.id) + '">Recommander la même chose</button>' + (c.statut === "envoyée" ? " " + waBtn(c, "Envoyer sur WhatsApp") : "") + '</details>';
     }).join("");
   };
   draw(null);
@@ -987,6 +1005,7 @@ function renderAdmin() {
       '<input data-f="nom" value="' + esc(s.nom) + '" aria-label="Nom">' +
       '<input data-f="categorie" value="' + esc(s.categorie || "") + '" placeholder="Catégorie" aria-label="Catégorie">' +
       '<input data-f="email" type="email" value="' + esc(s.email || "") + '" placeholder="Adresse mail de commande" aria-label="Adresse mail de commande de ' + esc(s.nom) + '">' +
+      '<input data-f="whatsapp" type="tel" inputmode="tel" value="' + esc(telAff(s.whatsapp)) + '" placeholder="WhatsApp (06…)" aria-label="Numéro WhatsApp de ' + esc(s.nom) + '">' +
       '<button class="btn sm danger" data-act="archiveSup" data-id="' + esc(s.id) + '">Retirer</button></div>';
   }).join("") : '<div class="empty">Aucun fournisseur.</div>';
   if (document.activeElement !== $("sig")) $("sig").value = S.settings.signature || "";
@@ -1096,7 +1115,7 @@ function askSend() {
   var lines = cartLines(s.id);
   if (!lines.length) { setMsg("sendMsg", "err", "Ajoutez au moins un produit avant d'envoyer."); return; }
   var to = emailsOf(s.email);
-  if (!to.length || !to.every(validEmail)) { setMsg("sendMsg", "warn", "Il manque une adresse mail valide pour " + esc(s.nom) + ". Renseignez-la dans <a href=\"#\" data-act=\"view\" data-v=\"reglages\">Réglages</a>."); return; }
+  if (to.length ? !to.every(validEmail) : !s.whatsapp) { setMsg("sendMsg", "warn", "Il manque une adresse mail valide ou un numéro WhatsApp pour " + esc(s.nom) + ". Renseignez-la dans <a href=\"#\" data-act=\"view\" data-v=\"reglages\">Réglages</a>."); return; }
   if (!isResp() && !($("par").value || "").trim()) { setMsg("sendMsg", "warn", "Indiquez votre prénom dans « Commandé par » avant d'envoyer."); $("par").focus(); return; }
   S.confirming = true; renderConfirm();
 }
@@ -1112,7 +1131,7 @@ function doSend() {
     $("rem").value = "";
     S.cmds.unshift(rec);
     if (rec.statut === "à valider") setMsg("sendMsg", "ok", "Commande transmise. Elle partira chez " + esc(s.nom) + " dès que Yann ou Pierre l'aura validée.");
-    else setMsg("sendMsg", "ok", "Commande envoyée à " + esc(s.nom) + " (" + esc((rec.emails || []).join(", ")) + ").");
+    else setMsg("sendMsg", "ok", ((rec.emails || []).length ? "Commande envoyée par mail à " + esc(s.nom) + " (" + esc(rec.emails.join(", ")) + ")." : "Commande enregistrée. " + esc(s.nom) + " n'a pas d'adresse mail : envoyez-la sur WhatsApp.") + (waBtn(rec) ? "<br>" + waBtn(rec, (rec.emails || []).length ? "Envoyer aussi sur WhatsApp" : "Envoyer sur WhatsApp") : ""));
     renderAll(); load();
   }, function (e) {
     S.sending = false; S.confirming = false; renderConfirm();
@@ -1138,8 +1157,8 @@ function addSup() {
   var nom = $("nsNom").value.trim(); if (!nom) { setMsg("setMsg", "err", "Indiquez le nom du fournisseur."); return; }
   var mail = $("nsMail").value.trim();
   if (mail && !emailsOf(mail).every(validEmail)) { setMsg("setMsg", "err", "L'adresse mail n'est pas valide."); return; }
-  api("addSupplier", {nom: nom, categorie: $("nsCat").value.trim(), email: mail}).then(function () {
-    $("nsNom").value = ""; $("nsCat").value = ""; $("nsMail").value = ""; setMsg("setMsg", "ok", esc(nom) + " ajouté."); load();
+  api("addSupplier", {nom: nom, categorie: $("nsCat").value.trim(), email: mail, whatsapp: $("nsTel").value.trim()}).then(function () {
+    $("nsNom").value = ""; $("nsCat").value = ""; $("nsMail").value = ""; $("nsTel").value = ""; setMsg("setMsg", "ok", esc(nom) + " ajouté."); load();
   }, function (e) { setMsg("setMsg", "err", errText(e)); });
 }
 
@@ -1187,7 +1206,7 @@ function renderHome() {
   var aCtrl = toReceive().length;
   renderPending(pend);
   var last = S.cmds[0];
-  var sansMail = list.filter(function (s) { return !emailsOf(s.email).length; }).length;
+  var sansMail = list.filter(function (s) { return !emailsOf(s.email).length && !s.whatsapp; }).length;
   var who = last && last.envoyePar ? String(last.envoyePar) : "";
   $("homeKpis").innerHTML =
     '<div class="kpi' + (enCours.length ? " hl" : "") + '"><b>' + enCours.length + '</b><span>' + (enCours.length > 1 ? "commandes en cours, pas encore envoyées" : "commande en cours, pas encore envoyée") + '</span></div>' +
@@ -1213,7 +1232,7 @@ function renderHome() {
         var m = supProds(s.id).filter(function (p) { return (p.nom + " " + (p.ref || "")).toLowerCase().indexOf(q) >= 0; });
         match = m.length + (m.length > 1 ? " produits trouvés" : " produit trouvé");
       }
-      var pill = !emailsOf(s.email).length ? '<span class="pill w">sans mail</span>' : (lc ? '<span class="pill">' + esc(relDay(lc.envoyeLe)) + '</span>' : "");
+      var pill = !emailsOf(s.email).length && !s.whatsapp ? '<span class="pill w">sans mail</span>' : (lc ? '<span class="pill">' + esc(relDay(lc.envoyeLe)) + '</span>' : "");
       return '<button class="tile' + (n ? " on" : "") + '" data-act="sup" data-id="' + esc(s.id) + '">' + (n ? '<span class="badge" aria-label="' + n + ' produits dans la commande">' + n + '</span>' : "") +
         '<span class="h"><span class="av" style="background:' + colorOf(s.id) + '">' + esc(initials(s.nom)) + '</span><span><span class="n">' + esc(s.nom) + '</span><br><span class="c">' + esc(s.categorie || "") + '</span></span></span>' +
         '<span class="f"><span>' + (match ? esc(match) : esc(plural(np, "produit", "produits"))) + '</span>' + pill + '</span></button>';
@@ -1251,7 +1270,8 @@ function validateCmd(id) {
   S.busy[id] = true; renderHome();
   api("validateOrder", id).then(function (rec) {
     delete S.busy[id]; S.cmds = S.cmds.map(function (c) { return c.id === id ? rec : c; });
-    renderHome(); setMsgTop("ok", "Commande " + esc(rec.fournisseurNom) + " envoyée au fournisseur."); load();
+    var wb = waBtn(rec, (rec.emails || []).length ? "Envoyer aussi sur WhatsApp" : "Envoyer sur WhatsApp");
+    renderHome(); setMsgTop("ok", "Commande " + esc(rec.fournisseurNom) + ((rec.emails || []).length ? " envoyée au fournisseur par mail." : " validée (pas d'adresse mail).") + (wb ? "<br>" + wb : ""), wb ? 60000 : 7000); load();
   }, function (e) { delete S.busy[id]; renderHome(); setMsgTop("err", "Validation impossible : " + errText(e)); });
 }
 function refuseCmd(id) {
@@ -1262,9 +1282,9 @@ function refuseCmd(id) {
     renderHome(); setMsgTop("ok", "Commande " + esc(rec.fournisseurNom) + " refusée."); load();
   }, function (e) { delete S.busy[id]; renderHome(); setMsgTop("err", errText(e)); });
 }
-function setMsgTop(kind, html) {
+function setMsgTop(kind, html, ms) {
   $("banner").innerHTML = '<div class="banner msg ' + kind + '">' + html + '</div>';
-  clearTimeout(setMsgTop.t); setMsgTop.t = setTimeout(function () { $("banner").innerHTML = ""; }, 7000);
+  clearTimeout(setMsgTop.t); setMsgTop.t = setTimeout(function () { $("banner").innerHTML = ""; }, ms || 7000);
 }
 function rcpVals(c) {
   if (!S.rcpVals[c.id]) S.rcpVals[c.id] = (c.lignes || []).map(function (l) { return l.q; });
@@ -1458,7 +1478,7 @@ function applyData(d, fromCache) {
     if (!act.some(function (s) { return s.id === S.supId; })) S.supId = act.length ? act[0].id : null;
     var ae = document.activeElement;
     if (d.me) { S.me = d.me; applyRole(); }
-    if (!(ae && ae.matches && ae.matches(".qty, input[type=search], #rem, #par, .suprow input, #sig, #ccAll, #npNom, #npUnite, #npFam, #flNom, #flQ, #flU, #nsNom, #nsCat, #nsMail, .rqin, #rcpPar, #rcpRem, #refMotif"))) renderAll();
+    if (!(ae && ae.matches && ae.matches(".qty, input[type=search], #rem, #par, .suprow input, #sig, #ccAll, #npNom, #npUnite, #npFam, #flNom, #flQ, #flU, #nsNom, #nsCat, #nsMail, #nsTel, .rqin, #rcpPar, #rcpRem, #refMotif"))) renderAll();
     else { renderSide(); if (S.view === "accueil") renderHome(); }
 }
 /* Ouverture instantanée : on affiche tout de suite les dernières données connues, puis on rafraîchit. */
