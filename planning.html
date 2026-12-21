@@ -95,6 +95,9 @@ tr.eq.cuisine+tr.gr td,tr.gr.cuisine td{color:#3E5A2B}
 .p-absence,.p-injustifiee,.p-maladie,.p-at,.p-sanssolde,.p-familial{background:var(--redbg);border-color:var(--red);color:#7A1A12}
 .note-sh{display:block;font-style:normal;font-size:11px;margin-top:2px;color:#5C4500;background:#FFF6D6;border-radius:5px;padding:1px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .tb input.noteb{border:1.5px solid var(--line2);border-radius:8px;padding:4px 8px;min-height:38px;font-size:13px;width:100%;min-width:140px}
+.verrou{background:#5C1220;color:#fff;border-radius:12px;padding:10px 14px;font-weight:700;margin-bottom:10px}
+.gridw.lock .cell{cursor:not-allowed}.gridw.lock .cell:hover{background:transparent}.gridw.lock .cell .add{visibility:hidden}.gridw.lock .sh{cursor:default}
+.btn.red{background:#FDECEC}
 .absb{font-size:11px;font-weight:800;color:#fff;background:var(--red);border-radius:6px;padding:1px 6px;display:inline-block;margin-top:2px}
 tr.absent td{background:#FDECEC}tr.absent input{opacity:.4}
 .tb select.abss{border:1.5px solid var(--line2);border-radius:8px;min-height:38px;font-size:13px;max-width:170px;background:#fff}
@@ -214,6 +217,7 @@ const dansEquipe = e => { if (!S.eq || S.eq === "tous" || !e) return true; const
 const filtreEq = () => '<span class="filtre" role="group" aria-label="Équipe">' + [["tous", "Tous"], ["salle", "Salle"], ["cuisine", "Cuisine"]].map(([k, l]) => '<button data-a="eqF" data-k="' + k + '" aria-pressed="' + ((S.eq || "tous") === k) + '">' + l + '</button>').join("") + '</span>';
 const auj = () => iso(new Date());
 const estSorti = (e, ref) => !!(e && e.sortie && e.sortie < (ref || auj()));
+const verrou = d => !!(D.verrous && D.verrous[iso(monday(d))]);
 const groupeDe = e => e.poste === "responsable" ? "responsable" : e.poste === "bar" ? "bar" : (e.poste === "rang" || e.poste === "commis") ? "serveur" : e.poste === "plonge" ? "plonge" : "cuisine";
 const SALLE = ["rang", "bar", "commis", "responsable"];
 const ABS = {repos: "Repos hebdomadaire", conge: "Congés payés", absence: "Absence autorisée", injustifiee: "Absence injustifiée", maladie: "Arrêt maladie", at: "Accident du travail", sanssolde: "Congé sans solde", familial: "Événement familial"};
@@ -372,10 +376,10 @@ function vPlanning() {
   }).join("");
   const totAll = D.shifts.filter(s => days.some(d => iso(d) === s.date) && !s.abs).reduce((a, s) => a + worked(s), 0);
   return '<div class="bar"><button class="btn" data-a="wkPrev" aria-label="Semaine précédente">‹</button><span class="wk">' + lun.getDate() + ' ' + lun.toLocaleDateString("fr-FR", {month: "short"}) + ' – ' + addDays(lun, 6).toLocaleDateString("fr-FR", {day: "numeric", month: "short", year: "numeric"}) + '</span><button class="btn" data-a="wkNext" aria-label="Semaine suivante">›</button><span class="pill">Semaine ' + weekNo(lun) + '</span>' +
-    '<button class="btn sm" data-a="wkToday">Aujourd\'hui</button><span class="sp"></span><span class="filtre" role="group" aria-label="Équipe">' + [["tous", "Tous"], ["salle", "Salle"], ["cuisine", "Cuisine"]].map(([k, l]) => '<button data-a="eqF" data-k="' + k + '" aria-pressed="' + ((S.eq || "tous") === k) + '">' + l + '</button>').join("") + '</span><button class="btn" data-a="printPl">PDF / Imprimer</button><button class="btn pri" data-a="impPdf">Importer un PDF</button><button class="btn" data-a="copyPrev">Copier la semaine précédente</button><button class="btn" data-a="clearWeek">Vider la semaine</button></div>' +
-    '<div class="wrap"><div class="note">Planning enregistré en ligne (Google Sheet de la pointeuse). Touchez une case pour ajouter ou modifier un créneau.</div>' +
+    '<button class="btn sm" data-a="wkToday">Aujourd\'hui</button><span class="sp"></span><span class="filtre" role="group" aria-label="Équipe">' + [["tous", "Tous"], ["salle", "Salle"], ["cuisine", "Cuisine"]].map(([k, l]) => '<button data-a="eqF" data-k="' + k + '" aria-pressed="' + ((S.eq || "tous") === k) + '">' + l + '</button>').join("") + '</span><button class="btn' + (verrou(lun) ? ' red' : '') + '" data-a="lockWk" title="' + (verrou(lun) ? 'Déverrouiller la semaine' : 'Verrouiller la semaine') + '">' + (verrou(lun) ? '🔒 Verrouillée' : '🔓 Verrouiller') + '</button><button class="btn" data-a="printPl">PDF / Imprimer</button><button class="btn pri" data-a="impPdf">Importer un PDF</button><button class="btn" data-a="copyPrev">Copier la semaine précédente</button><button class="btn" data-a="clearWeek">Vider la semaine</button></div>' +
+    '<div class="wrap">' + (verrou(lun) ? '<div class="verrou">🔒 Semaine verrouillée : le planning ne peut plus être modifié. Touchez « Verrouillée » pour la déverrouiller.</div>' : '') + '<div class="note">Planning enregistré en ligne (Google Sheet de la pointeuse). Touchez une case pour ajouter ou modifier un créneau.</div>' +
     '<div class="impTitre"><b>Le Café Français · Planning ' + (S.eq && S.eq !== "tous" ? (S.eq === "salle" ? "salle" : "cuisine") : "") + '</b><span>Semaine ' + weekNo(lun) + ' · du ' + lun.toLocaleDateString("fr-FR", {day: "numeric", month: "long"}) + ' au ' + addDays(lun, 6).toLocaleDateString("fr-FR", {day: "numeric", month: "long", year: "numeric"}) + '</span></div>' +
-    '<div class="gridw"><table class="pl"><colgroup><col class="ce">' + days.map(() => '<col>').join("") + '<col class="tot"></colgroup><thead><tr><th class="emp">Employés</th>' +
+    '<div class="gridw' + (verrou(lun) ? ' lock' : '') + '"><table class="pl"><colgroup><col class="ce">' + days.map(() => '<col>').join("") + '<col class="tot"></colgroup><thead><tr><th class="emp">Employés</th>' +
     days.map((d, i) => '<th class="' + (iso(d) === today ? "today" : "") + '">' + JOURS[i] + ' ' + d.getDate() + '</th>').join("") + '<th>Total</th></tr></thead><tbody>' + rows +
     '</tbody><tfoot><tr class="hp"><td class="emp" style="text-align:left">Heures prévues</td>' + foot + '<td><b>' + hhmm(totAll) + '</b></td></tr>' + presentsHtml(days) + '</tfoot></table></div>' +
     (allAl.length ? '<div class="alerts"><h3>' + allAl.length + ' alerte' + (allAl.length > 1 ? "s" : "") + ' convention HCR</h3><ul>' + allAl.map(t => '<li>' + esc(t) + '</li>').join("") + '</ul></div>' : '<div class="alerts" style="border-color:#BFE3C8"><h3 style="color:var(--ok)">Aucune alerte HCR cette semaine</h3></div>') + '</div>';
@@ -586,6 +590,7 @@ function apercuImport(r) {
     '<div class="mf">' + (r.lignes.length ? '<button class="btn pri" data-a="doImport">Importer dans le planning</button>' : '') + '<button class="btn" data-a="close">Annuler</button></div></div></div>';
 }
 function appliqueImport() {
+  if (verrou(S.imp.lun)) { toast("Cette semaine est verrouillée : déverrouillez-la avant d'importer."); return; }
   const {r, lun} = S.imp, days = [...Array(7)].map((_, i) => iso(addDays(lun, i))), ids = new Set(r.lignes.map(l => l.emp.id));
   D.shifts = D.shifts.filter(s => !(ids.has(s.emp) && days.indexOf(s.date) >= 0));
   r.lignes.forEach(l => l.jours.forEach((j, i) => {
@@ -691,7 +696,7 @@ function menuChoix(x, y, emp, date) {
 }
 document.addEventListener("pointerdown", ev => {
   const el = ev.target.closest(".pl .sh[data-sid]"); if (!el || ev.button > 0) return;
-  const s = D.shifts.find(x => x.id === el.dataset.sid); if (!s) return;
+  const s = D.shifts.find(x => x.id === el.dataset.sid); if (!s || verrou(parseIso(s.date))) return;
   Object.assign(DR, {el, s, x0: ev.clientX, y0: ev.clientY, pid: ev.pointerId, type: ev.pointerType, actif: false});
   if (ev.pointerType !== "mouse") DR.timer = setTimeout(() => { if (DR.el) demarreDrag(DR.x0, DR.y0); }, 350);
 });
@@ -706,6 +711,7 @@ document.addEventListener("touchmove", ev => { if (DR.actif) ev.preventDefault()
   if (!DR.el || ev.pointerId !== DR.pid) return;
   if (!DR.actif) { clearTimeout(DR.timer); DR.el = null; return; }
   const c = tp === "pointerup" ? celluleSous(ev.clientX, ev.clientY) : null, s = DR.s; finDrag(); DR.bloqueClic = true; setTimeout(() => { DR.bloqueClic = false; }, 400);
+  if (c && verrou(parseIso(c.dataset.date))) { toast("Semaine verrouillée."); return; }
   if (c && !(c.dataset.emp === s.emp && c.dataset.date === s.date)) menuChoix(ev.clientX, ev.clientY, c.dataset.emp, c.dataset.date);
 }));
 document.addEventListener("click", ev => {
@@ -714,6 +720,7 @@ document.addEventListener("click", ev => {
   const t = ev.target.closest("[data-a]");
   if (t && t.classList.contains("ov") && ev.target !== t) { if (!ev.target.closest("[data-a]") || ev.target.closest("[data-a]") === t) return; }
   if (DR.bloqueClic) { DR.bloqueClic = false; return; }
+  if (!t && cell && verrou(parseIso(cell.dataset.date))) { toast("Semaine verrouillée : déverrouillez-la pour modifier."); return; }
   if (!t && cell) { openShift(cell.dataset.emp, cell.dataset.date, shEl ? shEl.dataset.sid : null); return; }
   if (!t) return;
   const a = t.dataset.a;
@@ -731,6 +738,13 @@ document.addEventListener("click", ev => {
     R.setProperty("--rh", rh.toFixed(1) + "mm"); R.setProperty("--fs", fs.toFixed(1) + "pt");
     setTimeout(() => { window.print(); setTimeout(() => { document.title = t0; S.eq = avant; R.removeProperty("--rh"); R.removeProperty("--fs"); render(); }, 600); }, 80);
   }
+  else if (a === "lockWk") {
+    const k = iso(monday(S.lun)); D.verrous = D.verrous || {};
+    if (D.verrous[k]) confirmBox("Déverrouiller la semaine " + weekNo(S.lun) + " ? Le planning pourra de nouveau être modifié.", "doUnlock");
+    else { D.verrous[k] = {le: new Date().toISOString()}; save(); render(); toast("Semaine " + weekNo(S.lun) + " verrouillée."); }
+  }
+  else if (a === "doUnlock") { delete D.verrous[iso(monday(S.lun))]; save(); $("modal").innerHTML = ""; render(); toast("Semaine déverrouillée."); }
+  else if ((a === "copyPrev" || a === "clearWeek" || a === "impPdf") && verrou(S.lun)) { toast("Semaine verrouillée : déverrouillez-la d'abord."); }
   else if (a === "eqF") { S.eq = t.dataset.k; render(); }
   else if (a === "wkPrev") { S.lun = addDays(S.lun, -7); render(); }
   else if (a === "wkNext") { S.lun = addDays(S.lun, 7); render(); }
