@@ -66,6 +66,13 @@ table.pl{border-collapse:separate;border-spacing:0;width:100%;min-width:1080px;t
 .emp .ct{color:var(--or);font-weight:700}
 .cell{min-height:58px;display:flex;flex-direction:column;gap:4px;cursor:pointer;border-radius:8px}
 .cell:hover{background:#FBF5EA}
+.pl .sh{cursor:grab;touch-action:pan-y}
+.cell.cible{outline:2.5px dashed var(--navy);outline-offset:-2px;background:#F6E3E6}
+.sh.source{opacity:.35}
+.fantome{position:fixed;z-index:80;pointer-events:none;transform:translate(-50%,-60%) rotate(-2deg);box-shadow:0 10px 24px rgba(43,10,16,.3);width:130px;opacity:.95}
+.choix{position:fixed;z-index:85;background:#FFFDF8;border:1.5px solid var(--or);border-radius:14px;box-shadow:0 14px 34px rgba(43,10,16,.28);padding:10px;display:flex;flex-direction:column;gap:6px;min-width:210px}
+.choix p{margin:2px 4px 6px;font-size:13px;color:var(--mut)}.choix button{min-height:44px;border-radius:10px;border:1.5px solid var(--line2);background:#fff;font-weight:700;text-align:left;padding:8px 12px}
+.choix button.dep{background:var(--navy);color:#fff;border-color:var(--navy)}.choix button.cop{background:var(--or);color:var(--ink);border-color:var(--or)}
 .cell .add{color:#B8B2A8;font-size:20px;text-align:center;line-height:50px}
 .sh{border-radius:8px;padding:4px 6px;font-size:12px;line-height:1.25;border-left:4px solid}
 .sh b{font-size:13px;display:block}
@@ -113,6 +120,7 @@ tr.eq.cuisine+tr.gr td,tr.gr.cuisine td{color:#3E5A2B}
 .f input,.f select{font-size:16px;color:var(--ink);font-weight:500;border:1.5px solid var(--line2);border-radius:10px;padding:8px 10px;min-height:44px;background:#fff;width:100%}
 .md .mf{padding:0 16px 16px;display:flex;gap:8px;flex-wrap:wrap}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
+.jsel button[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
 .chips button{border:1.5px solid var(--line2);background:#fff;border-radius:999px;padding:6px 11px;font-size:13px;font-weight:600;min-height:36px}
 .dur{font-size:14px;color:var(--ink);font-weight:700;align-self:end;padding-bottom:10px}
 .card{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:12px}
@@ -322,6 +330,16 @@ function vPlanning() {
     (allAl.length ? '<div class="alerts"><h3>' + allAl.length + ' alerte' + (allAl.length > 1 ? "s" : "") + ' convention HCR</h3><ul>' + allAl.map(t => '<li>' + esc(t) + '</li>').join("") + '</ul></div>' : '<div class="alerts" style="border-color:#BFE3C8"><h3 style="color:var(--ok)">Aucune alerte HCR cette semaine</h3></div>') + '</div>';
 }
 
+/* ---------- horaires habituels du restaurant (calculés sur les plannings enregistrés) ---------- */
+function horairesFrequents(e) {
+  const g = groupeDe(e), compte = {}, parJour = {};
+  D.shifts.forEach(s => { if (s.abs) return; const x = empById(s.emp); if (!x || groupeDe(x) !== g) return; (parJour[s.emp + s.date] = parJour[s.emp + s.date] || []).push(s); });
+  Object.values(parJour).forEach(L => { if (L.length > 2) return; L.sort((a, b) => mins(a.debut) - mins(b.debut)); const k = L.map(s => s.debut + "-" + s.fin + "/" + (+s.pause || 0)).join("|"); compte[k] = (compte[k] || 0) + 1; });
+  const vus = new Set(); let top = Object.entries(compte).sort((a, b) => b[1] - a[1]).map(([k]) => k).filter(k => { const t = k.replace(/\/\d+/g, ""); if (vus.has(t)) return false; vus.add(t); return true; }).slice(0, 10);
+  if (top.length < 3) top = top.concat(["09:00-14:30/30|19:30-23:00/30", "12:00-21:00/40", "19:00-00:00/0"].filter(k => top.indexOf(k) < 0)).slice(0, 6);
+  return top.map(k => k.split("|").map(r => { const [h, p] = r.split("/"), [debut, fin] = h.split("-"); return {debut, fin, pause: +p}; })).sort((a, b) => mins(a[0].debut) - mins(b[0].debut) || a.length - b.length);
+}
+
 /* ---------- fiche créneau ---------- */
 function openShift(emp, date, sid) {
   const e = empById(emp), s = sid ? D.shifts.find(x => x.id === sid) : {emp, date, debut: "10:00", fin: "15:00", pause: 30, poste: e.poste, repas: 1};
@@ -329,14 +347,18 @@ function openShift(emp, date, sid) {
   const d = parseIso(date);
   $("modal").innerHTML = '<div class="ov" data-a="close"><div class="md" role="dialog" aria-modal="true" aria-labelledby="mt"><div class="mh"><b id="mt">' + (sid ? "Modifier le créneau" : "Nouveau créneau") + ' · ' + esc(e.prenom) + '</b><small>' + d.toLocaleDateString("fr-FR", {weekday: "long", day: "numeric", month: "long"}) + '</small></div>' +
     '<div class="mb"><div class="w2 chips" aria-label="Raccourcis">' +
-    [["Midi", "10:00", "15:00", 30], ["Soir", "18:00", "23:00", 0], ["Journée longue", "10:00", "23:00", 90], ["Coupure midi", "10:00", "14:30", 30], ["Coupure soir", "18:30", "23:00", 0]].map(([l, a, b, p]) => '<button data-a="preset" data-d="' + a + '" data-f="' + b + '" data-p="' + p + '">' + l + '</button>').join("") +
+    horairesFrequents(e).map(h => '<button data-a="preset" data-d="' + h[0].debut + '" data-f="' + h[0].fin + '" data-p="' + h[0].pause + '"' + (h[1] ? ' data-d2="' + h[1].debut + '" data-f2="' + h[1].fin + '" data-p2="' + h[1].pause + '"' : '') + '>' + (h[1] ? '<b style="color:var(--navy)">Coupure</b> ' : '') + h.map(x => fr(x.debut) + '–' + fr(x.fin)).join(" + ") + '</button>').join("") +
     Object.keys(ABS).map(k => '<button data-a="presetAbs" data-k="' + k + '">' + ABS[k] + '</button>').join("") + '</div>' +
     '<label class="f">Type<select id="mType"><option value="">Travail</option>' + Object.keys(ABS).map(k => '<option value="' + k + '"' + (s.abs === k ? " selected" : "") + '>' + ABS[k] + '</option>').join("") + '</select></label>' +
     '<label class="f">Poste<select id="mPoste">' + Object.keys(POSTES).map(k => '<option value="' + k + '"' + (s.poste === k ? " selected" : "") + '>' + POSTES[k] + '</option>').join("") + '</select></label>' +
     '<label class="f">Début<input id="mDeb" type="time" value="' + esc(s.debut) + '"></label><label class="f">Fin<input id="mFin" type="time" value="' + esc(s.fin) + '"></label>' +
     '<label class="f">Pause (min)<input id="mPause" type="number" min="0" max="240" step="5" value="' + esc(s.pause || 0) + '"></label>' +
+    '<div class="w2" id="m2" hidden style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;border-top:1.5px dashed var(--line2);padding-top:10px"><b class="w2" style="grid-column:1/-1;color:var(--navy)">2e service (soir)</b><label class="f">Début<input id="mDeb2" type="time"></label><label class="f">Fin<input id="mFin2" type="time"></label><label class="f">Pause (min)<input id="mPause2" type="number" min="0" max="240" step="5" value="0"></label></div>' +
+    (sid ? '' : '<div class="w2"><button class="btn sm" data-a="ajout2">+ Ajouter un 2e service (coupure)</button></div>') +
     '<label class="f">Repas pris<input id="mRepas" type="number" min="0" max="2" value="' + esc(s.repas == null ? 1 : s.repas) + '"></label>' +
     '<div class="w2 dur" id="mDur" aria-live="polite"></div></div>' +
+    '<div class="w2" style="padding:0 16px 4px"><div style="font-size:13px;color:var(--mut);font-weight:700;margin-bottom:6px">Mêmes horaires d\'autres jours de la semaine</div><div class="chips jsel">' +
+    [...Array(7)].map((_, i) => { const dd = iso(addDays(monday(d), i)); return '<button data-a="jourSel" data-d="' + dd + '" aria-pressed="' + (dd === date) + '"' + (dd === date ? ' disabled' : '') + '>' + JOURS[i] + ' ' + addDays(monday(d), i).getDate() + '</button>'; }).join("") + '</div></div>' +
     '<div class="mf"><button class="btn pri" data-a="saveShift" data-sid="' + (sid || "") + '" data-emp="' + emp + '" data-date="' + date + '">Enregistrer</button><button class="btn" data-a="close">Annuler</button>' + (sid ? '<button class="btn red" data-a="delShift" data-sid="' + sid + '" style="margin-left:auto">Supprimer</button>' : "") + '</div></div></div>';
   majDur();
 }
@@ -344,7 +366,9 @@ function majDur() {
   const el = $("mDur"); if (!el) return;
   if ($("mType").value) { el.textContent = "Absence : 0h travaillée"; return; }
   const s = {debut: $("mDeb").value || "00:00", fin: $("mFin").value || "00:00", pause: +$("mPause").value || 0};
-  el.textContent = "Durée du créneau : " + hhmm(worked(s)) + (s.pause ? " (pause de " + s.pause + " min déduite)" : "");
+  let w = worked(s), p = s.pause;
+  if ($("m2") && !$("m2").hidden && $("mDeb2").value && $("mFin2").value) { const s2 = {debut: $("mDeb2").value, fin: $("mFin2").value, pause: +$("mPause2").value || 0}; w += worked(s2); p += s2.pause; }
+  el.textContent = "Durée : " + hhmm(w) + (p ? " (pauses de " + p + " min déduites)" : "");
 }
 
 /* Pointages du jour rangés en paires arrivée → départ */
@@ -552,11 +576,66 @@ function render() {
 function confirmBox(txt, act, extra) {
   $("modal").innerHTML = '<div class="ov" data-a="close"><div class="md" role="dialog" aria-modal="true" aria-labelledby="ct"><div class="mh"><b id="ct">' + esc(txt) + '</b></div><div class="mf" style="padding-top:14px"><button class="btn red" data-a="' + act + '"' + (extra || "") + '>Confirmer</button><button class="btn" data-a="close">Annuler</button></div></div></div>';
 }
+/* ---------- glisser un créneau : déplacer ou copier (comme Skello) ---------- */
+const DR = {};
+function finDrag() { if (DR.ghost) DR.ghost.remove(); document.querySelectorAll(".cell.cible").forEach(c => c.classList.remove("cible")); if (DR.el) DR.el.classList.remove("source"); clearTimeout(DR.timer); DR.actif = false; DR.ghost = DR.el = null; }
+function celluleSous(x, y) { const el = document.elementFromPoint(x, y); return el ? el.closest(".pl .cell") : null; }
+function demarreDrag(x, y) {
+  DR.actif = true; DR.el.classList.add("source");
+  DR.ghost = DR.el.cloneNode(true); DR.ghost.classList.add("fantome"); DR.ghost.classList.remove("source"); document.body.appendChild(DR.ghost); bougeDrag(x, y);
+  if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) {}
+}
+function bougeDrag(x, y) {
+  DR.ghost.style.left = x + "px"; DR.ghost.style.top = y + "px";
+  const c = celluleSous(x, y); document.querySelectorAll(".cell.cible").forEach(k => { if (k !== c) k.classList.remove("cible"); });
+  if (c && !(c.dataset.emp === DR.s.emp && c.dataset.date === DR.s.date)) c.classList.add("cible");
+}
+function menuChoix(x, y, emp, date) {
+  const s = DR.s, e = empById(emp), d = parseIso(date), abs = !!s.abs;
+  const lib = abs ? ABS[s.abs] : fr(s.debut) + " – " + fr(s.fin);
+  const m = document.createElement("div"); m.className = "choix"; m.setAttribute("role", "dialog"); m.setAttribute("aria-label", "Déplacer ou copier le créneau");
+  m.innerHTML = '<p><b>' + esc(lib) + '</b> → ' + esc(e.prenom) + ', ' + esc(d.toLocaleDateString("fr-FR", {weekday: "long", day: "numeric", month: "short"})) + '</p>' +
+    '<button class="dep" data-c="move">Déplacer</button><button class="cop" data-c="copy">Copier</button><button data-c="non">Annuler</button>';
+  document.body.appendChild(m);
+  const r = m.getBoundingClientRect(); m.style.left = Math.max(8, Math.min(x - r.width / 2, innerWidth - r.width - 8)) + "px"; m.style.top = Math.max(8, Math.min(y + 12, innerHeight - r.height - 8)) + "px";
+  const fermer = () => { m.remove(); document.removeEventListener("pointerdown", dehors, true); document.removeEventListener("keydown", esc_); };
+  const dehors = ev => { if (!m.contains(ev.target)) fermer(); }, esc_ = ev => { if (ev.key === "Escape") fermer(); };
+  setTimeout(() => { document.addEventListener("pointerdown", dehors, true); document.addEventListener("keydown", esc_); }, 0);
+  m.addEventListener("click", ev => {
+    const b = ev.target.closest("[data-c]"); if (!b) return; const c = b.dataset.c; fermer(); if (c === "non") return;
+    const poste = e.poste && s.poste && groupeDe(e) !== groupeDe(empById(s.emp) || e) ? e.poste : s.poste;
+    D.shifts = D.shifts.filter(x => x.id === s.id || !(x.emp === emp && x.date === date && (abs || x.abs)));
+    if (c === "move") { s.emp = emp; s.date = date; if (!abs) s.poste = poste; delete D.valides[s.id]; delete D.badges[s.id]; toast("Créneau déplacé."); }
+    else { const n = Object.assign({}, s, {id: uid(), emp, date}); if (!abs) n.poste = poste; D.shifts.push(n); toast("Créneau copié."); }
+    save(); render();
+  });
+  m.querySelector(".dep").focus();
+}
+document.addEventListener("pointerdown", ev => {
+  const el = ev.target.closest(".pl .sh[data-sid]"); if (!el || ev.button > 0) return;
+  const s = D.shifts.find(x => x.id === el.dataset.sid); if (!s) return;
+  Object.assign(DR, {el, s, x0: ev.clientX, y0: ev.clientY, pid: ev.pointerId, type: ev.pointerType, actif: false});
+  if (ev.pointerType !== "mouse") DR.timer = setTimeout(() => { if (DR.el) demarreDrag(DR.x0, DR.y0); }, 350);
+});
+document.addEventListener("pointermove", ev => {
+  if (!DR.el || ev.pointerId !== DR.pid) return;
+  const dist = Math.hypot(ev.clientX - DR.x0, ev.clientY - DR.y0);
+  if (!DR.actif) { if (DR.type === "mouse" && dist > 6) demarreDrag(ev.clientX, ev.clientY); else if (DR.type !== "mouse" && dist > 10) { clearTimeout(DR.timer); DR.el = null; } return; }
+  ev.preventDefault(); bougeDrag(ev.clientX, ev.clientY);
+}, {passive: false});
+document.addEventListener("touchmove", ev => { if (DR.actif) ev.preventDefault(); }, {passive: false});
+["pointerup", "pointercancel"].forEach(tp => document.addEventListener(tp, ev => {
+  if (!DR.el || ev.pointerId !== DR.pid) return;
+  if (!DR.actif) { clearTimeout(DR.timer); DR.el = null; return; }
+  const c = tp === "pointerup" ? celluleSous(ev.clientX, ev.clientY) : null, s = DR.s; finDrag(); DR.bloqueClic = true; setTimeout(() => { DR.bloqueClic = false; }, 400);
+  if (c && !(c.dataset.emp === s.emp && c.dataset.date === s.date)) menuChoix(ev.clientX, ev.clientY, c.dataset.emp, c.dataset.date);
+}));
 document.addEventListener("click", ev => {
   const nv = ev.target.closest(".nav button"); if (nv) { S.v = nv.dataset.v; render(); return; }
   const shEl = ev.target.closest("[data-sid].sh"); const cell = ev.target.closest(".cell");
   const t = ev.target.closest("[data-a]");
   if (t && t.classList.contains("ov") && ev.target !== t) { if (!ev.target.closest("[data-a]") || ev.target.closest("[data-a]") === t) return; }
+  if (DR.bloqueClic) { DR.bloqueClic = false; return; }
   if (!t && cell) { openShift(cell.dataset.emp, cell.dataset.date, shEl ? shEl.dataset.sid : null); return; }
   if (!t) return;
   const a = t.dataset.a;
@@ -565,16 +644,30 @@ document.addEventListener("click", ev => {
   else if (a === "wkPrev") { S.lun = addDays(S.lun, -7); render(); }
   else if (a === "wkNext") { S.lun = addDays(S.lun, 7); render(); }
   else if (a === "wkToday") { S.lun = monday(new Date()); render(); }
-  else if (a === "preset") { $("mType").value = ""; $("mDeb").value = t.dataset.d; $("mFin").value = t.dataset.f; $("mPause").value = t.dataset.p; majDur(); }
+  else if (a === "preset") {
+    $("mType").value = ""; $("mDeb").value = t.dataset.d; $("mFin").value = t.dataset.f; $("mPause").value = t.dataset.p;
+    const m2 = $("m2"); if (t.dataset.d2) { m2.hidden = false; m2.style.display = "grid"; $("mDeb2").value = t.dataset.d2; $("mFin2").value = t.dataset.f2; $("mPause2").value = t.dataset.p2; } else { m2.hidden = true; m2.style.display = "none"; $("mDeb2").value = ""; $("mFin2").value = ""; }
+    majDur();
+  }
+  else if (a === "jourSel") { t.setAttribute("aria-pressed", t.getAttribute("aria-pressed") === "true" ? "false" : "true"); }
+  else if (a === "ajout2") { const m2 = $("m2"); m2.hidden = false; m2.style.display = "grid"; if (!$("mDeb2").value) { $("mDeb2").value = "19:00"; $("mFin2").value = "23:00"; } majDur(); }
   else if (a === "presetAbs") { $("mType").value = t.dataset.k; majDur(); }
   else if (a === "saveShift") {
     const abs = $("mType").value, deb = $("mDeb").value, fin = $("mFin").value;
     if (!abs && (!deb || !fin)) { toast("Indiquez l'heure de début et de fin."); return; }
     const o = {emp: t.dataset.emp, date: t.dataset.date, debut: abs ? "00:00" : deb, fin: abs ? "00:00" : fin, pause: abs ? 0 : +$("mPause").value || 0, poste: $("mPoste").value, repas: abs ? 0 : +$("mRepas").value || 0};
     if (abs) o.abs = abs;
+    const d2 = $("m2") && !$("m2").hidden && !abs ? {debut: $("mDeb2").value, fin: $("mFin2").value, pause: +$("mPause2").value || 0} : null;
+    if (d2 && d2.debut && d2.fin) D.shifts.push(Object.assign({id: uid()}, o, d2));
     if (t.dataset.sid) { const s = D.shifts.find(x => x.id === t.dataset.sid); Object.keys(s).forEach(k => { if (k !== "id") delete s[k]; }); Object.assign(s, o); delete D.valides[s.id]; }
     else { if (abs) D.shifts = D.shifts.filter(x => !(x.emp === o.emp && x.date === o.date)); else D.shifts = D.shifts.filter(x => !(x.emp === o.emp && x.date === o.date && x.abs)); D.shifts.push(Object.assign({id: uid()}, o)); }
-    save(); $("modal").innerHTML = ""; render(); toast("Créneau enregistré.");
+    const autres = [...document.querySelectorAll('.jsel button[aria-pressed="true"]:not([disabled])')].map(b => b.dataset.d);
+    autres.forEach(dd => {
+      D.shifts = D.shifts.filter(x => !(x.emp === o.emp && x.date === dd && (abs || x.abs)));
+      D.shifts.push(Object.assign({id: uid()}, o, {date: dd}));
+      if (d2 && d2.debut && d2.fin) D.shifts.push(Object.assign({id: uid()}, o, d2, {date: dd}));
+    });
+    save(); $("modal").innerHTML = ""; render(); toast(autres.length ? "Créneau enregistré sur " + (autres.length + 1) + " jours." : "Créneau enregistré.");
   }
   else if (a === "delShift") { D.shifts = D.shifts.filter(x => x.id !== t.dataset.sid); save(); $("modal").innerHTML = ""; render(); toast("Créneau supprimé."); }
   else if (a === "copyPrev") confirmBox("Remplacer cette semaine par une copie de la semaine précédente ?", "doCopyPrev");
