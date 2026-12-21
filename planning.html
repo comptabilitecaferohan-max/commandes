@@ -153,6 +153,36 @@ table.tb{border-collapse:collapse;width:100%;font-size:14px}
 .st{display:inline-block;border-radius:999px;padding:3px 10px;font-weight:800;font-size:12px;white-space:nowrap}
 .st.ok{background:#DDF3EA;color:#0F5132}.st.ko{background:#FBE4E3;color:#8B1A16}.st.at{background:#FFF3DC;color:#7A4B00}
 .motifr{margin-top:6px;background:#FBE4E3;border-left:4px solid #D9534F;border-radius:6px;padding:6px 10px;color:#8B1A16;font-weight:600}
+.impTitre{display:none}.sh .pr{display:none}
+@media print{
+  @page{size:A4 landscape;margin:6mm}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-shadow:none!important}
+  html,body{background:#fff!important;color:#000}
+  .top,.bar,.note,.alerts,#modal,#toast,.cell .add,.fantome,.choix,.alrt,.tot .d,tfoot .cov{display:none!important}
+  .wrap{padding:0!important;margin:0!important;max-width:none!important}
+  .impTitre{display:flex!important;justify-content:space-between;align-items:baseline;margin:0 0 3mm;border-bottom:2px solid #C9A45C;padding-bottom:1.5mm}
+  .impTitre b{font-family:"Cormorant Garamond",Georgia,serif;font-size:18pt;color:#5C1220}.impTitre span{font-size:10pt;color:#333}
+  .gridw{overflow:visible!important;border:1px solid #999!important;border-radius:0!important;background:#fff!important}
+  table.pl{min-width:0!important;width:100%!important;font-size:8pt}
+  .pl th,.pl td{padding:.55mm .8mm!important;border-color:#bbb!important;background:#fff!important;vertical-align:middle}
+  .pl thead th,.pl thead th.today{background:#F4ECDD!important;color:#5C1220!important;font-size:8.5pt}
+  .pl th.emp,.pl td.emp,.pl thead th.emp{position:static!important;width:34mm!important}
+  .pl col.ce{width:32mm!important}.pl col.tot{width:16mm!important}
+  .emp b{font-size:8.5pt!important;display:inline!important}.emp b .alrt{display:none}.emp small{display:none!important}
+  .cell{min-height:0!important;display:block!important;text-align:center}
+  .sh{background:none!important;border:0!important;padding:0!important;display:inline!important;color:#000!important}
+  .sh>*:not(.pr){display:none!important}
+  .sh .pr{display:inline!important;font-style:normal;font-size:8pt;font-weight:600;white-space:nowrap}
+  .sh+.sh .pr::before{content:" / "}
+  .sh .pr.ab{color:#888;font-weight:400;font-style:italic}
+  .tot b{font-size:8.5pt}
+  tr.eq td{background:#5C1220!important;color:#fff!important;padding:1mm 2mm!important;font-size:9pt;position:static!important}
+  tr.eq.cuisine td{background:#3E5A2B!important}
+  tr.eq td small{color:#fff}
+  tr.gr td{background:#F4ECDD!important;padding:.3mm 2mm!important;font-size:6.5pt;position:static!important}
+  tfoot td{background:#fff!important;font-size:7.5pt}
+  tr{break-inside:avoid}
+}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:12px;padding:10px 16px;z-index:60;font-weight:600;max-width:92vw}
 </style>
 <div id="modal"></div>
@@ -302,8 +332,8 @@ function vPlanning() {
     const cells = days.map(d => {
       const ds = iso(d), sh = shiftsOf(e.id, ds);
       const inner = sh.length ? sh.map(s => s.abs
-        ? '<div class="sh p-' + s.abs + '" data-sid="' + s.id + '"><b>' + esc(ABS[s.abs]) + '</b></div>'
-        : '<div class="sh p-' + esc(s.poste) + '" data-sid="' + s.id + '"><b>' + fr(s.debut) + ' – ' + fr(s.fin) + '</b><span><span>' + esc(POSTES[s.poste] || "") + '</span><span>' + hhmm(worked(s)) + (+s.pause ? " · p." + s.pause : "") + '</span></span></div>').join("") : '<div class="add" aria-hidden="true">+</div>';
+        ? '<div class="sh p-' + s.abs + '" data-sid="' + s.id + '"><b>' + esc(ABS[s.abs]) + '</b><i class="pr ab">' + ({repos: "Repos", conge: "CP"}[s.abs] || "Absent") + '</i></div>'
+        : '<div class="sh p-' + esc(s.poste) + '" data-sid="' + s.id + '"><i class="pr">' + fr(s.debut).replace(/h00$/, "h").replace(/^0/, "") + '–' + fr(s.fin).replace(/h00$/, "h").replace(/^0/, "") + '</i><b>' + fr(s.debut) + ' – ' + fr(s.fin) + '</b><span><span>' + esc(POSTES[s.poste] || "") + '</span><span>' + hhmm(worked(s)) + (+s.pause ? " · p." + s.pause : "") + '</span></span></div>').join("") : '<div class="add" aria-hidden="true">+</div>';
       return '<td><div class="cell" role="button" tabindex="0" data-emp="' + e.id + '" data-date="' + ds + '" aria-label="' + esc(e.prenom) + ", " + ds + '">' + inner + '</div></td>';
     }).join("");
     return '<tr><td class="emp"><b>' + esc(e.prenom + (e.nom ? " " + e.nom : "")) + (out.length ? ' <span class="alrt" title="' + esc(out.join("\n")) + '">⚠</span>' : '') + '</b><small>' + esc(POSTES[e.poste]) + ' · <span class="ct">' + libContrat(e) + '</span></small></td>' + cells +
@@ -326,8 +356,9 @@ function vPlanning() {
   }).join("");
   const totAll = D.shifts.filter(s => days.some(d => iso(d) === s.date) && !s.abs).reduce((a, s) => a + worked(s), 0);
   return '<div class="bar"><button class="btn" data-a="wkPrev" aria-label="Semaine précédente">‹</button><span class="wk">' + lun.getDate() + ' ' + lun.toLocaleDateString("fr-FR", {month: "short"}) + ' – ' + addDays(lun, 6).toLocaleDateString("fr-FR", {day: "numeric", month: "short", year: "numeric"}) + '</span><button class="btn" data-a="wkNext" aria-label="Semaine suivante">›</button><span class="pill">Semaine ' + weekNo(lun) + '</span>' +
-    '<button class="btn sm" data-a="wkToday">Aujourd\'hui</button><span class="sp"></span><span class="filtre" role="group" aria-label="Équipe">' + [["tous", "Tous"], ["salle", "Salle"], ["cuisine", "Cuisine"]].map(([k, l]) => '<button data-a="eqF" data-k="' + k + '" aria-pressed="' + ((S.eq || "tous") === k) + '">' + l + '</button>').join("") + '</span><button class="btn pri" data-a="impPdf">Importer un PDF</button><button class="btn" data-a="copyPrev">Copier la semaine précédente</button><button class="btn" data-a="clearWeek">Vider la semaine</button></div>' +
+    '<button class="btn sm" data-a="wkToday">Aujourd\'hui</button><span class="sp"></span><span class="filtre" role="group" aria-label="Équipe">' + [["tous", "Tous"], ["salle", "Salle"], ["cuisine", "Cuisine"]].map(([k, l]) => '<button data-a="eqF" data-k="' + k + '" aria-pressed="' + ((S.eq || "tous") === k) + '">' + l + '</button>').join("") + '</span><button class="btn" data-a="printPl">PDF / Imprimer</button><button class="btn pri" data-a="impPdf">Importer un PDF</button><button class="btn" data-a="copyPrev">Copier la semaine précédente</button><button class="btn" data-a="clearWeek">Vider la semaine</button></div>' +
     '<div class="wrap"><div class="note">Planning enregistré en ligne (Google Sheet de la pointeuse). Touchez une case pour ajouter ou modifier un créneau.</div>' +
+    '<div class="impTitre"><b>Le Café Français · Planning ' + (S.eq && S.eq !== "tous" ? (S.eq === "salle" ? "salle" : "cuisine") : "") + '</b><span>Semaine ' + weekNo(lun) + ' · du ' + lun.toLocaleDateString("fr-FR", {day: "numeric", month: "long"}) + ' au ' + addDays(lun, 6).toLocaleDateString("fr-FR", {day: "numeric", month: "long", year: "numeric"}) + '</span></div>' +
     '<div class="gridw"><table class="pl"><colgroup><col class="ce">' + days.map(() => '<col>').join("") + '<col class="tot"></colgroup><thead><tr><th class="emp">Employés</th>' +
     days.map((d, i) => '<th class="' + (iso(d) === today ? "today" : "") + '">' + JOURS[i] + ' ' + d.getDate() + '</th>').join("") + '<th>Total</th></tr></thead><tbody>' + rows +
     '</tbody><tfoot><tr><td class="emp" style="text-align:left">Heures prévues</td>' + foot + '<td><b>' + hhmm(totAll) + '</b></td></tr></tfoot></table></div>' +
@@ -658,6 +689,7 @@ document.addEventListener("click", ev => {
   const a = t.dataset.a;
   if (a === "close") { if (ev.target === t || t.tagName === "BUTTON") $("modal").innerHTML = ""; }
   else if (a === "empF") { S.empF = t.dataset.k; S.emp = null; render(); }
+  else if (a === "printPl") { const t0 = document.title; document.title = "Planning Café Français - semaine " + weekNo(S.lun) + (S.eq && S.eq !== "tous" ? " - " + S.eq : ""); setTimeout(() => { window.print(); setTimeout(() => { document.title = t0; }, 500); }, 50); }
   else if (a === "eqF") { S.eq = t.dataset.k; render(); }
   else if (a === "wkPrev") { S.lun = addDays(S.lun, -7); render(); }
   else if (a === "wkNext") { S.lun = addDays(S.lun, 7); render(); }
