@@ -689,7 +689,15 @@ document.addEventListener("click", ev => {
   const a = t.dataset.a;
   if (a === "close") { if (ev.target === t || t.tagName === "BUTTON") $("modal").innerHTML = ""; }
   else if (a === "empF") { S.empF = t.dataset.k; S.emp = null; render(); }
-  else if (a === "printPl") { const t0 = document.title; document.title = "Planning Café Français - semaine " + weekNo(S.lun) + (S.eq && S.eq !== "tous" ? " - " + S.eq : ""); setTimeout(() => { window.print(); setTimeout(() => { document.title = t0; }, 500); }, 50); }
+  else if (a === "printPl") {
+    $("modal").innerHTML = '<div class="ov" data-a="close"><div class="md" role="dialog" aria-modal="true" aria-labelledby="prt" style="max-width:360px"><div class="mh"><b id="prt">Exporter le planning en PDF</b><small>Semaine ' + weekNo(S.lun) + '</small></div><div class="mb" style="grid-template-columns:1fr">' +
+      [["salle", "Salle seulement"], ["cuisine", "Cuisine seulement"], ["tous", "Tout le restaurant"]].map(([k, l]) => '<button class="btn' + (k === "tous" ? "" : " pri") + '" data-a="printGo" data-k="' + k + '" style="width:100%;min-height:52px">' + l + '</button>').join("") + '</div><div class="mf"><button class="btn" data-a="close">Annuler</button></div></div></div>';
+  }
+  else if (a === "printGo") {
+    const avant = S.eq, k = t.dataset.k; $("modal").innerHTML = ""; S.eq = k; render();
+    const t0 = document.title; document.title = "Planning Café Français - semaine " + weekNo(S.lun) + (k !== "tous" ? " - " + k : "");
+    setTimeout(() => { window.print(); setTimeout(() => { document.title = t0; S.eq = avant; render(); }, 600); }, 80);
+  }
   else if (a === "eqF") { S.eq = t.dataset.k; render(); }
   else if (a === "wkPrev") { S.lun = addDays(S.lun, -7); render(); }
   else if (a === "wkNext") { S.lun = addDays(S.lun, 7); render(); }
