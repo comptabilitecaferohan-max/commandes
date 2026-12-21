@@ -577,12 +577,13 @@ document.addEventListener("click", ev => {
   else if (a === "addEmp") { const used = new Set(D.emps.map(x => x.pin)); used.add(D.codeGerant); const e = {id: uid(), prenom: "Nouveau", nom: "", poste: "cuisine", contrat: 39, type: "CDI", tel: "", mail: "", pin: genPin(used)}; D.emps.push(e); S.emp = e.id; save(); render(); const p = $("eP"); if (p) { p.focus(); p.select(); } }
   else if (a === "saveEmp") {
     const e = empById(S.emp); if (!$("eP").value.trim()) { toast("Le prénom est obligatoire."); return; }
-    const pin = $("eT").value === "Cadre" ? "" : $("ePin").value.trim();
+    let pin = $("eT").value === "Cadre" ? "" : $("ePin").value.trim();
+    if ($("eT").value !== "Cadre" && !pin) { const used = new Set(D.emps.filter(x => x.id !== e.id).map(x => x.pin)); used.add(D.codeGerant); pin = genPin(used); }
     if ($("eT").value !== "Cadre" && !/^\d{4}$/.test(pin)) { toast("Le code doit faire 4 chiffres."); return; }
     if (pin && (D.emps.some(x => x.id !== e.id && x.pin === pin) || pin === D.codeGerant)) { toast("Ce code est déjà pris."); return; }
     e.pin = pin;
     Object.assign(e, {prenom: $("eP").value.trim(), nom: $("eN").value.trim(), poste: $("ePo").value, type: $("eT").value, contrat: +$("eC").value || 0, tel: $("eTel").value.trim(), mail: $("eM").value.trim()});
-    save(); render(); toast("Fiche enregistrée.");
+    save(); render(); toast(e.type === "Cadre" ? "Fiche enregistrée (cadre : pas de pointeuse)." : "Fiche enregistrée · code pointeuse " + e.pin + " actif sur la tablette dans quelques secondes.");
   }
   else if (a === "delEmp") confirmBox("Retirer " + empById(S.emp).prenom + " et ses créneaux du planning ?", "doDelEmp");
   else if (a === "doDelEmp") { D.shifts = D.shifts.filter(s => s.emp !== S.emp); D.emps = D.emps.filter(e => e.id !== S.emp); S.emp = null; save(); $("modal").innerHTML = ""; render(); toast("Employé retiré."); }
