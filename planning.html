@@ -166,6 +166,8 @@ const JOURS = ["Lun.", "Mar.", "Mer.", "Jeu.", "Ven.", "Sam.", "Dim."];
 const POSTES = {responsable: "Responsable", cuisine: "Cuisinier", rang: "Chef de rang", bar: "Barman", commis: "Commis salle", plonge: "Plonge", pizza: "Pizzaiolo"};
 /* équipes et sous-groupes affichés dans le planning */
 const EQUIPES = [{k: "salle", nom: "Salle", groupes: [["responsable", "Responsables"], ["bar", "Bar"], ["serveur", "Serveurs"]]}, {k: "cuisine", nom: "Cuisine", groupes: [["cuisine", "Cuisine"], ["plonge", "Plonge"]]}];
+const dansEquipe = e => { if (!S.eq || S.eq === "tous" || !e) return true; const q = EQUIPES.find(x => x.k === S.eq); return q.groupes.some(g => g[0] === groupeDe(e)); };
+const filtreEq = () => '<span class="filtre" role="group" aria-label="Équipe">' + [["tous", "Tous"], ["salle", "Salle"], ["cuisine", "Cuisine"]].map(([k, l]) => '<button data-a="eqF" data-k="' + k + '" aria-pressed="' + ((S.eq || "tous") === k) + '">' + l + '</button>').join("") + '</span>';
 const groupeDe = e => e.poste === "responsable" ? "responsable" : e.poste === "bar" ? "bar" : (e.poste === "rang" || e.poste === "commis") ? "serveur" : e.poste === "plonge" ? "plonge" : "cuisine";
 const SALLE = ["rang", "bar", "commis", "responsable"];
 const ABS = {repos: "Repos hebdomadaire", conge: "Congés payés", absence: "Absence / maladie"};
@@ -383,9 +385,9 @@ function pairsOf(empId, date) {
 function vBadgeuse() {
   const lun = monday(parseIso(S.jour)), days = [...Array(7)].map((_, i) => addDays(lun, i));
   chargePointages(lun);
-  const sh = D.shifts.filter(s => s.date === S.jour && !s.abs).sort((a, b) => mins(a.debut) - mins(b.debut));
+  const sh = D.shifts.filter(s => s.date === S.jour && !s.abs && dansEquipe(empById(s.emp))).sort((a, b) => mins(a.debut) - mins(b.debut));
   const val = sh.filter(s => D.valides[s.id]).length;
-  return '<div class="bar"><button class="btn" data-a="bdPrevWk" aria-label="Semaine précédente">‹</button><span class="wk">Semaine ' + weekNo(lun) + '</span><button class="btn" data-a="bdNextWk" aria-label="Semaine suivante">›</button><span class="sp"></span><button class="btn or" data-a="validDay">Valider la journée</button><button class="btn pri" data-a="envoyer">Envoyer les heures de la semaine ' + weekNo(lun) + ' à signer</button></div>' +
+  return '<div class="bar"><button class="btn" data-a="bdPrevWk" aria-label="Semaine précédente">‹</button><span class="wk">Semaine ' + weekNo(lun) + '</span><button class="btn" data-a="bdNextWk" aria-label="Semaine suivante">›</button><span class="sp"></span>' + filtreEq() + '<button class="btn or" data-a="validDay">Valider la journée</button><button class="btn pri" data-a="envoyer">Envoyer les heures de la semaine ' + weekNo(lun) + ' à signer</button></div>' +
     (GCODE ? (S.ptgWk === iso(lun) ? '' : '<div class="note" style="margin:8px 16px 0">Chargement des pointages de la tablette…</div>') : '<div class="note" style="margin:8px 16px 0">Pointages de la tablette non chargés : <button class="btn sm" data-a="glogin">Entrer le code gestion</button></div>') +
     '<div class="wrap"><div class="days" role="group" aria-label="Jours">' + days.map((d, i) => '<button data-a="bdDay" data-d="' + iso(d) + '" aria-pressed="' + (iso(d) === S.jour) + '">' + JOURS[i] + '<small>' + d.getDate() + ' ' + d.toLocaleDateString("fr-FR", {month: "short"}) + '</small></button>').join("") + '</div>' +
     '<div class="note">' + val + ' / ' + sh.length + ' créneaux validés. Les heures badgées viennent de la tablette. Corrigez-les ici si besoin, puis envoyez la semaine à signer.</div>' +
@@ -413,7 +415,7 @@ function badgeOf(s) {
 }
 function horsPlanning() {
   const rows = [];
-  D.emps.forEach(e => { const n = dayShiftsOf(e.id, S.jour).length; pairsOf(e.id, S.jour).slice(n).forEach(p => rows.push('<tr><td><b>' + esc(e.prenom) + '</b></td><td>' + (p.in ? fr(p.in.heure) : "—") + '</td><td>' + (p.out ? fr(p.out.heure) : "—") + '</td><td>' + [p.in, p.out].filter(x => x && x.sig).map(x => '<img class="sig" alt="Signature" src="' + x.sig + '">').join(" ") + '</td></tr>')); });
+  D.emps.filter(dansEquipe).forEach(e => { const n = dayShiftsOf(e.id, S.jour).length; pairsOf(e.id, S.jour).slice(n).forEach(p => rows.push('<tr><td><b>' + esc(e.prenom) + '</b></td><td>' + (p.in ? fr(p.in.heure) : "—") + '</td><td>' + (p.out ? fr(p.out.heure) : "—") + '</td><td>' + [p.in, p.out].filter(x => x && x.sig).map(x => '<img class="sig" alt="Signature" src="' + x.sig + '">').join(" ") + '</td></tr>')); });
   return rows.length ? '<div class="card scroll" style="margin-top:12px;border-color:#F1B8B8"><b style="color:var(--red)">Pointages sans créneau prévu</b><table class="tb"><thead><tr><th>Employé</th><th>Arrivée</th><th>Départ</th><th>Signatures</th></tr></thead><tbody>' + rows.join("") + '</tbody></table></div>' : "";
 }
 
@@ -694,7 +696,7 @@ document.addEventListener("click", ev => {
   else if (a === "bdPrevWk") { S.jour = iso(addDays(parseIso(S.jour), -7)); render(); }
   else if (a === "bdNextWk") { S.jour = iso(addDays(parseIso(S.jour), 7)); render(); }
   else if (a === "valOne") { const s = D.shifts.find(x => x.id === t.dataset.sid); D.badges[s.id] = Object.assign({}, badgeOf(s)); D.valides[s.id] = 1; save(); render(); }
-  else if (a === "validDay") { D.shifts.filter(s => s.date === S.jour && !s.abs).forEach(s => { if (!D.valides[s.id]) { D.badges[s.id] = Object.assign({}, badgeOf(s)); D.valides[s.id] = 1; } }); save(); render(); toast("Journée validée."); }
+  else if (a === "validDay") { D.shifts.filter(s => s.date === S.jour && !s.abs && dansEquipe(empById(s.emp))).forEach(s => { if (!D.valides[s.id]) { D.badges[s.id] = Object.assign({}, badgeOf(s)); D.valides[s.id] = 1; } }); save(); render(); toast("Journée validée."); }
   else if (a === "mPrev") { S.mois--; if (S.mois < 0) { S.mois = 11; S.an--; } render(); }
   else if (a === "mNext") { S.mois++; if (S.mois > 11) { S.mois = 0; S.an++; } render(); }
   else if (a === "copyCsv") { navigator.clipboard.writeText(S.csv).then(() => toast("Tableau copié : collez-le dans Excel ou Google Sheets."), () => toast("Copie impossible ici.")); }
