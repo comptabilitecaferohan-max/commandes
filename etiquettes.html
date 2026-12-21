@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Étiquettes HACCP – Le Café Rohan</title>
+<link rel="apple-touch-icon" href="etiquettes-icon.png">
+<link rel="icon" type="image/png" href="etiquettes-icon.png">
+<link rel="manifest" href="etiquettes.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Étiquettes DLC">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1B3A5C">
+<style>
+:root{--navy:#1B3A5C;--navy2:#24496F;--orange:#E8792B;--bg:#F4F2EE;--card:#fff;--line:#E3DFD8;--line2:#CFC9BF;--txt:#1E2329;--mut:#6B7280;--red:#C8102E;--ok:#15803D;--warn:#B45309}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.top{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:10px}
+.top .t{flex:1;min-width:0}
+.top .k{font-size:11px;letter-spacing:.08em;color:#F6B27E;font-weight:700}
+.top h1{margin:0;font-size:19px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{background:var(--navy2);border:1px solid #3B6189;color:#fff;border-radius:999px;padding:8px 12px;font-size:14px;font-weight:600;white-space:nowrap}
+main{padding:14px 14px calc(96px + env(safe-area-inset-bottom));max-width:760px;margin:0 auto}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{border:0;background:none;padding:9px 2px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:600;color:var(--mut);min-height:60px;position:relative}
+.tabs button svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tabs button[aria-current="page"]{color:var(--navy)}
+.tabs button[aria-current="page"]::before{content:"";position:absolute;top:0;left:25%;right:25%;height:3px;border-radius:0 0 3px 3px;background:var(--orange)}
+.badge{position:absolute;top:5px;left:calc(50% + 6px);background:var(--red);color:#fff;border-radius:999px;font-size:11px;min-width:19px;height:19px;line-height:19px;padding:0 5px}
+.search{display:flex;align-items:center;gap:8px;background:#fff;border:1.5px solid var(--line2);border-radius:14px;padding:0 12px;min-height:52px}
+.search input{border:0;outline:0;flex:1;font-size:17px;background:none;min-width:0}
+.cats{display:flex;gap:8px;overflow-x:auto;padding:12px 0 4px;scrollbar-width:none}
+.cats::-webkit-scrollbar{display:none}
+.cats button{flex:none;border:1.5px solid var(--line2);background:#fff;border-radius:999px;padding:9px 14px;font-size:15px;font-weight:600;min-height:44px}
+.cats button[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+h2.sec{font-size:13px;letter-spacing:.06em;color:var(--mut);margin:18px 2px 8px;font-weight:700;text-transform:uppercase}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.prod{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:14px 12px;text-align:left;min-height:86px;display:flex;flex-direction:column;justify-content:space-between;gap:6px}
+.prod:active{transform:scale(.98)}
+.prod b{font-size:17px;line-height:1.2}
+.prod small{color:var(--mut);font-size:13px}
+.tag{display:inline-block;border-radius:999px;font-size:12px;font-weight:700;padding:2px 9px}
+.t-fab{background:#E8EFF7;color:var(--navy)}.t-ouv{background:#FDEBDC;color:#9A4A10}.t-dec{background:#E2F2F7;color:#0E5A73}
+.empty{color:var(--mut);text-align:center;padding:30px 10px}
+.card{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:14px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.btn{border:1.5px solid var(--line2);background:#fff;border-radius:12px;padding:10px 14px;font-weight:600;min-height:46px}
+.btn.pri{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn.big{width:100%;min-height:60px;font-size:19px;border-radius:16px}
+.btn.red{color:var(--red);border-color:#F1B8C2}
+.btn.sm{min-height:38px;padding:6px 11px;font-size:14px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:#EDEAE4;border-radius:14px;padding:4px}
+.seg button{border:0;background:none;border-radius:10px;padding:10px 4px;font-weight:700;font-size:15px;min-height:46px}
+.seg button[aria-pressed="true"]{background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.12);color:var(--navy)}
+.field{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut);font-weight:600}
+.field input,.field select{font-size:17px;color:var(--txt);font-weight:500;border:1.5px solid var(--line2);border-radius:12px;padding:10px 12px;min-height:50px;background:#fff;width:100%}
+.stp{display:flex;align-items:center;border:1.5px solid var(--line2);border-radius:12px;overflow:hidden;background:#fff}
+.stp button{border:0;background:#F4F2EE;width:54px;min-height:50px;font-size:24px;font-weight:700}
+.stp span{min-width:64px;text-align:center;font-size:18px;font-weight:700}
+.dlcbox{border:2.5px solid var(--red);border-radius:14px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.dlcbox .l{color:var(--red);font-weight:800;font-size:14px}
+.dlcbox .v{color:var(--red);font-weight:800;font-size:21px;text-align:right}
+.back{border:0;background:none;color:var(--navy);font-weight:700;padding:6px 0;font-size:16px;min-height:44px}
+.pv{display:flex;justify-content:center;padding:14px;background:#E9E5DE;border-radius:16px}
+.msg{border-radius:12px;padding:11px 13px;margin:10px 0;font-size:15px}
+.msg.ok{background:#E3F4E8;color:#14532D}.msg.warn{background:#FEF3C7;color:#78350F}.msg.err{background:#FDE2E6;color:#881337}
+.list{display:flex;flex-direction:column;gap:8px}
+.item{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:12px;display:flex;gap:10px;align-items:center}
+.item .m{flex:1;min-width:0}
+.item b{display:block;font-size:16px}
+.item small{color:var(--mut);font-size:13px}
+.item.late{border-color:#F1B8C2;background:#FFF5F7}
+.al{display:flex;flex-wrap:wrap;gap:6px}
+.al label{display:flex;align-items:center;gap:6px;border:1.5px solid var(--line2);border-radius:999px;padding:6px 10px;font-size:14px;color:var(--txt);font-weight:500;min-height:40px}
+.edit{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.edit .w2{grid-column:1/-1}
+details.card summary{font-weight:700;cursor:pointer;min-height:30px}
+/* ---------- étiquette (aperçu + impression) ---------- */
+.lab{width:62mm;height:40mm;background:#fff;color:#000;font-family:Helvetica,Arial,sans-serif;padding:1.8mm 2.6mm 1.5mm;overflow:hidden;display:flex;flex-direction:column}
+.lab .h{border-bottom:.45mm solid #000;padding-bottom:.6mm}
+.lab .n{font-weight:800;line-height:1.08;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lab .e{font-size:2.5mm;white-space:nowrap}
+.lab .g{display:grid;grid-template-columns:auto 1fr;gap:.25mm 2.2mm;font-size:2.9mm;margin-top:1.1mm;line-height:1.25}
+.lab .g b{font-weight:800}
+.lab .d{margin-top:1.3mm;border:.6mm solid #C8102E;border-radius:1mm;padding:.7mm 1.8mm;display:flex;justify-content:space-between;align-items:center;gap:1.5mm;color:#C8102E}
+.lab .d span{font-size:2.8mm;font-weight:800;white-space:nowrap}
+.lab .d strong{font-weight:800;text-align:right;line-height:1.1;white-space:nowrap}
+.lab .f{display:flex;justify-content:space-between;gap:2mm;font-size:2.4mm;margin-top:auto;padding-top:.5mm}
+.lab .a{font-size:2.4mm;margin-top:.7mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lab .d small{display:block;font-size:2.2mm;font-weight:800}
+.lab.mono .d{color:#000;border-color:#000}
+.pv .lab{transform:scale(1.45);transform-origin:top center;margin-bottom:18mm;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+#printArea{display:none}
+@media print{
+  @page{size:62mm 40mm;margin:0}
+  html,body{background:#fff}
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block}
+  #printArea .lab{page-break-after:always;break-after:page}
+  #printArea .lab:last-child{page-break-after:auto;break-after:auto}
+}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="t"><div class="k">ÉTIQUETTES HACCP</div><h1>Le Café Rohan</h1></div>
+  <button class="chip" id="whoBtn" aria-label="Changer la personne qui étiquette">Par : …</button>
+</header>
+<main id="app" aria-live="polite"></main>
+<nav class="tabs" aria-label="Navigation">
+  <button data-tab="etiq" aria-current="page"><svg viewBox="0 0 24 24"><path d="M3 12V5a2 2 0 0 1 2-2h7l9 9-9 9-9-9z"/><circle cx="8" cy="8" r="1.6"/></svg>Étiqueter</button>
+  <button data-tab="jeter"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>À jeter<span class="badge" id="jetBadge" hidden></span></button>
+  <button data-tab="hist"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Historique</button>
+  <button data-tab="regl"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Réglages</button>
+</nav>
+<div id="printArea" aria-hidden="true"></div>
+<script>
+"use strict";
+var ETAB = "Le Café Rohan", KEY = "haccp-rohan-v1";
+var TYPES = {
+  fab: {lib: "Fabriqué", le: "Fabriqué le", dlc: "DLC"},
+  ouv: {lib: "Ouvert", le: "Ouvert le", dlc: "À utiliser avant"},
+  dec: {lib: "Décongelé", le: "Décongelé le", dlc: "À consommer avant"}
+};
+var CATS = ["Desserts maison", "Sauces & bases", "Légumes & garnitures", "Viandes & poissons", "Produits ouverts", "Décongélation"];
+var ALLERG = ["Gluten", "Crustacés", "Œuf", "Poisson", "Arachide", "Soja", "Lait", "Fruits à coque", "Céleri", "Moutarde", "Sésame", "Sulfites", "Lupin", "Mollusques"];
+/* Liste de départ : durées prudentes, à valider avec le chef (modifiables dans Réglages) */
+var DEFAUT = [
+  ["Tiramisu", 0, "fab", 3, "0 à +3 °C", ["Œuf", "Lait", "Gluten"], 1],
+  ["Crème citron", 0, "fab", 3, "0 à +3 °C", ["Œuf", "Lait"], 1],
+  ["Mousse au chocolat", 0, "fab", 2, "0 à +3 °C", ["Œuf", "Lait"], 1],
+  ["Panna cotta", 0, "fab", 3, "0 à +3 °C", ["Lait"], 1],
+  ["Coulis de fruits", 0, "fab", 3, "0 à +3 °C", [], 0],
+  ["Sauce tomate", 1, "fab", 3, "0 à +3 °C", [], 1],
+  ["Mayonnaise maison", 1, "fab", 1, "0 à +3 °C", ["Œuf", "Moutarde"], 1],
+  ["Vinaigrette maison", 1, "fab", 5, "0 à +3 °C", ["Moutarde"], 0],
+  ["Sauce burger", 1, "fab", 3, "0 à +3 °C", ["Œuf", "Moutarde"], 1],
+  ["Jus / fond", 1, "fab", 3, "0 à +3 °C", [], 1],
+  ["Pâte à pizza", 1, "fab", 2, "0 à +3 °C", ["Gluten"], 1],
+  ["Légumes taillés crus", 2, "fab", 2, "0 à +3 °C", [], 0],
+  ["Salade lavée", 2, "fab", 1, "0 à +3 °C", [], 0],
+  ["Oignons émincés", 2, "fab", 2, "0 à +3 °C", [], 0],
+  ["Légumes cuits", 2, "fab", 3, "0 à +3 °C", [], 1],
+  ["Viande hachée", 3, "fab", 0, "0 à +2 °C", [], 1],
+  ["Viande cuite", 3, "fab", 3, "0 à +3 °C", [], 1],
+  ["Poulet cuit", 3, "fab", 3, "0 à +3 °C", [], 1],
+  ["Saumon tranché", 3, "ouv", 1, "0 à +2 °C", ["Poisson"], 0],
+  ["Crème liquide", 4, "ouv", 3, "0 à +4 °C", ["Lait"], 0],
+  ["Lait", 4, "ouv", 3, "0 à +4 °C", ["Lait"], 0],
+  ["Mascarpone", 4, "ouv", 3, "0 à +4 °C", ["Lait"], 0],
+  ["Mozzarella", 4, "ouv", 3, "0 à +4 °C", ["Lait"], 0],
+  ["Fromage râpé", 4, "ouv", 5, "0 à +4 °C", ["Lait"], 0],
+  ["Jambon tranché", 4, "ouv", 3, "0 à +4 °C", [], 0],
+  ["Œufs en bouteille", 4, "ouv", 3, "0 à +4 °C", ["Œuf"], 0],
+  ["Sauce industrielle ouverte", 4, "ouv", 7, "0 à +4 °C", [], 0],
+  ["Produit décongelé", 5, "dec", 3, "0 à +3 °C", [], 0],
+  ["Viande décongelée", 5, "dec", 2, "0 à +3 °C", [], 0],
+  ["Pain décongelé", 5, "dec", 1, "Ambiante", ["Gluten"], 0]
+].map(function (x, i) { return {id: "p" + i, nom: x[0], cat: CATS[x[1]], type: x[2], jours: x[3], temp: x[4], allerg: x[5], heure: !!x[6]}; });
+
+/* ---------- données (gardées sur le téléphone) ---------- */
+var D = load();
+function load() {
+  var d = null;
+  try { d = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
+  d = d || {};
+  if (!Array.isArray(d.prods)) d.prods = JSON.parse(JSON.stringify(DEFAUT));
+  if (!Array.isArray(d.hist)) d.hist = [];
+  if (!Array.isArray(d.noms)) d.noms = ["Yann", "Pierre"];
+  if (!d.lot) d.lot = {};
+  if (!Array.isArray(d.recents)) d.recents = [];
+  if (!d.format) d.format = "couleur";
+  return d;
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) { flash("err", "Mémoire du téléphone pleine : videz l'historique dans Réglages."); } }
+
+/* ---------- utilitaires ---------- */
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]; }); }
+var JRS = ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."];
+function pad(n) { return (n < 10 ? "0" : "") + n; }
+function fDay(d) { return JRS[d.getDay()] + " " + pad(d.getDate()) + "/" + pad(d.getMonth() + 1); }
+function fTime(d) { return pad(d.getHours()) + "h" + pad(d.getMinutes()); }
+function fFull(d) { return fDay(d) + " · " + fTime(d); }
+function toLocalInput(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + "T" + pad(d.getHours()) + ":" + pad(d.getMinutes()); }
+function startOfDay(d) { var x = new Date(d); x.setHours(0, 0, 0, 0); return x; }
+function dlcOf(p, from, extra) {
+  var d = new Date(from); d.setDate(d.getDate() + (+p.jours || 0) + (extra || 0));
+  if (!p.heure || (+p.jours || 0) + (extra || 0) === 0) d.setHours(23, 59, 0, 0);
+  return d;
+}
+function dlcText(p, dlc, from) {
+  var sameDay = startOfDay(dlc).getTime() === startOfDay(from).getTime();
+  if (sameDay) return "Aujourd'hui " + fDay(dlc);
+  return p.heure ? fFull(dlc) : fDay(dlc);
+}
+function nextLot(d) {
+  var k = String(d.getFullYear()).slice(2) + pad(d.getMonth() + 1) + pad(d.getDate());
+  return {k: k, n: (D.lot[k] || 0) + 1};
+}
+function lotStr(k, n) { return "R" + k + "-" + pad(n); }
+function tagOf(t) { return '<span class="tag t-' + t + '">' + esc(TYPES[t].lib) + '</span>'; }
+function prodById(id) { return D.prods.filter(function (p) { return p.id === id; })[0]; }
+
+/* ---------- état de l'écran ---------- */
+var S = {tab: "etiq", cat: "Tous", q: "", sel: null, msg: null};
+function flash(kind, txt) { S.msg = {kind: kind, txt: txt}; render(); clearTimeout(flash.t); flash.t = setTimeout(function () { S.msg = null; render(); }, 6000); }
+function msgHtml() { return S.msg ? '<div class="msg ' + S.msg.kind + '" role="status">' + esc(S.msg.txt) + '</div>' : ""; }
+
+/* ---------- rendu des étiquettes ---------- */
+function nameSize(n) { var len = String(n || "").length || 1; return Math.max(3.2, Math.min(5.4, 56.8 / (len * 0.6))).toFixed(2) + "mm"; }
+function labelHtml(e) {
+  var t = TYPES[e.type], from = new Date(e.le), dlc = new Date(e.dlc), p = {heure: e.heure};
+  return '<div class="lab' + (D.format === "noir" ? " mono" : "") + '">' +
+    '<div class="h"><div class="n" style="font-size:' + nameSize(e.nom) + '">' + esc(e.nom) + '</div></div>' +
+    '<div class="g"><span>' + esc(t.le) + '</span><b>' + esc(fFull(from)) + '</b>' +
+    '<span>Par</span><b>' + esc(e.par || "—") + '</b>' +
+    (e.temp ? '<span>Conservation</span><b>' + esc(e.temp) + '</b>' : '') + '</div>' +
+    (function () {
+      var jm = startOfDay(dlc).getTime() === startOfDay(from).getTime();
+      var txt = jm || !e.heure ? fDay(dlc) : fFull(dlc);
+      var lib = e.type === "ouv" ? "Utiliser avant" : "DLC";
+      var sz = Math.max(3.4, Math.min(5, (e.type === "ouv" ? 33 : 42) / (txt.length * 0.56))).toFixed(2);
+      return '<div class="d"><span>' + esc(lib) + '</span><strong style="font-size:' + sz + 'mm">' + esc(txt) + '</strong></div>';
+    })() +
+    '<div class="a">' + (e.type === "dec" ? "<b>Ne pas recongeler</b> · " : "") + (e.allerg && e.allerg.length ? "Allergènes : " + esc(e.allerg.join(", ").toLowerCase()) : "Sans allergène majeur déclaré") + '</div>' +
+    '<div class="f"><span>' + esc(ETAB) + '</span><span>Lot ' + esc(e.lot) + '</span></div>' +
+    '</div>';
+}
+function draft() {
+  var p = S.sel; if (!p) return null;
+  var from = S.from ? new Date(S.from) : new Date();
+  var dlc = dlcOf({jours: p.jours, heure: p.heure}, from, S.extra || 0);
+  var l = nextLot(from);
+  return {pid: p.id, nom: p.nom, type: S.type || p.type, le: from.toISOString(), dlc: dlc.toISOString(), heure: p.heure,
+    temp: p.temp, allerg: p.allerg || [], par: D.par || "", lot: lotStr(l.k, l.n), lotK: l.k, lotN: l.n};
+}
+
+/* ---------- écrans ---------- */
+function render() {
+  document.querySelectorAll(".tabs button").forEach(function (b) { if (b.dataset.tab === S.tab) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+  $("whoBtn").textContent = "Par : " + (D.par || "choisir");
+  var n = aJeter().length, bd = $("jetBadge"); bd.hidden = !n; bd.textContent = n;
+  var el = $("app");
+  if (S.tab === "etiq") el.innerHTML = S.sel ? screenLabel() : screenProds();
+  else if (S.tab === "jeter") el.innerHTML = screenJeter();
+  else if (S.tab === "hist") el.innerHTML = screenHist();
+  else el.innerHTML = screenRegl();
+}
+function prodCard(p) {
+  return '<button class="prod" data-act="pick" data-id="' + esc(p.id) + '"><b>' + esc(p.nom) + '</b><small>' + tagOf(p.type) + ' ' +
+    (+p.jours === 0 ? "jour même" : "J+" + esc(p.jours)) + '</small></button>';
+}
+function screenProds() {
+  var q = S.q.trim().toLowerCase();
+  var list = D.prods.filter(function (p) { return (S.cat === "Tous" || p.cat === S.cat) && (!q || p.nom.toLowerCase().indexOf(q) >= 0); });
+  var rec = !q && S.cat === "Tous" ? D.recents.map(prodById).filter(Boolean).slice(0, 4) : [];
+  var cats = ["Tous"].concat(CATS.filter(function (c) { return D.prods.some(function (p) { return p.cat === c; }); }));
+  var h = msgHtml() +
+    (!D.par ? '<div class="msg warn">Choisissez d\'abord qui étiquette : appuyez sur « Par » en haut à droite.</div>' : '') +
+    '<label class="search"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6B7280" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" type="search" placeholder="Chercher un produit" value="' + esc(S.q) + '" aria-label="Chercher un produit"></label>' +
+    '<div class="cats" role="group" aria-label="Catégories">' + cats.map(function (c) { return '<button data-act="cat" data-c="' + esc(c) + '" aria-pressed="' + (S.cat === c) + '">' + esc(c) + '</button>'; }).join("") + '</div>';
+  if (rec.length) h += '<h2 class="sec">Derniers utilisés</h2><div class="grid">' + rec.map(prodCard).join("") + '</div>';
+  if (!list.length) return h + '<div class="empty">Aucun produit. Ajoutez-le dans Réglages.</div>';
+  var groups = {};
+  list.forEach(function (p) { (groups[p.cat] = groups[p.cat] || []).push(p); });
+  CATS.concat(Object.keys(groups).filter(function (c) { return CATS.indexOf(c) < 0; })).forEach(function (c) {
+    if (groups[c]) h += '<h2 class="sec">' + esc(c) + '</h2><div class="grid">' + groups[c].map(prodCard).join("") + '</div>';
+  });
+  return h;
+}
+function screenLabel() {
+  var p = S.sel, e = draft(), from = new Date(e.le);
+  var nb = S.nb || 1;
+  return '<button class="back" data-act="backProds">← Tous les produits</button>' + msgHtml() +
+    '<div class="card" style="display:flex;flex-direction:column;gap:12px">' +
+    '<div style="font-size:22px;font-weight:800;line-height:1.15">' + esc(p.nom) + '</div>' +
+    '<div class="seg" role="group" aria-label="Type">' + ["fab", "ouv", "dec"].map(function (t) { return '<button data-act="type" data-t="' + t + '" aria-pressed="' + (e.type === t) + '">' + TYPES[t].lib + '</button>'; }).join("") + '</div>' +
+    '<label class="field">' + esc(TYPES[e.type].le) + '<input id="from" type="datetime-local" value="' + toLocalInput(from) + '"></label>' +
+    '<div class="dlcbox"><span class="l">' + esc(TYPES[e.type].dlc) + '</span><span class="v">' + esc(dlcText(p, new Date(e.dlc), from)) + '</span></div>' +
+    '<div class="row" style="justify-content:space-between"><span style="font-size:14px;color:var(--mut)">Ajuster la DLC</span>' +
+    '<div class="stp"><button data-act="dlcMinus" aria-label="Un jour de moins">−</button><span>' + ((S.extra || 0) > 0 ? "+" : "") + (S.extra || 0) + ' j</span><button data-act="dlcPlus" aria-label="Un jour de plus">+</button></div></div>' +
+    '<div class="row" style="justify-content:space-between"><span style="font-size:15px;font-weight:700">Nombre d\'étiquettes</span>' +
+    '<div class="stp"><button data-act="nbMinus" aria-label="Une de moins">−</button><span>' + nb + '</span><button data-act="nbPlus" aria-label="Une de plus">+</button></div></div>' +
+    '</div>' +
+    '<h2 class="sec">Aperçu</h2><div class="pv">' + labelHtml(e) + '</div>' +
+    '<div style="margin-top:14px"><button class="btn pri big" data-act="print">Imprimer ' + (nb > 1 ? nb + " étiquettes" : "l'étiquette") + '</button></div>';
+}
+function aJeter() {
+  var now = Date.now(), lim = now + 0;
+  return D.hist.filter(function (h) { return !h.jete && new Date(h.dlc).getTime() <= endOfToday() && new Date(h.dlc).getTime() > now - 14 * 864e5; });
+}
+function endOfToday() { var d = new Date(); d.setHours(23, 59, 59, 999); return d.getTime(); }
+function screenJeter() {
+  var list = aJeter().sort(function (a, b) { return new Date(a.dlc) - new Date(b.dlc); });
+  var demain = new Date(); demain.setDate(demain.getDate() + 1); demain.setHours(23, 59, 59, 999);
+  var bientot = D.hist.filter(function (h) { return !h.jete && new Date(h.dlc).getTime() > endOfToday() && new Date(h.dlc).getTime() <= demain.getTime(); });
+  var h = msgHtml() + '<h2 class="sec" style="margin-top:4px">DLC aujourd\'hui ou dépassée</h2>';
+  h += list.length ? '<div class="list">' + list.map(function (x) {
+    var late = new Date(x.dlc).getTime() < Date.now();
+    return '<div class="item' + (late ? " late" : "") + '"><div class="m"><b>' + esc(x.nom) + (x.nb > 1 ? " × " + x.nb : "") + '</b><small>' + esc(TYPES[x.type].dlc) + ' ' + esc(dlcText({heure: x.heure}, new Date(x.dlc), new Date(x.le))) + (late ? " · dépassée" : "") + ' · lot ' + esc(x.lot) + '</small></div><button class="btn sm red" data-act="jete" data-id="' + esc(x.id) + '">Jeté</button></div>';
+  }).join("") + '</div>' : '<div class="empty">Rien à jeter aujourd\'hui.</div>';
+  if (bientot.length) h += '<h2 class="sec">À utiliser en priorité (DLC demain)</h2><div class="list">' + bientot.map(function (x) {
+    return '<div class="item"><div class="m"><b>' + esc(x.nom) + '</b><small>' + esc(dlcText({heure: x.heure}, new Date(x.dlc), new Date(x.le))) + ' · lot ' + esc(x.lot) + '</small></div></div>';
+  }).join("") + '</div>';
+  return h;
+}
+function screenHist() {
+  var list = D.hist.slice().sort(function (a, b) { return new Date(b.imprime) - new Date(a.imprime); }).slice(0, 150);
+  return msgHtml() + '<h2 class="sec" style="margin-top:4px">Étiquettes imprimées</h2>' + (list.length ? '<div class="list">' + list.map(function (x) {
+    return '<div class="item"><div class="m"><b>' + esc(x.nom) + (x.nb > 1 ? " × " + x.nb : "") + '</b><small>' + esc(TYPES[x.type].le) + ' ' + esc(fFull(new Date(x.le))) + ' · ' + esc(TYPES[x.type].dlc) + ' ' + esc(dlcText({heure: x.heure}, new Date(x.dlc), new Date(x.le))) + '<br>Par ' + esc(x.par || "—") + ' · lot ' + esc(x.lot) + (x.jete ? " · jeté" : "") + '</small></div>' +
+      '<button class="btn sm" data-act="reprint" data-id="' + esc(x.id) + '">Réimprimer</button></div>';
+  }).join("") + '</div>' : '<div class="empty">Aucune étiquette imprimée pour l\'instant.</div>');
+}
+function screenRegl() {
+  var ed = S.edit;
+  var h = msgHtml();
+  h += '<details class="card" open><summary>Qui étiquette ?</summary><p style="margin:8px 0;color:var(--mut);font-size:14px">Les prénoms proposés dans « Par ».</p><div class="list">' +
+    D.noms.map(function (n, i) { return '<div class="item"><div class="m"><b>' + esc(n) + '</b></div><button class="btn sm red" data-act="delNom" data-i="' + i + '">Retirer</button></div>'; }).join("") +
+    '</div><div class="row" style="margin-top:10px"><input id="newNom" placeholder="Prénom" style="flex:1;min-height:46px;border:1.5px solid var(--line2);border-radius:12px;padding:0 12px;font-size:16px"><button class="btn pri" data-act="addNom">Ajouter</button></div></details>';
+  h += '<h2 class="sec">Produits et durées de conservation</h2>';
+  h += '<div class="msg warn">Les durées de départ sont prudentes : faites-les valider par le chef et votre plan de maîtrise sanitaire. Pour un produit acheté, la DLC du fabricant après ouverture prime.</div>';
+  h += ed ? editForm(ed) : '<button class="btn pri" data-act="newProd" style="width:100%;margin-bottom:10px">+ Ajouter un produit</button>';
+  h += '<div class="list">' + D.prods.map(function (p) {
+    return '<div class="item"><div class="m"><b>' + esc(p.nom) + '</b><small>' + esc(p.cat) + ' · ' + esc(TYPES[p.type].lib.toLowerCase()) + ' · ' + (+p.jours === 0 ? "jour même" : "J+" + esc(p.jours)) + (p.heure ? " (avec l'heure)" : "") + '</small></div><button class="btn sm" data-act="editProd" data-id="' + esc(p.id) + '">Modifier</button></div>';
+  }).join("") + '</div>';
+  h += '<h2 class="sec">Impression</h2><div class="card"><div class="seg" style="grid-template-columns:1fr 1fr" role="group" aria-label="Couleur"><button data-act="fmt" data-f="couleur" aria-pressed="' + (D.format === "couleur") + '">DLC en rouge</button><button data-act="fmt" data-f="noir" aria-pressed="' + (D.format === "noir") + '">Tout en noir</button></div>' +
+    '<p style="font-size:14px;color:var(--mut);margin:10px 0 0">Rouleau Brother DK-22205 (62 mm continu) ou DK-22251 pour le rouge. L\'iPhone et l\'imprimante doivent être sur le même Wi-Fi ; au premier essai, choisissez l\'imprimante dans la fenêtre AirPrint.</p>' +
+    '<button class="btn" data-act="testPrint" style="margin-top:10px">Imprimer une étiquette de test</button></div>';
+  h += '<h2 class="sec">Données</h2><div class="card row"><button class="btn red" data-act="clearHist">Vider l\'historique</button><button class="btn" data-act="resetProds">Remettre la liste de départ</button></div>';
+  return h;
+}
+function editForm(p) {
+  return '<div class="card" style="margin-bottom:12px"><div class="edit">' +
+    '<label class="field w2">Nom du produit<input id="eNom" value="' + esc(p.nom) + '"></label>' +
+    '<label class="field">Catégorie<select id="eCat">' + CATS.map(function (c) { return '<option' + (c === p.cat ? " selected" : "") + '>' + esc(c) + '</option>'; }).join("") + '</select></label>' +
+    '<label class="field">Type<select id="eType">' + Object.keys(TYPES).map(function (t) { return '<option value="' + t + '"' + (t === p.type ? " selected" : "") + '>' + TYPES[t].lib + '</option>'; }).join("") + '</select></label>' +
+    '<label class="field">Durée (jours, 0 = jour même)<input id="eJours" type="number" inputmode="numeric" min="0" max="90" value="' + esc(p.jours) + '"></label>' +
+    '<label class="field">Conservation<input id="eTemp" value="' + esc(p.temp) + '" placeholder="0 à +3 °C"></label>' +
+    '<label class="field w2" style="flex-direction:row;align-items:center;gap:10px;font-size:15px;color:var(--txt)"><input id="eHeure" type="checkbox" style="width:24px;height:24px;min-height:0"' + (p.heure ? " checked" : "") + '> Afficher l\'heure sur la DLC</label>' +
+    '<div class="field w2">Allergènes<div class="al">' + ALLERG.map(function (a) { return '<label><input type="checkbox" data-al="' + esc(a) + '"' + ((p.allerg || []).indexOf(a) >= 0 ? " checked" : "") + '> ' + esc(a) + '</label>'; }).join("") + '</div></div>' +
+    '</div><div class="row" style="margin-top:12px"><button class="btn pri" data-act="saveProd">Enregistrer</button><button class="btn" data-act="cancelEdit">Annuler</button>' +
+    (p.id ? '<button class="btn red" data-act="delProd" style="margin-left:auto">Supprimer</button>' : '') + '</div></div>';
+}
+
+/* ---------- impression ---------- */
+function printLabels(e, nb) {
+  var html = "";
+  for (var i = 0; i < nb; i++) html += labelHtml(e);
+  $("printArea").innerHTML = html;
+  setTimeout(function () { window.print(); }, 50);
+}
+function doPrint() {
+  if (!D.par) { pickWho(); return; }
+  var e = draft(), nb = S.nb || 1;
+  D.lot[e.lotK] = e.lotN;
+  var rec = {id: "h" + Date.now().toString(36), pid: e.pid, nom: e.nom, type: e.type, le: e.le, dlc: e.dlc, heure: e.heure, temp: e.temp, allerg: e.allerg, par: e.par, lot: e.lot, nb: nb, imprime: new Date().toISOString()};
+  D.hist.push(rec);
+  if (D.hist.length > 2000) D.hist = D.hist.slice(-2000);
+  D.recents = [e.pid].concat(D.recents.filter(function (x) { return x !== e.pid; })).slice(0, 8);
+  save();
+  printLabels(rec, nb);
+  S.sel = null; S.nb = 1; S.extra = 0; S.from = null; S.type = null;
+  flash("ok", (nb > 1 ? nb + " étiquettes envoyées" : "Étiquette envoyée") + " à l'imprimante : " + rec.nom + " (lot " + rec.lot + ").");
+}
+function pickWho() {
+  var opts = D.noms.length ? D.noms : [];
+  var r = prompt("Qui étiquette ?" + (opts.length ? "\n" + opts.map(function (n, i) { return (i + 1) + ". " + n; }).join("\n") + "\n\nTapez le numéro ou un prénom." : "\nTapez votre prénom."), "");
+  if (r == null) return;
+  r = r.trim(); if (!r) return;
+  var n = /^\d+$/.test(r) && opts[+r - 1] ? opts[+r - 1] : r.charAt(0).toUpperCase() + r.slice(1);
+  D.par = n; if (D.noms.indexOf(n) < 0) D.noms.push(n);
+  save(); render();
+}
+
+/* ---------- actions ---------- */
+document.addEventListener("click", function (ev) {
+  var tb = ev.target.closest(".tabs button");
+  if (tb) { S.tab = tb.dataset.tab; S.edit = null; render(); window.scrollTo(0, 0); return; }
+  if (ev.target.closest("#whoBtn")) { pickWho(); return; }
+  var t = ev.target.closest("[data-act]"); if (!t) return;
+  var a = t.dataset.act;
+  if (a === "cat") { S.cat = t.dataset.c; render(); }
+  else if (a === "pick") { S.sel = prodById(t.dataset.id); S.nb = 1; S.extra = 0; S.from = null; S.type = null; render(); window.scrollTo(0, 0); }
+  else if (a === "backProds") { S.sel = null; render(); }
+  else if (a === "type") { S.type = t.dataset.t; render(); }
+  else if (a === "dlcPlus") { S.extra = (S.extra || 0) + 1; render(); }
+  else if (a === "dlcMinus") { if ((S.sel.jours || 0) + (S.extra || 0) > 0) S.extra = (S.extra || 0) - 1; render(); }
+  else if (a === "nbPlus") { S.nb = Math.min(20, (S.nb || 1) + 1); render(); }
+  else if (a === "nbMinus") { S.nb = Math.max(1, (S.nb || 1) - 1); render(); }
+  else if (a === "print") doPrint();
+  else if (a === "jete") { D.hist.forEach(function (h) { if (h.id === t.dataset.id) { h.jete = new Date().toISOString(); h.jetePar = D.par || ""; } }); save(); render(); }
+  else if (a === "reprint") { var h = D.hist.filter(function (x) { return x.id === t.dataset.id; })[0]; if (h) printLabels(h, 1); }
+  else if (a === "addNom") { var v = ($("newNom").value || "").trim(); if (v && D.noms.indexOf(v) < 0) { D.noms.push(v); save(); } render(); }
+  else if (a === "delNom") { D.noms.splice(+t.dataset.i, 1); save(); render(); }
+  else if (a === "newProd") { S.edit = {id: "", nom: "", cat: CATS[0], type: "fab", jours: 3, temp: "0 à +3 °C", allerg: [], heure: true}; render(); }
+  else if (a === "editProd") { S.edit = JSON.parse(JSON.stringify(prodById(t.dataset.id))); render(); window.scrollTo(0, 0); }
+  else if (a === "cancelEdit") { S.edit = null; render(); }
+  else if (a === "saveProd") saveProd();
+  else if (a === "delProd") { if (confirm("Supprimer « " + S.edit.nom + " » de la liste ?")) { D.prods = D.prods.filter(function (p) { return p.id !== S.edit.id; }); S.edit = null; save(); flash("ok", "Produit supprimé."); } }
+  else if (a === "fmt") { D.format = t.dataset.f; save(); render(); }
+  else if (a === "testPrint") { var now = new Date(); printLabels({nom: "Test imprimante", type: "fab", le: now.toISOString(), dlc: dlcOf({jours: 3, heure: true}, now).toISOString(), heure: true, temp: "0 à +3 °C", allerg: [], par: D.par || "Test", lot: "TEST"}, 1); }
+  else if (a === "clearHist") { if (confirm("Effacer tout l'historique des étiquettes sur ce téléphone ?")) { D.hist = []; save(); flash("ok", "Historique vidé."); } }
+  else if (a === "resetProds") { if (confirm("Remplacer la liste des produits par la liste de départ ?")) { D.prods = JSON.parse(JSON.stringify(DEFAUT)); save(); flash("ok", "Liste de départ remise."); } }
+});
+function saveProd() {
+  var nom = ($("eNom").value || "").trim();
+  if (!nom) { flash("err", "Indiquez le nom du produit."); return; }
+  var jours = Math.max(0, Math.min(90, Math.round(+$("eJours").value || 0)));
+  var al = [].slice.call(document.querySelectorAll("[data-al]")).filter(function (c) { return c.checked; }).map(function (c) { return c.dataset.al; });
+  var p = {id: S.edit.id || "u" + Date.now().toString(36), nom: nom, cat: $("eCat").value, type: $("eType").value, jours: jours, temp: ($("eTemp").value || "").trim(), allerg: al, heure: $("eHeure").checked};
+  var i = D.prods.findIndex(function (x) { return x.id === p.id; });
+  if (i >= 0) D.prods[i] = p; else D.prods.push(p);
+  S.edit = null; save(); flash("ok", "« " + nom + " » enregistré.");
+}
+document.addEventListener("input", function (ev) {
+  if (ev.target.id === "q") { S.q = ev.target.value; var pos = ev.target.selectionStart; render(); var q = $("q"); q.focus(); try { q.setSelectionRange(pos, pos); } catch (e) {} }
+});
+document.addEventListener("change", function (ev) {
+  if (ev.target.id === "from") { S.from = ev.target.value ? new Date(ev.target.value).toISOString() : null; render(); }
+});
+render();
+setInterval(function () { if (S.tab !== "regl" && !S.sel) render(); }, 60000);
+</script>
+</body>
+</html>
