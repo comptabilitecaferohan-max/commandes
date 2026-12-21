@@ -77,6 +77,9 @@ button{cursor:pointer}
 .jr .pl{font-size:18px;font-variant-numeric:tabular-nums}.jr .pl span{display:inline-block;margin-right:14px}.jr .tot{font-size:22px;font-weight:800;text-align:right}.jr .an{grid-column:1/-1;font-size:14px;color:#A33;font-weight:700}
 .resume{display:flex;gap:10px;width:min(900px,100%)}.resume div{flex:1;background:var(--navy2);border:1.5px solid var(--or);border-radius:14px;padding:10px;font-size:14px;color:#E3CFA8}.resume b{display:block;font-size:28px;color:var(--beige)}
 .afaire{width:min(620px,100%);margin-top:14px;min-height:72px;border-radius:18px;border:0;background:var(--or);color:var(--ink);font-size:22px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:12px;box-shadow:0 0 0 4px rgba(244,236,221,.35)}.afaire small{display:block;font-size:14px;font-weight:600}
+.big.trois{grid-template-columns:1fr 1fr 1fr;width:min(860px,100%)}.big .hv{background:var(--or);color:var(--ink);opacity:1;font-size:24px;line-height:1.15}.big .hv small{display:block;font-size:14px;font-weight:700;margin-top:4px}
+.rowb .acc{background:#2F6B3A;color:#fff}.rowb .ref{background:#B53A2A;color:#fff}
+.motif{width:min(900px,100%);min-height:170px;font:inherit;font-size:20px;padding:14px;border-radius:14px;border:2px solid var(--or);background:#FFFDF8;color:#111;-webkit-user-select:text;user-select:text;resize:vertical}
 .resp{position:fixed;right:22px;bottom:20px;background:none;border:1px solid rgba(201,164,92,.6);color:#C9A45C;border-radius:10px;padding:8px 14px;font-size:14px}
 .wait{font-size:18px;color:#E3CFA8;margin-top:30px}
 </style>
@@ -169,8 +172,7 @@ function render() {
     const d = K.emp.dernier, attendu = d && d.type === "in" ? "out" : "in";
     h = '<div class="split"><div>' + clock() + '</div><div><p class="hello">Bonjour ' + esc(K.emp.prenom) + '</p>' +
       (d ? '<p class="info">Dernier pointage aujourd\'hui : ' + (d.type === "in" ? "arrivée" : "départ") + ' à ' + fr(d.heure) + '</p>' : '<p class="info">Pas encore de pointage aujourd\'hui</p>') +
-      (K.emp.feuille ? '<button class="afaire" data-a="voirfeuille">✍️ <span>Feuille d\'heures à signer<small>Semaine ' + semaine(K.emp.feuille.semaine) + ' · appuyez ici</small></span></button>' : '') +
-      '<div class="big"><button class="in' + (attendu === "in" ? " exp" : "") + '" data-a="type" data-t="in">Arrivée</button><button class="out' + (attendu === "out" ? " exp" : "") + '" data-a="type" data-t="out">Départ</button></div>' +
+      '<div class="big' + (K.emp.feuille ? ' trois' : '') + '"><button class="in' + (attendu === "in" ? " exp" : "") + '" data-a="type" data-t="in">Arrivée</button><button class="out' + (attendu === "out" ? " exp" : "") + '" data-a="type" data-t="out">Départ</button>' + (K.emp.feuille ? '<button class="hv" data-a="voirfeuille">Heures à valider<small>Semaine du ' + K.emp.feuille.semaine.slice(0, 5) + '</small></button>' : '') + '</div>' +
       '<button class="small" data-a="annuler" style="margin-top:18px">Ce n\'est pas moi</button></div></div>';
   } else if (K.step === "signer") {
     h = '<p class="hello">' + esc(K.emp.prenom) + ' · ' + (K.type === "in" ? "Arrivée" : "Départ") + '</p><p class="q">Signez avec le doigt dans le cadre</p>' +
@@ -178,15 +180,19 @@ function render() {
       (K.busy ? '<div class="wait">Enregistrement…</div>' : '<div class="big two"><button class="ghost" data-a="effacer">Effacer</button><button class="in exp" data-a="valider">Valider</button></div><button class="small" data-a="annuler">Annuler</button>');
   } else if (K.step === "feuille") {
     const f = K.emp.feuille;
-    h = (K.fromChoix ? '' : '<div class="bandeau">✓ Arrivée enregistrée à ' + fr(K.heure) + '</div>') + '<p class="titre">' + esc(K.emp.prenom) + ', votre feuille d\'heures est à signer</p><p class="info">Semaine ' + semaine(f.semaine) + ' · heures validées par votre responsable</p>' +
+    h = (K.fromChoix ? '' : '<div class="bandeau">✓ Arrivée enregistrée à ' + fr(K.heure) + '</div>') + '<p class="titre">' + esc(K.emp.prenom) + ', votre feuille d\'heures est à signer</p><p class="info">Semaine ' + semaine(f.semaine) + ' · vérifiez vos heures</p>' +
       tableFeuille(f) + '<div class="msg" role="alert">' + esc(K.msg) + '</div>' + (K.busy ? '<div class="wait">Un instant…</div>' :
-      '<div class="rowb"><button class="btn-gh" data-a="contester">Ce n\'est pas correct</button><button class="btn-ok" data-a="fsign">C\'est correct, je signe</button></div><button class="small" data-a="plustard" style="margin-top:14px">Plus tard — je signerai en tapant mon code</button>');
+      '<div class="rowb"><button class="ref" data-a="refuser">✕ Refuser</button><button class="acc" data-a="fsign">✓ Accepter et signer</button></div><button class="small" data-a="plustard" style="margin-top:14px">Plus tard</button>');
+  } else if (K.step === "refus") {
+    h = '<p class="titre">Pourquoi refusez-vous ces heures ?</p><p class="info">Semaine ' + semaine(K.emp.feuille.semaine) + ' · votre responsable verra votre message</p>' +
+      '<textarea id="motif" class="motif" maxlength="500" placeholder="Ex. : mardi je suis parti à 23h30, pas à 21h00">' + esc(K.motif || "") + '</textarea><div class="msg" role="alert">' + esc(K.msg) + '</div>' +
+      (K.busy ? '<div class="wait">Envoi…</div>' : '<div class="rowb"><button class="btn-gh" data-a="refretour">Retour</button><button class="ref" data-a="contester">Envoyer le refus</button></div>');
   } else if (K.step === "fsigner") {
     h = '<p class="titre">Feuille d\'heures · ' + esc(K.emp.prenom) + '</p><p class="info">Semaine ' + semaine(K.emp.feuille.semaine) + ' · total ' + hm(K.emp.feuille.det.total) + '</p><p class="q">Lu et approuvé — signez dans le cadre</p>' +
       '<canvas id="sig" class="sig" width="900" height="360" aria-label="Zone de signature"></canvas><div class="msg" role="alert">' + esc(K.msg) + '</div>' +
       (K.busy ? '<div class="wait">Enregistrement de la feuille signée…</div>' : '<div class="big two"><button class="ghost" data-a="effacer">Effacer</button><button class="in exp" data-a="fvalider">Valider</button></div><button class="small" data-a="fretour">Retour</button>');
   } else if (K.step === "ffini") {
-    h = '<div class="ok">✓</div><p class="hello">' + (K.fres === "contestee" ? "C'est noté" : "Feuille signée") + '</p><p class="info">' + (K.fres === "contestee" ? "Votre responsable va revoir vos heures avec vous." : "Merci " + esc(K.emp.prenom) + ", bon service !") + '</p>';
+    h = '<div class="ok">✓</div><p class="hello">' + (K.fres === "contestee" ? "Refus envoyé" : "Heures acceptées et signées") + '</p><p class="info">' + (K.fres === "contestee" ? "Votre responsable va revoir vos heures avec vous." : "Merci " + esc(K.emp.prenom) + ", bon service !") + '</p>';
   } else if (K.step === "adm-code") {
     h = clock() + '<div class="act"><p class="q" style="text-align:center">Espace responsable</p><label>Code responsable<input id="adm" type="password" inputmode="numeric" autocomplete="off" style="letter-spacing:.3em"></label>' +
       '<div class="msg" role="alert">' + esc(K.msg) + '</div><button data-a="admok">' + (K.busy ? "Vérification…" : "Entrer") + '</button><button data-a="annuler" style="background:none;border:1.5px solid var(--or);color:var(--beige)">Annuler</button></div>';
@@ -202,15 +208,15 @@ function render() {
         (x.anomalies.length ? '<div class="an">⚠ ' + esc(x.anomalies.join(" ; ")) + '</div>' : '') + '</div>').join("") : '<p class="info" style="text-align:center">Personne n\'a pointé ce jour-là.</p>') + '</div>') +
       '<button class="small" data-a="admquit" style="margin-top:16px">Quitter l\'espace responsable</button>';
   } else if (K.step === "adm-liste") {
-    const F = K.feuilles || [], grp = (st, tit, cls) => { const l = F.filter(x => x.statut === st); return l.length ? '<h3>' + tit + ' (' + l.length + ')</h3>' + l.map(x => '<button class="card" data-a="admouvrir" data-r="' + x.row + '"><span><b class="t">' + esc(x.salarie) + '</b><small>Semaine ' + semaine(x.semaine) + '</small></span><span><b>' + esc(x.total) + '</b> <span class="pill ' + cls + '">' + st + '</span></span></button>').join("") : ""; };
+    const F = K.feuilles || [], grp = (st, tit, cls) => { const l = F.filter(x => x.statut === st); return l.length ? '<h3>' + tit + ' (' + l.length + ')</h3>' + l.map(x => '<button class="card" data-a="admouvrir" data-r="' + x.row + '"><span><b class="t">' + esc(x.salarie) + '</b><small>Semaine ' + semaine(x.semaine) + (x.motif ? ' · « ' + esc(x.motif) + ' »' : '') + '</small></span><span><b>' + esc(x.total) + '</b> <span class="pill ' + cls + '">' + st + '</span></span></button>').join("") : ""; };
     h = tabs("feuilles") + '<p class="titre">Feuilles d\'heures</p><p class="info">Préparez la semaine, vérifiez et corrigez les heures, puis validez. Chaque salarié signe sa feuille à son prochain pointage d\'arrivée.</p>' +
       '<div class="msg" role="alert">' + esc(K.msg) + '</div>' + (K.busy ? '<div class="wait">Un instant…</div>' :
       '<div class="rowb"><button class="btn-or" data-a="admprep">Préparer la semaine dernière</button></div><div class="cards">' +
-      (grp("contestée", "Contestées", "c") + grp("à valider", "À valider", "") + grp("validée", "Validées, en attente de signature", "v") + grp("signée", "Signées", "s") || '<p class="info" style="text-align:center">Aucune feuille pour l\'instant.</p>') + '</div>') +
+      (grp("refusée", "Refusées", "c") + grp("contestée", "Refusées", "c") + grp("à valider", "À valider", "") + grp("validée", "Validées, en attente de signature", "v") + grp("signée", "Signées", "s") || '<p class="info" style="text-align:center">Aucune feuille pour l\'instant.</p>') + '</div>') +
       '<button class="small" data-a="admquit" style="margin-top:16px">Quitter l\'espace responsable</button>';
   } else if (K.step === "adm-detail") {
     const f = K.cur, signee = f.statut === "signée";
-    h = '<p class="titre">' + esc(f.salarie) + '</p><p class="info">Semaine ' + semaine(f.semaine) + ' · <span class="pill ' + ({"validée": "v", "contestée": "c", "signée": "s"}[f.statut] || "") + '">' + f.statut + '</span></p>' +
+    h = '<p class="titre">' + esc(f.salarie) + '</p><p class="info">Semaine ' + semaine(f.semaine) + ' · <span class="pill ' + ({"validée": "v", "contestée": "c", "refusée": "c", "signée": "s"}[f.statut] || "") + '">' + f.statut + '</span></p>' +
       (signee ? tableFeuille(f) + (f.pdf ? '<p class="info">Signée le ' + esc(f.signeLe) + ' · <a href="' + esc(f.pdf) + '" target="_blank" rel="noopener" style="color:var(--or)">Ouvrir le PDF</a></p>' : '') :
       '<div class="fh"><table><tr><th>Jour</th><th>Horaires (ex. 12:00-15:00, 19:00-23:30)</th><th class="n">Pause (min)</th><th class="n">Heures</th></tr>' +
       f.det.jours.map((x, i) => '<tr><td><b>' + JOURS[i] + '</b> ' + esc(x.date.slice(0, 5)) + (x.note ? '<div class="note">⚠ ' + esc(x.note) + '</div>' : '') + '</td><td><input data-j="' + i + '" data-f="plages" value="' + esc(x.plages) + '" placeholder="Repos"></td><td class="n"><input class="p" data-j="' + i + '" data-f="pause" inputmode="numeric" value="' + (x.plages ? x.pause : "") + '"></td><td class="n" id="t' + i + '"></td></tr>').join("") +
@@ -221,6 +227,7 @@ function render() {
     h = '<div class="ok">✓</div><p class="hello">' + (K.type === "in" ? "Arrivée" : "Départ") + ' enregistrée à ' + fr(K.heure) + '</p><p class="info">' + (K.type === "in" ? "Bon service, " : "Bonne fin de journée, ") + esc(K.emp.prenom) + ' !</p>';
   }
   const keepSig = (K.step === "signer" || K.step === "fsigner") && $("sig") && K.busy;
+  if (K.step === "refus" && $("motif")) K.motif = $("motif").value;
   if (!keepSig) $("app").innerHTML = h;
   if ((K.step === "signer" || K.step === "fsigner") && !keepSig) initSig();
   if (K.step === "adm-detail") totaux();
@@ -276,18 +283,20 @@ document.addEventListener("click", ev => {
     if (!dirty) { K.msg = "Signez dans le cadre avant de valider."; const m = document.querySelector(".msg"); if (m) m.textContent = K.msg; return; }
     const sig = sigData(); K.busy = true; K.msg = ""; render();
     api("pointer", {pin: K.emp.pin, type: K.type, signature: sig}).then(d => { K.busy = false; K.heure = d.heure;
-      if (K.type === "in" && K.emp.feuille) { K.step = "feuille"; render(); return; }
       K.step = "fini"; render(); setTimeout(() => { if (K.step === "fini") reset(); }, 3500); },
       e => { if (e.message !== "stop") { K.busy = false; K.msg = "Non enregistré : " + e.message; render(); } });
   } else if (a === "fsign") { K.step = "fsigner"; K.msg = ""; render(); }
   else if (a === "fretour") { K.step = "feuille"; K.msg = ""; render(); }
   else if (a === "plustard") { if (K.fromChoix) { K.fromChoix = false; K.step = "choix"; K.msg = ""; render(); } else reset(); }
   else if (a === "voirfeuille") { K.fromChoix = true; K.step = "feuille"; K.msg = ""; render(); }
+  else if (a === "refuser") { K.step = "refus"; K.msg = ""; render(); setTimeout(() => $("motif") && $("motif").focus(), 60); }
+  else if (a === "refretour") { K.motif = $("motif") ? $("motif").value : ""; K.step = "feuille"; K.msg = ""; render(); }
   else if (a === "fvalider" || a === "contester") {
     const f = K.emp.feuille, args = {pin: K.emp.pin, row: f.row, semaine: f.semaine};
+    if (a === "contester") { K.motif = ($("motif").value || "").trim(); if (K.motif.length < 3) { K.msg = "Écrivez la raison du refus."; render(); setTimeout(() => $("motif") && $("motif").focus(), 60); return; } args.motif = K.motif; }
     if (a === "fvalider") { if (!dirty) { K.msg = "Signez dans le cadre avant de valider."; const m = document.querySelector(".msg"); if (m) m.textContent = K.msg; return; } args.signature = sigData(); }
     K.busy = true; K.msg = ""; render();
-    api(a === "fvalider" ? "signerFeuille" : "contester", args).then(() => { K.busy = false; K.fres = a === "fvalider" ? "signee" : "contestee"; K.step = "ffini"; const back = K.fromChoix; K.emp.feuille = null; K.fromChoix = false; render();
+    api(a === "fvalider" ? "signerFeuille" : "contester", args).then(() => { K.busy = false; K.fres = a === "fvalider" ? "signee" : "contestee"; K.step = "ffini"; K.motif = ""; const back = true; K.emp.feuille = null; K.fromChoix = false; render();
       setTimeout(() => { if (K.step === "ffini") { if (back) { K.step = "choix"; render(); } else reset(); } }, back ? 2500 : 4500); },
       e => { if (e.message !== "stop") { K.busy = false; K.msg = "Non enregistré : " + e.message; render(); } });
   }
