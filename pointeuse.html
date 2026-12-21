@@ -54,6 +54,30 @@ button{cursor:pointer}
 .act label{font-size:15px;color:#E3CFA8;font-weight:600;display:flex;flex-direction:column;gap:6px}
 .act input{font-size:22px;padding:12px 14px;border-radius:12px;border:2px solid var(--or);background:var(--beige);color:#111;text-transform:uppercase;letter-spacing:.06em;-webkit-user-select:text;user-select:text}
 .act button{min-height:60px;border-radius:14px;border:0;background:var(--or);color:var(--ink);font-size:20px;font-weight:800}
+.fh{width:min(900px,100%);background:var(--beige);color:var(--ink);border-radius:16px;padding:14px 16px;text-align:left;border:2px solid var(--or)}
+.fh table{width:100%;border-collapse:collapse;font-size:19px}.fh td,.fh th{padding:9px 6px;border-bottom:1px solid #E0D2B6}.fh th{font-size:14px;text-transform:uppercase;letter-spacing:.06em;color:var(--navy);text-align:left}
+.fh .n{text-align:right;font-variant-numeric:tabular-nums}.fh tr.tot td{border-top:2px solid var(--navy);border-bottom:0;font-weight:800;font-size:21px}.fh .rep{color:#8A7556;font-style:italic}
+.fh input{font:inherit;font-size:18px;padding:8px 10px;border:1.5px solid var(--or);border-radius:10px;background:#FFFDF8;color:#111;width:100%;-webkit-user-select:text;user-select:text}.fh input.p{width:80px;text-align:right}
+.fh .note{font-size:14px;color:#A33;font-weight:700}
+.titre{font-family:"Cormorant Garamond",Georgia,serif;font-size:32px;font-weight:700;margin:6px 0 0}
+.bandeau{background:#2F6B3A;color:#fff;border-radius:12px;padding:8px 16px;font-weight:700;font-size:17px}
+.cards{width:min(900px,100%);display:flex;flex-direction:column;gap:10px;text-align:left}
+.cards h3{margin:14px 0 2px;color:var(--or);font-size:15px;letter-spacing:.12em;text-transform:uppercase}
+.card{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--navy2);border:1.5px solid var(--or);border-radius:14px;padding:14px 16px;color:var(--beige);font-size:18px;width:100%;text-align:left}
+.card small{display:block;color:#E3CFA8;font-size:14px}.card b.t{font-size:22px}
+.pill{font-size:13px;font-weight:800;border-radius:99px;padding:4px 10px;background:var(--beige);color:var(--ink);white-space:nowrap}.pill.v{background:#2F6B3A;color:#fff}.pill.c{background:#B53A2A;color:#fff}.pill.s{background:var(--or)}
+.rowb{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;width:min(900px,100%)}.rowb button{flex:1;min-height:64px;border-radius:14px;border:0;font-size:20px;font-weight:800}
+.btn-ok{background:#2F6B3A;color:#fff}.btn-or{background:var(--or);color:var(--ink)}.btn-gh{background:var(--navy2);color:var(--beige);border:1.5px solid var(--or)!important}
+.tabs{display:flex;gap:6px;background:var(--navy2);border-radius:14px;padding:5px;width:min(900px,100%)}.tabs button{flex:1;min-height:50px;border:0;border-radius:10px;background:none;color:var(--beige);font-size:18px;font-weight:700}.tabs button.on{background:var(--beige);color:var(--ink)}
+.dnav{display:flex;gap:10px;align-items:center;justify-content:center;width:min(900px,100%)}.dnav button{min-width:56px;min-height:52px;border-radius:12px;border:1.5px solid var(--or);background:var(--navy2);color:var(--beige);font-size:24px;font-weight:800}
+.dnav input{font:inherit;font-size:20px;padding:10px 12px;border-radius:12px;border:2px solid var(--or);background:var(--beige);color:#111;min-height:52px}
+.dnav .auj{font-size:16px;padding:0 14px}
+.jr{display:grid;grid-template-columns:1.3fr 2fr auto;gap:10px;align-items:center;background:var(--beige);color:var(--ink);border-radius:14px;padding:12px 16px;text-align:left;border-left:8px solid #8A7556}
+.jr.pres{border-left-color:#2F6B3A}.jr .nm{font-size:20px;font-weight:800}.jr .st{font-size:13px;font-weight:800;color:#2F6B3A}.jr .st.parti{color:#8A7556}
+.jr .pl{font-size:18px;font-variant-numeric:tabular-nums}.jr .pl span{display:inline-block;margin-right:14px}.jr .tot{font-size:22px;font-weight:800;text-align:right}.jr .an{grid-column:1/-1;font-size:14px;color:#A33;font-weight:700}
+.resume{display:flex;gap:10px;width:min(900px,100%)}.resume div{flex:1;background:var(--navy2);border:1.5px solid var(--or);border-radius:14px;padding:10px;font-size:14px;color:#E3CFA8}.resume b{display:block;font-size:28px;color:var(--beige)}
+.afaire{width:min(620px,100%);margin-top:14px;min-height:72px;border-radius:18px;border:0;background:var(--or);color:var(--ink);font-size:22px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:12px;box-shadow:0 0 0 4px rgba(244,236,221,.35)}.afaire small{display:block;font-size:14px;font-weight:600}
+.resp{position:fixed;right:22px;bottom:20px;background:none;border:1px solid rgba(201,164,92,.6);color:#C9A45C;border-radius:10px;padding:8px 14px;font-size:14px}
 .wait{font-size:18px;color:#E3CFA8;margin-top:30px}
 </style>
 </head>
@@ -81,8 +105,8 @@ function api(fn, args) {
       throw new Error(j.error || "Erreur");
     });
 }
-function reset(step, msg) { Object.assign(K, {step: step || (jeton ? "pin" : "activer"), code: "", emp: null, type: null, msg: msg || "", busy: false}); render(); }
-function touch() { clearTimeout(timer); if (K.step !== "pin" && K.step !== "activer") timer = setTimeout(() => reset(), 45000); }
+function reset(step, msg) { Object.assign(K, {fromChoix: false, step: step || (jeton ? "pin" : "activer"), code: "", emp: null, type: null, msg: msg || "", busy: false}); render(); }
+function touch() { clearTimeout(timer); if (K.step !== "pin" && K.step !== "activer") timer = setTimeout(() => { K.adm = ""; reset(); }, /^adm/.test(K.step) ? 240000 : /^f/.test(K.step) ? 150000 : 45000); }
 function horloge(n) {
   const m = n.getMinutes(), h = (n.getHours() % 12) + m / 60;
   const ticks = Array.from({length: 12}, (_, i) => { const a = i * 30 * Math.PI / 180, r1 = i % 3 ? 82 : 76, r2 = 90; return '<line x1="' + (100 + r1 * Math.sin(a)).toFixed(1) + '" y1="' + (100 - r1 * Math.cos(a)).toFixed(1) + '" x2="' + (100 + r2 * Math.sin(a)).toFixed(1) + '" y2="' + (100 - r2 * Math.cos(a)).toFixed(1) + '" stroke="#5C1220" stroke-width="' + (i % 3 ? 2.5 : 5) + '" stroke-linecap="round"/>'; }).join("");
@@ -97,8 +121,39 @@ function clock() {
   const n = new Date();
   return '<div class="brand">POINTEUSE</div><div class="brand2">Le Café Français</div>' + horloge(n) + '<div class="clock">' + pad2(n.getHours()) + 'h' + pad2(n.getMinutes()) + '</div><div class="date">' + n.toLocaleDateString("fr-FR", {weekday: "long", day: "numeric", month: "long"}) + '</div>';
 }
+const JOURS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
+const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+const hm = n => { n = Math.round(+n || 0); return Math.floor(n / 60) + "h" + pad2(n % 60); };
+function semaine(lundi) {
+  const [d, m, y] = lundi.split("/").map(Number), a = new Date(y, m - 1, d, 12), b = new Date(a.getTime() + 6 * 864e5);
+  return "du lundi " + a.getDate() + (a.getMonth() !== b.getMonth() ? " " + MOIS[a.getMonth()] : "") + " au dimanche " + b.getDate() + " " + MOIS[b.getMonth()] + " " + b.getFullYear();
+}
+function plagesMin(s) {
+  let w = 0;
+  for (const p of String(s || "").split(/[,;\n]+/)) {
+    const t = p.trim(); if (!t) continue;
+    const m = /^(\d{1,2})[:h](\d{2})\s*(?:-|–|à)\s*(\d{1,2})[:h](\d{2})$/.exec(t); if (!m) return null;
+    let a = +m[1] * 60 + +m[2], b = +m[3] * 60 + +m[4]; if (b <= a) b += 1440; w += b - a;
+  }
+  return w;
+}
+function tableFeuille(f) {
+  const j = f.det.jours || [];
+  return '<div class="fh"><table><tr><th>Jour</th><th>Horaires</th><th class="n">Pause</th><th class="n">Heures</th></tr>' +
+    j.map((x, i) => '<tr><td><b>' + JOURS[i] + '</b> ' + esc(x.date.slice(0, 5)) + '</td>' + (x.plages ? '<td>' + esc(x.plages).replace(/-/g, " – ") + '</td><td class="n">' + x.pause + ' min</td><td class="n"><b>' + hm(x.travail) + '</b></td>' : '<td class="rep" colspan="3">Repos</td>') + '</tr>').join("") +
+    '<tr class="tot"><td colspan="2">Total semaine · ' + j.filter(x => x.plages).length + ' jours</td><td class="n">' + hm(f.det.pauses) + '</td><td class="n">' + hm(f.det.total) + '</td></tr></table></div>';
+}
+function tabs(on) { return '<div class="tabs" role="tablist"><button role="tab" class="' + (on === "jour" ? "on" : "") + '" data-a="tabjour">Journée</button><button role="tab" class="' + (on === "feuilles" ? "on" : "") + '" data-a="tabfeuilles">Feuilles d\'heures</button></div>'; }
+function frDate(d) { return pad2(d.getDate()) + "/" + pad2(d.getMonth() + 1) + "/" + d.getFullYear(); }
+function chargeJour(date) { adminCall("adminJour", {date: date}, d => { K.jour = d; K.step = "adm-jour"; }); }
+function decale(n) { const [d, m, y] = K.jour.date.split("/").map(Number); chargeJour(frDate(new Date(y, m - 1, d + n, 12))); }
+function adminCall(fn, args, then) {
+  K.busy = true; K.msg = ""; render();
+  api(fn, Object.assign({admin: K.adm}, args || {})).then(d => { K.busy = false; then(d); render(); },
+    e => { if (e.message !== "stop") { K.busy = false; K.msg = e.message; if (/responsable incorrect/.test(e.message)) { K.adm = ""; K.step = "adm-code"; } render(); } });
+}
 function render() {
-  touch();
+  if (!K.silent) touch();
   let h = "";
   if (K.step === "activer") {
     h = clock() + '<div class="act"><p class="q" style="text-align:center">Activer cette tablette</p>' +
@@ -109,24 +164,78 @@ function render() {
     h = '<div class="split"><div>' + clock() + '</div><div><p class="q">Tapez votre code à 4 chiffres</p>' +
       '<div class="dots" aria-label="' + K.code.length + ' chiffres saisis">' + [0, 1, 2, 3].map(i => '<span class="' + (i < K.code.length ? "on" : "") + '"></span>').join("") + '</div>' +
       '<div class="msg" role="alert">' + esc(K.busy ? "" : K.msg) + '</div>' + (K.busy ? '<div class="wait">Un instant…</div>' :
-      '<div class="pad">' + ["1", "2", "3", "4", "5", "6", "7", "8", "9", "C", "0", "⌫"].map(k => '<button data-a="key" data-k="' + k + '" aria-label="' + (k === "C" ? "Effacer" : k === "⌫" ? "Retour" : k) + '">' + k + '</button>').join("") + '</div>') + '</div></div>';
+      '<div class="pad">' + ["1", "2", "3", "4", "5", "6", "7", "8", "9", "C", "0", "⌫"].map(k => '<button data-a="key" data-k="' + k + '" aria-label="' + (k === "C" ? "Effacer" : k === "⌫" ? "Retour" : k) + '">' + k + '</button>').join("") + '</div>') + '</div></div><button class="resp" data-a="resp">Responsable</button>';
   } else if (K.step === "choix") {
     const d = K.emp.dernier, attendu = d && d.type === "in" ? "out" : "in";
     h = '<div class="split"><div>' + clock() + '</div><div><p class="hello">Bonjour ' + esc(K.emp.prenom) + '</p>' +
       (d ? '<p class="info">Dernier pointage aujourd\'hui : ' + (d.type === "in" ? "arrivée" : "départ") + ' à ' + fr(d.heure) + '</p>' : '<p class="info">Pas encore de pointage aujourd\'hui</p>') +
+      (K.emp.feuille ? '<button class="afaire" data-a="voirfeuille">✍️ <span>Feuille d\'heures à signer<small>Semaine ' + semaine(K.emp.feuille.semaine) + ' · appuyez ici</small></span></button>' : '') +
       '<div class="big"><button class="in' + (attendu === "in" ? " exp" : "") + '" data-a="type" data-t="in">Arrivée</button><button class="out' + (attendu === "out" ? " exp" : "") + '" data-a="type" data-t="out">Départ</button></div>' +
       '<button class="small" data-a="annuler" style="margin-top:18px">Ce n\'est pas moi</button></div></div>';
   } else if (K.step === "signer") {
     h = '<p class="hello">' + esc(K.emp.prenom) + ' · ' + (K.type === "in" ? "Arrivée" : "Départ") + '</p><p class="q">Signez avec le doigt dans le cadre</p>' +
       '<canvas id="sig" class="sig" width="900" height="360" aria-label="Zone de signature"></canvas><div class="msg" role="alert">' + esc(K.msg) + '</div>' +
       (K.busy ? '<div class="wait">Enregistrement…</div>' : '<div class="big two"><button class="ghost" data-a="effacer">Effacer</button><button class="in exp" data-a="valider">Valider</button></div><button class="small" data-a="annuler">Annuler</button>');
+  } else if (K.step === "feuille") {
+    const f = K.emp.feuille;
+    h = (K.fromChoix ? '' : '<div class="bandeau">✓ Arrivée enregistrée à ' + fr(K.heure) + '</div>') + '<p class="titre">' + esc(K.emp.prenom) + ', votre feuille d\'heures est à signer</p><p class="info">Semaine ' + semaine(f.semaine) + ' · heures validées par votre responsable</p>' +
+      tableFeuille(f) + '<div class="msg" role="alert">' + esc(K.msg) + '</div>' + (K.busy ? '<div class="wait">Un instant…</div>' :
+      '<div class="rowb"><button class="btn-gh" data-a="contester">Ce n\'est pas correct</button><button class="btn-ok" data-a="fsign">C\'est correct, je signe</button></div><button class="small" data-a="plustard" style="margin-top:14px">Plus tard — je signerai en tapant mon code</button>');
+  } else if (K.step === "fsigner") {
+    h = '<p class="titre">Feuille d\'heures · ' + esc(K.emp.prenom) + '</p><p class="info">Semaine ' + semaine(K.emp.feuille.semaine) + ' · total ' + hm(K.emp.feuille.det.total) + '</p><p class="q">Lu et approuvé — signez dans le cadre</p>' +
+      '<canvas id="sig" class="sig" width="900" height="360" aria-label="Zone de signature"></canvas><div class="msg" role="alert">' + esc(K.msg) + '</div>' +
+      (K.busy ? '<div class="wait">Enregistrement de la feuille signée…</div>' : '<div class="big two"><button class="ghost" data-a="effacer">Effacer</button><button class="in exp" data-a="fvalider">Valider</button></div><button class="small" data-a="fretour">Retour</button>');
+  } else if (K.step === "ffini") {
+    h = '<div class="ok">✓</div><p class="hello">' + (K.fres === "contestee" ? "C'est noté" : "Feuille signée") + '</p><p class="info">' + (K.fres === "contestee" ? "Votre responsable va revoir vos heures avec vous." : "Merci " + esc(K.emp.prenom) + ", bon service !") + '</p>';
+  } else if (K.step === "adm-code") {
+    h = clock() + '<div class="act"><p class="q" style="text-align:center">Espace responsable</p><label>Code responsable<input id="adm" type="password" inputmode="numeric" autocomplete="off" style="letter-spacing:.3em"></label>' +
+      '<div class="msg" role="alert">' + esc(K.msg) + '</div><button data-a="admok">' + (K.busy ? "Vérification…" : "Entrer") + '</button><button data-a="annuler" style="background:none;border:1.5px solid var(--or);color:var(--beige)">Annuler</button></div>';
+  } else if (K.step === "adm-jour") {
+    const J = K.jour || {date: "", salaries: []}, [dd, mm, yy] = (J.date || "01/01/2000").split("/"), iso = yy + "-" + mm + "-" + dd;
+    const L = J.salaries, tot = L.reduce((a, x) => a + x.total, 0), jd = new Date(+yy, +mm - 1, +dd, 12);
+    h = tabs("jour") + '<div class="dnav"><button data-a="jprev" aria-label="Jour précédent">‹</button><input type="date" id="jdate" value="' + iso + '" aria-label="Choisir une date"><button data-a="jnext" aria-label="Jour suivant">›</button><button class="auj" data-a="jauj">Aujourd\'hui</button></div>' +
+      '<p class="titre" style="text-transform:capitalize">' + jd.toLocaleDateString("fr-FR", {weekday: "long", day: "numeric", month: "long", year: "numeric"}) + '</p>' +
+      '<div class="msg" role="alert">' + esc(K.msg) + '</div>' + (K.busy ? '<div class="wait">Chargement…</div>' :
+      '<div class="resume"><div><b>' + L.length + '</b>salariés ont pointé</div><div><b>' + J.presents + '</b>encore présents</div><div><b>' + hm(tot) + '</b>heures au total</div></div><div class="cards">' +
+      (L.length ? L.map(x => '<div class="jr' + (x.present ? " pres" : "") + '"><div><div class="nm">' + esc(x.nom) + '</div><div class="st' + (x.present ? "" : " parti") + '">' + (x.present ? "● EN SERVICE" : "PARTI") + '</div></div>' +
+        '<div class="pl">' + x.plages.map(p => '<span>' + (p.de ? fr(p.de) : "?") + ' → ' + (p.a ? fr(p.a) : p.enCours ? "<i>en cours</i>" : "?") + '</span>').join("") + '</div><div class="tot">' + hm(x.total) + '</div>' +
+        (x.anomalies.length ? '<div class="an">⚠ ' + esc(x.anomalies.join(" ; ")) + '</div>' : '') + '</div>').join("") : '<p class="info" style="text-align:center">Personne n\'a pointé ce jour-là.</p>') + '</div>') +
+      '<button class="small" data-a="admquit" style="margin-top:16px">Quitter l\'espace responsable</button>';
+  } else if (K.step === "adm-liste") {
+    const F = K.feuilles || [], grp = (st, tit, cls) => { const l = F.filter(x => x.statut === st); return l.length ? '<h3>' + tit + ' (' + l.length + ')</h3>' + l.map(x => '<button class="card" data-a="admouvrir" data-r="' + x.row + '"><span><b class="t">' + esc(x.salarie) + '</b><small>Semaine ' + semaine(x.semaine) + '</small></span><span><b>' + esc(x.total) + '</b> <span class="pill ' + cls + '">' + st + '</span></span></button>').join("") : ""; };
+    h = tabs("feuilles") + '<p class="titre">Feuilles d\'heures</p><p class="info">Préparez la semaine, vérifiez et corrigez les heures, puis validez. Chaque salarié signe sa feuille à son prochain pointage d\'arrivée.</p>' +
+      '<div class="msg" role="alert">' + esc(K.msg) + '</div>' + (K.busy ? '<div class="wait">Un instant…</div>' :
+      '<div class="rowb"><button class="btn-or" data-a="admprep">Préparer la semaine dernière</button></div><div class="cards">' +
+      (grp("contestée", "Contestées", "c") + grp("à valider", "À valider", "") + grp("validée", "Validées, en attente de signature", "v") + grp("signée", "Signées", "s") || '<p class="info" style="text-align:center">Aucune feuille pour l\'instant.</p>') + '</div>') +
+      '<button class="small" data-a="admquit" style="margin-top:16px">Quitter l\'espace responsable</button>';
+  } else if (K.step === "adm-detail") {
+    const f = K.cur, signee = f.statut === "signée";
+    h = '<p class="titre">' + esc(f.salarie) + '</p><p class="info">Semaine ' + semaine(f.semaine) + ' · <span class="pill ' + ({"validée": "v", "contestée": "c", "signée": "s"}[f.statut] || "") + '">' + f.statut + '</span></p>' +
+      (signee ? tableFeuille(f) + (f.pdf ? '<p class="info">Signée le ' + esc(f.signeLe) + ' · <a href="' + esc(f.pdf) + '" target="_blank" rel="noopener" style="color:var(--or)">Ouvrir le PDF</a></p>' : '') :
+      '<div class="fh"><table><tr><th>Jour</th><th>Horaires (ex. 12:00-15:00, 19:00-23:30)</th><th class="n">Pause (min)</th><th class="n">Heures</th></tr>' +
+      f.det.jours.map((x, i) => '<tr><td><b>' + JOURS[i] + '</b> ' + esc(x.date.slice(0, 5)) + (x.note ? '<div class="note">⚠ ' + esc(x.note) + '</div>' : '') + '</td><td><input data-j="' + i + '" data-f="plages" value="' + esc(x.plages) + '" placeholder="Repos"></td><td class="n"><input class="p" data-j="' + i + '" data-f="pause" inputmode="numeric" value="' + (x.plages ? x.pause : "") + '"></td><td class="n" id="t' + i + '"></td></tr>').join("") +
+      '<tr class="tot"><td colspan="2">Total semaine</td><td class="n" id="tp"></td><td class="n" id="tt"></td></tr></table></div>') +
+      '<div class="msg" role="alert">' + esc(K.msg) + '</div>' + (K.busy ? '<div class="wait">Enregistrement…</div>' :
+      '<div class="rowb"><button class="btn-gh" data-a="admretour">Retour</button>' + (signee ? '' : '<button class="btn-ok" data-a="admvalider">' + (f.statut === "validée" ? "Enregistrer les corrections" : "Valider ces heures") + '</button>') + '</div>');
   } else if (K.step === "fini") {
     h = '<div class="ok">✓</div><p class="hello">' + (K.type === "in" ? "Arrivée" : "Départ") + ' enregistrée à ' + fr(K.heure) + '</p><p class="info">' + (K.type === "in" ? "Bon service, " : "Bonne fin de journée, ") + esc(K.emp.prenom) + ' !</p>';
   }
-  const keepSig = K.step === "signer" && $("sig") && K.busy;
+  const keepSig = (K.step === "signer" || K.step === "fsigner") && $("sig") && K.busy;
   if (!keepSig) $("app").innerHTML = h;
-  if (K.step === "signer" && !keepSig) initSig();
+  if ((K.step === "signer" || K.step === "fsigner") && !keepSig) initSig();
+  if (K.step === "adm-detail") totaux();
 }
+function totaux() {
+  if (!K.cur || K.cur.statut === "signée") return;
+  let T = 0, P = 0, ok = true;
+  K.cur.det.jours.forEach((x, i) => { const w = plagesMin(x.plages), p = Math.max(0, +x.pause || 0), c = $("t" + i); if (!c) return;
+    if (w === null) { c.textContent = "?"; ok = false; return; } const t = Math.max(0, w - (x.plages ? p : 0)); c.textContent = x.plages ? hm(t) : ""; T += t; P += x.plages ? Math.min(p, w) : 0; });
+  if ($("tt")) { $("tt").textContent = ok ? hm(T) : "?"; $("tp").textContent = hm(P); }
+}
+document.addEventListener("input", ev => {
+  const t = ev.target; if (!t.dataset || t.dataset.j === undefined || !K.cur) return;
+  const j = K.cur.det.jours[+t.dataset.j]; j[t.dataset.f] = t.dataset.f === "pause" ? t.value.replace(/\D/g, "") : t.value; touch(); totaux();
+});
 let dirty = false;
 function initSig() {
   const c = $("sig"); if (!c) return; dirty = false;
@@ -166,12 +275,45 @@ document.addEventListener("click", ev => {
   else if (a === "valider") {
     if (!dirty) { K.msg = "Signez dans le cadre avant de valider."; const m = document.querySelector(".msg"); if (m) m.textContent = K.msg; return; }
     const sig = sigData(); K.busy = true; K.msg = ""; render();
-    api("pointer", {pin: K.emp.pin, type: K.type, signature: sig}).then(d => { K.busy = false; K.heure = d.heure; K.step = "fini"; render(); setTimeout(() => { if (K.step === "fini") reset(); }, 3500); },
+    api("pointer", {pin: K.emp.pin, type: K.type, signature: sig}).then(d => { K.busy = false; K.heure = d.heure;
+      if (K.type === "in" && K.emp.feuille) { K.step = "feuille"; render(); return; }
+      K.step = "fini"; render(); setTimeout(() => { if (K.step === "fini") reset(); }, 3500); },
       e => { if (e.message !== "stop") { K.busy = false; K.msg = "Non enregistré : " + e.message; render(); } });
-  } else if (a === "annuler") reset();
+  } else if (a === "fsign") { K.step = "fsigner"; K.msg = ""; render(); }
+  else if (a === "fretour") { K.step = "feuille"; K.msg = ""; render(); }
+  else if (a === "plustard") { if (K.fromChoix) { K.fromChoix = false; K.step = "choix"; K.msg = ""; render(); } else reset(); }
+  else if (a === "voirfeuille") { K.fromChoix = true; K.step = "feuille"; K.msg = ""; render(); }
+  else if (a === "fvalider" || a === "contester") {
+    const f = K.emp.feuille, args = {pin: K.emp.pin, row: f.row, semaine: f.semaine};
+    if (a === "fvalider") { if (!dirty) { K.msg = "Signez dans le cadre avant de valider."; const m = document.querySelector(".msg"); if (m) m.textContent = K.msg; return; } args.signature = sigData(); }
+    K.busy = true; K.msg = ""; render();
+    api(a === "fvalider" ? "signerFeuille" : "contester", args).then(() => { K.busy = false; K.fres = a === "fvalider" ? "signee" : "contestee"; K.step = "ffini"; const back = K.fromChoix; K.emp.feuille = null; K.fromChoix = false; render();
+      setTimeout(() => { if (K.step === "ffini") { if (back) { K.step = "choix"; render(); } else reset(); } }, back ? 2500 : 4500); },
+      e => { if (e.message !== "stop") { K.busy = false; K.msg = "Non enregistré : " + e.message; render(); } });
+  }
+  else if (a === "resp") { K.step = "adm-code"; K.msg = ""; K.code = ""; render(); setTimeout(() => $("adm") && $("adm").focus(), 50); }
+  else if (a === "admok") { const c = ($("adm").value || "").trim(); if (!c) return; K.adm = c; chargeJour(frDate(new Date())); }
+  else if (a === "tabjour") chargeJour(K.jour ? K.jour.date : frDate(new Date()));
+  else if (a === "tabfeuilles") adminCall("adminListe", {}, d => { K.feuilles = d.feuilles; K.step = "adm-liste"; });
+  else if (a === "jprev") decale(-1);
+  else if (a === "jnext") decale(1);
+  else if (a === "jauj") chargeJour(frDate(new Date()));
+  else if (a === "admprep") adminCall("adminPreparer", {}, d => { K.feuilles = d.feuilles; K.msg = d.crees ? "" : "Aucune nouvelle feuille à préparer pour la semaine " + semaine(d.semaine) + "."; });
+  else if (a === "admouvrir") { const f = (K.feuilles || []).find(x => x.row === +t.dataset.r); if (!f) return; K.cur = JSON.parse(JSON.stringify(f)); K.step = "adm-detail"; K.msg = ""; render(); }
+  else if (a === "admretour") { K.cur = null; K.step = "adm-liste"; K.msg = ""; render(); }
+  else if (a === "admvalider") {
+    const bad = K.cur.det.jours.findIndex(x => plagesMin(x.plages) === null);
+    if (bad >= 0) { K.msg = JOURS[bad] + " : horaires illisibles (écrire par ex. 12:00-15:00, 19:00-23:30)."; render(); return; }
+    adminCall("adminValider", {row: K.cur.row, semaine: K.cur.semaine, jours: K.cur.det.jours}, d => { K.feuilles = d.feuilles; K.cur = null; K.step = "adm-liste"; });
+  }
+  else if (a === "admquit") { K.adm = ""; K.feuilles = null; reset(); }
+  else if (a === "annuler") { K.adm = ""; reset(); }
 });
+document.addEventListener("change", ev => { if (ev.target.id === "jdate" && ev.target.value) { const [y, m, d] = ev.target.value.split("-"); chargeJour(d + "/" + m + "/" + y); } });
+document.addEventListener("keydown", ev => { if (ev.key === "Enter" && K.step === "adm-code") { const b = document.querySelector('[data-a="admok"]'); if (b) b.click(); } });
 render();
 setInterval(() => { if (K.step === "pin" && !K.busy) render(); }, 30000);
+setInterval(() => { if (K.step === "adm-jour" && !K.busy && K.jour && K.jour.date === frDate(new Date())) api("adminJour", {admin: K.adm, date: K.jour.date}).then(d => { if (K.step === "adm-jour") { K.jour = d; K.silent = true; render(); K.silent = false; } }).catch(() => {}); }, 60000);
 /* vérifie au démarrage que la tablette est toujours autorisée */
 if (jeton) api("etat").catch(() => {});
 }
