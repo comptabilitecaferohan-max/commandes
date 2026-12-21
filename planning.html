@@ -168,6 +168,8 @@ const POSTES = {responsable: "Responsable", cuisine: "Cuisinier", rang: "Chef de
 const EQUIPES = [{k: "salle", nom: "Salle", groupes: [["responsable", "Responsables"], ["bar", "Bar"], ["serveur", "Serveurs"]]}, {k: "cuisine", nom: "Cuisine", groupes: [["cuisine", "Cuisine"], ["plonge", "Plonge"]]}];
 const dansEquipe = e => { if (!S.eq || S.eq === "tous" || !e) return true; const q = EQUIPES.find(x => x.k === S.eq); return q.groupes.some(g => g[0] === groupeDe(e)); };
 const filtreEq = () => '<span class="filtre" role="group" aria-label="Équipe">' + [["tous", "Tous"], ["salle", "Salle"], ["cuisine", "Cuisine"]].map(([k, l]) => '<button data-a="eqF" data-k="' + k + '" aria-pressed="' + ((S.eq || "tous") === k) + '">' + l + '</button>').join("") + '</span>';
+const auj = () => iso(new Date());
+const estSorti = (e, ref) => !!(e && e.sortie && e.sortie < (ref || auj()));
 const groupeDe = e => e.poste === "responsable" ? "responsable" : e.poste === "bar" ? "bar" : (e.poste === "rang" || e.poste === "commis") ? "serveur" : e.poste === "plonge" ? "plonge" : "cuisine";
 const SALLE = ["rang", "bar", "commis", "responsable"];
 const ABS = {repos: "Repos hebdomadaire", conge: "Congés payés", absence: "Absence / maladie"};
@@ -216,7 +218,7 @@ function chargePointages(lun) {
 /* heures d'une semaine telles qu'elles apparaissent dans la badgeuse, par salarié */
 function heuresSemaine(lun) {
   const days = [...Array(7)].map((_, i) => iso(addDays(lun, i))), out = [], enCours = [];
-  D.emps.forEach(e => {
+  D.emps.filter(e => !estSorti(e, days[0])).forEach(e => {
     let tot = 0;
     const jours = days.map(ds => {
       const sh = shiftsOf(e.id, ds), pl = [], notes = []; let pause = 0;
@@ -310,7 +312,7 @@ function vPlanning() {
   const wkDays = days.map(iso), hEmp = e => D.shifts.filter(s => s.emp === e.id && !s.abs && wkDays.indexOf(s.date) >= 0).reduce((a, s) => a + worked(s), 0);
   const ordre = (a, b) => (sansContrat(a) === sansContrat(b) ? 0 : a.type === "Cadre" ? -1 : b.type === "Cadre" ? 1 : 0) || a.prenom.localeCompare(b.prenom, "fr");
   let rows = EQUIPES.filter(q => !S.eq || S.eq === "tous" || S.eq === q.k).map(q => {
-    const ks = q.groupes.map(g => g[0]), membres = D.emps.filter(e => ks.indexOf(groupeDe(e)) >= 0);
+    const ks = q.groupes.map(g => g[0]), membres = D.emps.filter(e => ks.indexOf(groupeDe(e)) >= 0 && !estSorti(e, wkDays[0]));
     if (!membres.length) return "";
     const hq = membres.reduce((a, e) => a + hEmp(e), 0);
     return '<tr class="eq ' + q.k + '"><td colspan="9">' + q.nom.toUpperCase() + '<small>' + membres.length + ' personnes · ' + hhmm(hq) + ' prévues</small></td></tr>' +
@@ -566,16 +568,18 @@ function histoHtml() {
 
 /* ---------- écran Employés ---------- */
 function vEmployes() {
-  if (!S.emp || !empById(S.emp)) S.emp = D.emps.length ? D.emps[0].id : null;
-  const e = S.emp ? empById(S.emp) : null;
-  return '<div class="bar"><span class="wk">' + D.emps.length + ' employés</span><span class="sp"></span><label class="f" style="flex-direction:row;align-items:center;gap:6px">Code gérant (tablette)<input id="gCode" inputmode="numeric" maxlength="4" value="' + esc(D.codeGerant) + '" style="width:80px;min-height:40px"></label><button class="btn sm" data-a="saveGerant">OK</button><button class="btn pri" data-a="addEmp">+ Ajouter un employé</button></div><div class="wrap emps">' +
-    '<div class="card el">' + D.emps.map(x => '<button data-a="pickEmp" data-id="' + x.id + '" aria-pressed="' + (x.id === S.emp) + '"><span class="av">' + esc((x.prenom[0] || "") + (x.nom[0] || "")).toUpperCase() + '</span><span><b>' + esc(x.prenom + " " + x.nom) + '</b><br><small>' + esc(POSTES[x.poste]) + ' · ' + libContrat(x) + (x.type === "Cadre" ? ' · sans pointeuse' : ' · code ' + esc(x.pin)) + '</small></span></button>').join("") + '</div>' +
+  const F = S.empF || "presents", L = D.emps.filter(x => F === "tous" || (F === "sortis") === estSorti(x));
+  if (!S.emp || !empById(S.emp) || L.indexOf(empById(S.emp)) < 0) S.emp = L.length ? L[0].id : null;
+  const e = S.emp ? empById(S.emp) : null, nS = D.emps.filter(x => estSorti(x)).length;
+  return '<div class="bar"><span class="filtre" role="group" aria-label="Statut">' + [["presents", "Présents · " + (D.emps.length - nS)], ["sortis", "Sortis · " + nS], ["tous", "Tous"]].map(([k, l]) => '<button data-a="empF" data-k="' + k + '" aria-pressed="' + (F === k) + '">' + l + '</button>').join("") + '</span><span class="sp"></span><label class="f" style="flex-direction:row;align-items:center;gap:6px">Code gérant (tablette)<input id="gCode" inputmode="numeric" maxlength="4" value="' + esc(D.codeGerant) + '" style="width:80px;min-height:40px"></label><button class="btn sm" data-a="saveGerant">OK</button><button class="btn pri" data-a="addEmp">+ Ajouter un employé</button></div><div class="wrap emps">' +
+    '<div class="card el">' + (L.length ? "" : '<p style="color:var(--mut);padding:10px">Aucun salarié ici.</p>') + L.map(x => '<button data-a="pickEmp" data-id="' + x.id + '" aria-pressed="' + (x.id === S.emp) + '"><span class="av">' + esc((x.prenom[0] || "") + (x.nom[0] || "")).toUpperCase() + '</span><span><b>' + esc(x.prenom + " " + x.nom) + '</b><br><small>' + esc(POSTES[x.poste]) + ' · ' + libContrat(x) + (estSorti(x) ? ' · <span style="color:var(--red)">sorti le ' + esc(x.sortie.split("-").reverse().join("/")) + '</span>' : x.type === "Cadre" ? ' · sans pointeuse' : ' · code ' + esc(x.pin)) + '</small></span></button>').join("") + '</div>' +
     (e ? '<div class="card"><div class="md" style="width:100%;max-height:none"><div class="mb" style="padding:4px">' +
       '<label class="f">Prénom<input id="eP" value="' + esc(e.prenom) + '"></label><label class="f">Nom<input id="eN" value="' + esc(e.nom) + '"></label>' +
       '<label class="f">Poste principal<select id="ePo">' + Object.keys(POSTES).map(k => '<option value="' + k + '"' + (e.poste === k ? " selected" : "") + '>' + POSTES[k] + '</option>').join("") + '</select></label>' +
       '<label class="f">Contrat<select id="eT">' + ["CDI", "CDD", "Extra", "Apprenti", "Cadre"].map(k => '<option' + (e.type === k ? " selected" : "") + '>' + k + '</option>').join("") + '</select></label>' +
       '<label class="f">Heures par semaine<input id="eC" type="number" min="0" max="48" step="0.5" value="' + esc(e.contrat) + '"></label>' +
       '<label class="f">Code pointeuse (4 chiffres' + (e.type === "Cadre" ? ', non utilisé pour un cadre' : '') + ')<input id="ePin" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" value="' + esc(e.pin) + '"></label><div class="f" style="justify-content:flex-end"><button class="btn" data-a="newPin">Nouveau code</button></div>' +
+      '<label class="f">Date de sortie de la société<input id="eSortie" type="date" value="' + esc(e.sortie || "") + '"></label><div class="f" style="justify-content:flex-end;color:var(--mut);font-size:13px">Vide = présent. Après cette date : plus de pointeuse ni de planning.</div>' +
       '<label class="f">Téléphone<input id="eTel" type="tel" value="' + esc(e.tel) + '"></label><label class="f w2">Mail<input id="eM" type="email" value="' + esc(e.mail) + '"></label>' +
       '</div><div class="mf" style="padding:8px 4px 0"><button class="btn pri" data-a="saveEmp">Enregistrer</button><button class="btn red" data-a="delEmp" style="margin-left:auto">Retirer du planning</button></div></div></div>' : '<div class="card">Aucun employé.</div>') + '</div>';
 }
@@ -653,6 +657,7 @@ document.addEventListener("click", ev => {
   if (!t) return;
   const a = t.dataset.a;
   if (a === "close") { if (ev.target === t || t.tagName === "BUTTON") $("modal").innerHTML = ""; }
+  else if (a === "empF") { S.empF = t.dataset.k; S.emp = null; render(); }
   else if (a === "eqF") { S.eq = t.dataset.k; render(); }
   else if (a === "wkPrev") { S.lun = addDays(S.lun, -7); render(); }
   else if (a === "wkNext") { S.lun = addDays(S.lun, 7); render(); }
@@ -711,6 +716,7 @@ document.addEventListener("click", ev => {
     if ($("eT").value !== "Cadre" && !/^\d{4}$/.test(pin)) { toast("Le code doit faire 4 chiffres."); return; }
     if (pin && (D.emps.some(x => x.id !== e.id && x.pin === pin) || pin === D.codeGerant)) { toast("Ce code est déjà pris."); return; }
     e.pin = pin;
+    e.sortie = $("eSortie").value || "";
     Object.assign(e, {prenom: $("eP").value.trim(), nom: $("eN").value.trim(), poste: $("ePo").value, type: $("eT").value, contrat: +$("eC").value || 0, tel: $("eTel").value.trim(), mail: $("eM").value.trim()});
     save(); render(); toast(e.type === "Cadre" ? "Fiche enregistrée (cadre : pas de pointeuse)." : "Fiche enregistrée · code pointeuse " + e.pin + " actif sur la tablette dans quelques secondes.");
   }
