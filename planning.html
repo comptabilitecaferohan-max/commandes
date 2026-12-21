@@ -190,7 +190,7 @@ table.tb{border-collapse:collapse;width:100%;font-size:14px}
   .tot b{font-size:var(--fs,8.5pt)}
   tr.eq td{background:#5C1220!important;color:#fff!important;padding:1mm 2mm!important;font-size:9pt;position:static!important}
   tr.eq.cuisine td{background:#3E5A2B!important}
-  tr.eq td small{color:#fff}
+  tr.eq td small{display:none!important}
   tr.gr td{background:#F4ECDD!important;padding:.3mm 2mm!important;font-size:6.5pt;position:static!important}
   tfoot td{background:#fff!important;font-size:7.5pt}
   tfoot tr.hp{display:none!important}
@@ -235,6 +235,8 @@ const weekNo = d => { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(),
 const mins = s => { const [h, m] = s.split(":").map(Number); return h * 60 + m; };
 const hhmm = m => { const s = m < 0 ? "−" : ""; m = Math.abs(Math.round(m)); return s + pad(Math.floor(m / 60)) + "h" + pad(m % 60); };
 const fr = s => s.replace(":", "h");
+/* heure de fin : minuit s'affiche 24h */
+const frF = s => s === "00:00" ? "24h00" : fr(s);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 const $ = id => document.getElementById(id);
 const sansContrat = e => e.type === "Extra" || e.type === "Cadre";
@@ -353,7 +355,7 @@ function vPlanning() {
       const ds = iso(d), sh = shiftsOf(e.id, ds);
       const inner = sh.length ? sh.map(s => s.abs
         ? '<div class="sh p-' + s.abs + '" data-sid="' + s.id + '"><b>' + esc(ABS[s.abs]) + '</b>' + (s.note ? '<em class="note-sh" title="' + esc(s.note) + '">📝 ' + esc(s.note) + '</em>' : '') + '<i class="pr ab">' + ({repos: "Repos", conge: "CP"}[s.abs] || "Absent") + '</i></div>'
-        : '<div class="sh p-' + esc(s.poste) + '" data-sid="' + s.id + '"><i class="pr">' + fr(s.debut).replace(/h00$/, "h").replace(/^0/, "") + '–' + fr(s.fin).replace(/h00$/, "h").replace(/^0/, "") + '</i><b>' + fr(s.debut) + ' – ' + fr(s.fin) + '</b><span><span>' + esc(POSTES[s.poste] || "") + '</span><span>' + hhmm(worked(s)) + (+s.pause ? " · p." + s.pause : "") + '</span></span>' + (D.badges[s.id] && D.badges[s.id].abs ? '<span class="absb">' + esc(ABS[D.badges[s.id].abs]) + '</span>' : '') + (s.note ? '<em class="note-sh" title="' + esc(s.note) + '">📝 ' + esc(s.note) + '</em>' : '') + '</div>').join("") : '<div class="add" aria-hidden="true">+</div>';
+        : '<div class="sh p-' + esc(s.poste) + '" data-sid="' + s.id + '"><i class="pr">' + fr(s.debut).replace(/h00$/, "h").replace(/^0/, "") + '–' + frF(s.fin).replace(/h00$/, "h").replace(/^0/, "") + '</i><b>' + fr(s.debut) + ' – ' + frF(s.fin) + '</b><span><span>' + esc(POSTES[s.poste] || "") + '</span><span>' + hhmm(worked(s)) + (+s.pause ? " · p." + s.pause : "") + '</span></span>' + (D.badges[s.id] && D.badges[s.id].abs ? '<span class="absb">' + esc(ABS[D.badges[s.id].abs]) + '</span>' : '') + (s.note ? '<em class="note-sh" title="' + esc(s.note) + '">📝 ' + esc(s.note) + '</em>' : '') + '</div>').join("") : '<div class="add" aria-hidden="true">+</div>';
       return '<td><div class="cell" role="button" tabindex="0" data-emp="' + e.id + '" data-date="' + ds + '" aria-label="' + esc(e.prenom) + ", " + ds + '">' + inner + '</div></td>';
     }).join("");
     return '<tr><td class="emp"><b>' + esc(e.prenom + (e.nom ? " " + e.nom : "")) + (out.length ? ' <span class="alrt" title="' + esc(out.join("\n")) + '">⚠</span>' : '') + '</b><small>' + esc(POSTES[e.poste]) + ' · <span class="ct">' + libContrat(e) + '</span></small></td>' + cells +
@@ -413,7 +415,7 @@ function openShift(emp, date, sid) {
   const d = parseIso(date);
   $("modal").innerHTML = '<div class="ov" data-a="close"><div class="md" role="dialog" aria-modal="true" aria-labelledby="mt"><div class="mh"><b id="mt">' + (sid ? "Modifier le créneau" : "Nouveau créneau") + ' · ' + esc(e.prenom) + '</b><small>' + d.toLocaleDateString("fr-FR", {weekday: "long", day: "numeric", month: "long"}) + '</small></div>' +
     '<div class="mb"><div class="w2 chips" aria-label="Raccourcis">' +
-    horairesFrequents(e).map(h => '<button data-a="preset" data-d="' + h[0].debut + '" data-f="' + h[0].fin + '" data-p="' + h[0].pause + '"' + (h[1] ? ' data-d2="' + h[1].debut + '" data-f2="' + h[1].fin + '" data-p2="' + h[1].pause + '"' : '') + '>' + (h[1] ? '<b style="color:var(--navy)">Coupure</b> ' : '') + h.map(x => fr(x.debut) + '–' + fr(x.fin)).join(" + ") + '</button>').join("") +
+    horairesFrequents(e).map(h => '<button data-a="preset" data-d="' + h[0].debut + '" data-f="' + h[0].fin + '" data-p="' + h[0].pause + '"' + (h[1] ? ' data-d2="' + h[1].debut + '" data-f2="' + h[1].fin + '" data-p2="' + h[1].pause + '"' : '') + '>' + (h[1] ? '<b style="color:var(--navy)">Coupure</b> ' : '') + h.map(x => fr(x.debut) + '–' + frF(x.fin)).join(" + ") + '</button>').join("") +
     Object.keys(ABS).map(k => '<button data-a="presetAbs" data-k="' + k + '">' + ABS[k] + '</button>').join("") + '</div>' +
     '<label class="f">Type<select id="mType"><option value="">Travail</option>' + Object.keys(ABS).map(k => '<option value="' + k + '"' + (s.abs === k ? " selected" : "") + '>' + ABS[k] + '</option>').join("") + '</select></label>' +
     '<label class="f">Poste<select id="mPoste">' + Object.keys(POSTES).map(k => '<option value="' + k + '"' + (s.poste === k ? " selected" : "") + '>' + POSTES[k] + '</option>').join("") + '</select></label>' +
@@ -462,9 +464,9 @@ function vBadgeuse() {
       const w = b.fin ? worked(b) : 0, ec = b.fin ? w - worked(s) : mins(b.debut) - mins(s.debut), ab = b.abs;
       const noteIn = '<input class="noteb" data-note="' + s.id + '" maxlength="140" placeholder="Note…" value="' + esc(s.note || "") + '">';
       const absSel = '<select class="abss" data-absb="' + s.id + '" aria-label="Absence"><option value="">—</option>' + ABS_BADGE.map(k => '<option value="' + k + '"' + (ab === k ? " selected" : "") + '>' + ABS[k] + '</option>').join("") + '</select>';
-      if (ab) return '<tr class="absent"><td>' + (D.valides[s.id] ? '<span class="ok">✓</span>' : '') + '</td><td><b>' + esc(empById(s.emp) ? empById(s.emp).prenom : "?") + '</b></td><td><span class="tag pv">' + fr(s.debut) + ' – ' + fr(s.fin) + '</span></td><td colspan="4" style="color:var(--red);font-weight:700">' + esc(ABS[ab]) + ' : créneau non travaillé</td><td>' + absSel + '</td><td>' + noteIn + '</td><td>—</td><td><b>0h00</b></td><td></td></tr>';
+      if (ab) return '<tr class="absent"><td>' + (D.valides[s.id] ? '<span class="ok">✓</span>' : '') + '</td><td><b>' + esc(empById(s.emp) ? empById(s.emp).prenom : "?") + '</b></td><td><span class="tag pv">' + fr(s.debut) + ' – ' + frF(s.fin) + '</span></td><td colspan="4" style="color:var(--red);font-weight:700">' + esc(ABS[ab]) + ' : créneau non travaillé</td><td>' + absSel + '</td><td>' + noteIn + '</td><td>—</td><td><b>0h00</b></td><td></td></tr>';
       return '<tr><td>' + (D.valides[s.id] ? '<span class="ok">✓</span>' : '<input type="checkbox" data-a="valOne" data-sid="' + s.id + '" aria-label="Valider">') + '</td><td><b>' + esc(empById(s.emp) ? empById(s.emp).prenom : "?") + '</b></td>' +
-        '<td><span class="tag pv">' + fr(s.debut) + ' – ' + fr(s.fin) + '</span></td>' +
+        '<td><span class="tag pv">' + fr(s.debut) + ' – ' + frF(s.fin) + '</span></td>' +
         '<td><input type="time" data-b="debut" data-sid="' + s.id + '" value="' + esc(b.debut) + '"></td><td><input type="time" data-b="fin" data-sid="' + s.id + '" value="' + esc(b.fin) + '"></td>' +
         '<td><input type="number" min="0" step="5" data-b="pause" data-sid="' + s.id + '" value="' + esc(b.pause || 0) + '"></td><td><input type="number" min="0" max="2" data-b="repas" data-sid="' + s.id + '" value="' + esc(b.repas) + '"></td><td>' + absSel + '</td><td>' + noteIn + '</td>' +
         '<td>' + (!b.fin ? (Math.abs(ec) < 1 ? "à l\'heure" : (ec > 0 ? "arrivé +" : "arrivé ") + hhmm(ec)) : Math.abs(ec) < 1 ? "—" : '<span class="d ' + (ec > 0 ? "plus" : "moins") + '" style="border-radius:999px;padding:1px 7px;font-weight:700;font-size:12px">' + (ec > 0 ? "+" : "") + hhmm(ec) + '</span>') + '</td><td><b>' + (b.fin ? hhmm(w) : "en cours") + '</b>' + (b.src === "pointeuse" ? '<br><small style="color:var(--mut)">pointeuse</small>' : "") + '</td><td>' + sigs + '</td></tr>';
@@ -581,7 +583,7 @@ function pauseAutoFiche() {
 function apercuImport(r) {
   const lun = r.lundi || S.lun; S.imp = {r, lun};
   const head = '<tr><th>Salarié</th>' + JOURS.map((j, i) => '<th>' + j + ' ' + addDays(lun, i).getDate() + '</th>').join("") + '<th>Total</th></tr>';
-  const body = r.lignes.map(l => { let t = 0; const cells = l.jours.map(j => { if (j.pl.length) { const p = pausesJour(l.emp, j.pl); j.pl.forEach((x, k) => { t += worked({debut: x.debut, fin: x.fin, pause: p[k]}); }); return '<td>' + j.pl.map(x => fr(x.debut) + '–' + fr(x.fin)).join("<br>") + '<br><small style="color:var(--mut)">repas ' + p.reduce((a, b) => a + b, 0) + ' min</small></td>'; } return '<td style="color:var(--mut)">' + (j.abs ? ABS[j.abs] : "—") + '</td>'; }).join("");
+  const body = r.lignes.map(l => { let t = 0; const cells = l.jours.map(j => { if (j.pl.length) { const p = pausesJour(l.emp, j.pl); j.pl.forEach((x, k) => { t += worked({debut: x.debut, fin: x.fin, pause: p[k]}); }); return '<td>' + j.pl.map(x => fr(x.debut) + '–' + frF(x.fin)).join("<br>") + '<br><small style="color:var(--mut)">repas ' + p.reduce((a, b) => a + b, 0) + ' min</small></td>'; } return '<td style="color:var(--mut)">' + (j.abs ? ABS[j.abs] : "—") + '</td>'; }).join("");
     return '<tr><td><b>' + esc(l.emp.prenom) + '</b>' + (norm(l.pdfNom) !== norm(l.emp.prenom) ? '<br><small style="color:var(--mut)">« ' + esc(l.pdfNom) + ' »</small>' : '') + '</td>' + cells + '<td><b>' + hhmm(t) + '</b></td></tr>'; }).join("");
   $("modal").innerHTML = '<div class="ov" data-a="close"><div class="md" role="dialog" aria-modal="true" aria-labelledby="ipt" style="max-width:980px;width:96vw"><div class="mh"><b id="ipt">Importer le planning du PDF</b><small>Semaine du ' + lun.toLocaleDateString("fr-FR", {day: "numeric", month: "long", year: "numeric"}) + (r.lundi ? "" : " (date non trouvée dans le PDF : semaine affichée)") + '</small></div><div class="mb"><div class="w2">' +
     (r.lignes.length ? '<div class="scroll"><table class="tb" style="min-width:760px">' + head + body + '</table></div>' : '<p style="color:var(--red);font-weight:700">Aucun salarié reconnu dans ce PDF.</p>') +
@@ -675,7 +677,7 @@ function bougeDrag(x, y) {
 }
 function menuChoix(x, y, emp, date) {
   const s = DR.s, e = empById(emp), d = parseIso(date), abs = !!s.abs;
-  const lib = abs ? ABS[s.abs] : fr(s.debut) + " – " + fr(s.fin);
+  const lib = abs ? ABS[s.abs] : fr(s.debut) + " – " + frF(s.fin);
   const m = document.createElement("div"); m.className = "choix"; m.setAttribute("role", "dialog"); m.setAttribute("aria-label", "Déplacer ou copier le créneau");
   m.innerHTML = '<p><b>' + esc(lib) + '</b> → ' + esc(e.prenom) + ', ' + esc(d.toLocaleDateString("fr-FR", {weekday: "long", day: "numeric", month: "short"})) + '</p>' +
     '<button class="dep" data-c="move">Déplacer</button><button class="cop" data-c="copy">Copier</button><button data-c="non">Annuler</button>';
