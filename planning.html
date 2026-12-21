@@ -92,7 +92,13 @@ tr.eq.cuisine+tr.gr td,tr.gr.cuisine td{color:#3E5A2B}
 .p-commis{background:#E3EEFB;border-color:#3B82C4;color:#173F66}
 .p-repos{background:#EEEDEA;border-color:#A8A29E;color:#57534E}
 .p-conge{background:#E6F4EA;border-color:#2E7D32;color:#1B5E20}
-.p-absence{background:var(--redbg);border-color:var(--red);color:#7A1A12}
+.p-absence,.p-injustifiee,.p-maladie,.p-at,.p-sanssolde,.p-familial{background:var(--redbg);border-color:var(--red);color:#7A1A12}
+.note-sh{display:block;font-style:normal;font-size:11px;margin-top:2px;color:#5C4500;background:#FFF6D6;border-radius:5px;padding:1px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.tb input.noteb{border:1.5px solid var(--line2);border-radius:8px;padding:4px 8px;min-height:38px;font-size:13px;width:100%;min-width:140px}
+.absb{font-size:11px;font-weight:800;color:#fff;background:var(--red);border-radius:6px;padding:1px 6px;display:inline-block;margin-top:2px}
+tr.absent td{background:#FDECEC}tr.absent input{opacity:.4}
+.tb select.abss{border:1.5px solid var(--line2);border-radius:8px;min-height:38px;font-size:13px;max-width:170px;background:#fff}
+tr.absent select.abss{border-color:var(--red);color:var(--red);font-weight:700}
 .alrt{color:var(--red);font-weight:800}
 .tot{text-align:center}
 .tot b{font-size:15px;display:block}
@@ -173,6 +179,7 @@ table.tb{border-collapse:collapse;width:100%;font-size:14px}
   .cell{min-height:0!important;display:block!important;text-align:center}
   .sh{background:none!important;border:0!important;padding:0!important;display:inline!important;color:#000!important}
   .sh>*:not(.pr){display:none!important}
+  .note-sh,.absb{display:none!important}
   .sh{display:block!important;line-height:1.12!important;font-size:var(--fs,8pt)!important;margin:0!important}
   .cell{gap:0!important;line-height:1.12}
   .sh .pr{display:inline!important;font-style:normal;font-size:var(--fs,8pt);font-weight:600;white-space:nowrap;line-height:1.15}
@@ -209,7 +216,9 @@ const auj = () => iso(new Date());
 const estSorti = (e, ref) => !!(e && e.sortie && e.sortie < (ref || auj()));
 const groupeDe = e => e.poste === "responsable" ? "responsable" : e.poste === "bar" ? "bar" : (e.poste === "rang" || e.poste === "commis") ? "serveur" : e.poste === "plonge" ? "plonge" : "cuisine";
 const SALLE = ["rang", "bar", "commis", "responsable"];
-const ABS = {repos: "Repos hebdomadaire", conge: "Congés payés", absence: "Absence / maladie"};
+const ABS = {repos: "Repos hebdomadaire", conge: "Congés payés", absence: "Absence autorisée", injustifiee: "Absence injustifiée", maladie: "Arrêt maladie", at: "Accident du travail", sanssolde: "Congé sans solde", familial: "Événement familial"};
+/* absences qu'on peut poser dans la badgeuse sur un créneau prévu */
+const ABS_BADGE = ["injustifiee", "absence", "maladie", "at", "sanssolde", "familial", "conge"];
 /* Règles HCR utilisées pour les alertes (modifiables plus tard) */
 const R = {amplitude: 13, jourMax: 11.5, semMax: 48, reposQuot: 11, reposHebdo: 2, pauseApres: 6};
 
@@ -261,7 +270,7 @@ function heuresSemaine(lun) {
       const sh = shiftsOf(e.id, ds), pl = [], notes = []; let pause = 0;
       sh.forEach(s => {
         if (s.abs) { if (s.abs !== "repos") notes.push(ABS[s.abs]); return; }
-        const b = badgeOf(s); if (!b.fin) { enCours.push(e.prenom + " le " + ds.slice(8) + "/" + ds.slice(5, 7)); return; }
+        const b = badgeOf(s); if (b.abs) { notes.push(ABS[b.abs]); return; } if (!b.fin) { enCours.push(e.prenom + " le " + ds.slice(8) + "/" + ds.slice(5, 7)); return; }
         pl.push(b.debut + "-" + b.fin); pause += +b.pause || 0; tot += worked(b);
       });
       return {plages: pl.join(", "), pause, note: notes.join(", ")};
@@ -339,8 +348,8 @@ function vPlanning() {
     const cells = days.map(d => {
       const ds = iso(d), sh = shiftsOf(e.id, ds);
       const inner = sh.length ? sh.map(s => s.abs
-        ? '<div class="sh p-' + s.abs + '" data-sid="' + s.id + '"><b>' + esc(ABS[s.abs]) + '</b><i class="pr ab">' + ({repos: "Repos", conge: "CP"}[s.abs] || "Absent") + '</i></div>'
-        : '<div class="sh p-' + esc(s.poste) + '" data-sid="' + s.id + '"><i class="pr">' + fr(s.debut).replace(/h00$/, "h").replace(/^0/, "") + '–' + fr(s.fin).replace(/h00$/, "h").replace(/^0/, "") + '</i><b>' + fr(s.debut) + ' – ' + fr(s.fin) + '</b><span><span>' + esc(POSTES[s.poste] || "") + '</span><span>' + hhmm(worked(s)) + (+s.pause ? " · p." + s.pause : "") + '</span></span></div>').join("") : '<div class="add" aria-hidden="true">+</div>';
+        ? '<div class="sh p-' + s.abs + '" data-sid="' + s.id + '"><b>' + esc(ABS[s.abs]) + '</b>' + (s.note ? '<em class="note-sh" title="' + esc(s.note) + '">📝 ' + esc(s.note) + '</em>' : '') + '<i class="pr ab">' + ({repos: "Repos", conge: "CP"}[s.abs] || "Absent") + '</i></div>'
+        : '<div class="sh p-' + esc(s.poste) + '" data-sid="' + s.id + '"><i class="pr">' + fr(s.debut).replace(/h00$/, "h").replace(/^0/, "") + '–' + fr(s.fin).replace(/h00$/, "h").replace(/^0/, "") + '</i><b>' + fr(s.debut) + ' – ' + fr(s.fin) + '</b><span><span>' + esc(POSTES[s.poste] || "") + '</span><span>' + hhmm(worked(s)) + (+s.pause ? " · p." + s.pause : "") + '</span></span>' + (D.badges[s.id] && D.badges[s.id].abs ? '<span class="absb">' + esc(ABS[D.badges[s.id].abs]) + '</span>' : '') + (s.note ? '<em class="note-sh" title="' + esc(s.note) + '">📝 ' + esc(s.note) + '</em>' : '') + '</div>').join("") : '<div class="add" aria-hidden="true">+</div>';
       return '<td><div class="cell" role="button" tabindex="0" data-emp="' + e.id + '" data-date="' + ds + '" aria-label="' + esc(e.prenom) + ", " + ds + '">' + inner + '</div></td>';
     }).join("");
     return '<tr><td class="emp"><b>' + esc(e.prenom + (e.nom ? " " + e.nom : "")) + (out.length ? ' <span class="alrt" title="' + esc(out.join("\n")) + '">⚠</span>' : '') + '</b><small>' + esc(POSTES[e.poste]) + ' · <span class="ct">' + libContrat(e) + '</span></small></td>' + cells +
@@ -409,7 +418,8 @@ function openShift(emp, date, sid) {
     '<div class="w2" id="m2" hidden style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;border-top:1.5px dashed var(--line2);padding-top:10px"><b class="w2" style="grid-column:1/-1;color:var(--navy)">2e service (soir)</b><label class="f">Début<input id="mDeb2" type="time"></label><label class="f">Fin<input id="mFin2" type="time"></label><label class="f">Pause (min)<input id="mPause2" type="number" min="0" max="240" step="5" value="0"></label></div>' +
     (sid ? '' : '<div class="w2"><button class="btn sm" data-a="ajout2">+ Ajouter un 2e service (coupure)</button></div>') +
     '<label class="f">Repas pris<input id="mRepas" type="number" min="0" max="2" value="' + esc(s.repas == null ? 1 : s.repas) + '"></label>' +
-    '<div class="w2 dur" id="mDur" aria-live="polite"></div></div>' +
+    '<div class="w2 dur" id="mDur" aria-live="polite"></div>' +
+    '<label class="f w2">Note (visible dans le planning et la badgeuse)<input id="mNote" maxlength="140" placeholder="Ex. : formation, remplace Lina, arrive plus tôt…" value="' + esc(s.note || "") + '"></label></div>' +
     '<div class="w2" style="padding:0 16px 4px"><div style="font-size:13px;color:var(--mut);font-weight:700;margin-bottom:6px">Mêmes horaires d\'autres jours de la semaine</div><div class="chips jsel">' +
     [...Array(7)].map((_, i) => { const dd = iso(addDays(monday(d), i)); return '<button data-a="jourSel" data-d="' + dd + '" aria-pressed="' + (dd === date) + '"' + (dd === date ? ' disabled' : '') + '>' + JOURS[i] + ' ' + addDays(monday(d), i).getDate() + '</button>'; }).join("") + '</div></div>' +
     '<div class="mf"><button class="btn pri" data-a="saveShift" data-sid="' + (sid || "") + '" data-emp="' + emp + '" data-date="' + date + '">Enregistrer</button><button class="btn" data-a="close">Annuler</button>' + (sid ? '<button class="btn red" data-a="delShift" data-sid="' + sid + '" style="margin-left:auto">Supprimer</button>' : "") + '</div></div></div>';
@@ -441,17 +451,20 @@ function vBadgeuse() {
     (GCODE ? (S.ptgWk === iso(lun) ? '' : '<div class="note" style="margin:8px 16px 0">Chargement des pointages de la tablette…</div>') : '<div class="note" style="margin:8px 16px 0">Pointages de la tablette non chargés : <button class="btn sm" data-a="glogin">Entrer le code gestion</button></div>') +
     '<div class="wrap"><div class="days" role="group" aria-label="Jours">' + days.map((d, i) => '<button data-a="bdDay" data-d="' + iso(d) + '" aria-pressed="' + (iso(d) === S.jour) + '">' + JOURS[i] + '<small>' + d.getDate() + ' ' + d.toLocaleDateString("fr-FR", {month: "short"}) + '</small></button>').join("") + '</div>' +
     '<div class="note">' + val + ' / ' + sh.length + ' créneaux validés. Les heures badgées viennent de la tablette. Corrigez-les ici si besoin, puis envoyez la semaine à signer.</div>' +
-    '<div class="card scroll"><table class="tb" style="min-width:900px"><thead><tr><th>Validé</th><th>Employé</th><th>Prévu</th><th>Réel début</th><th>Réel fin</th><th>Pause</th><th>Repas</th><th>Écart</th><th>Durée</th><th>Signatures</th></tr></thead><tbody>' +
+    '<div class="card scroll"><table class="tb" style="min-width:900px"><thead><tr><th>Validé</th><th>Employé</th><th>Prévu</th><th>Réel début</th><th>Réel fin</th><th>Pause</th><th>Repas</th><th>Absence</th><th>Note</th><th>Écart</th><th>Durée</th><th>Signatures</th></tr></thead><tbody>' +
     (sh.length ? sh.map(s => {
       const b = badgeOf(s), pr = pairFor(s);
       const sigs = pr ? [pr.in, pr.out].filter(x => x && x.sig).map(x => '<img class="sig" alt="Signature ' + (x.type === "in" ? "arrivée" : "départ") + '" src="' + x.sig + '">').join(" ") : "";
-      const w = b.fin ? worked(b) : 0, ec = b.fin ? w - worked(s) : mins(b.debut) - mins(s.debut);
+      const w = b.fin ? worked(b) : 0, ec = b.fin ? w - worked(s) : mins(b.debut) - mins(s.debut), ab = b.abs;
+      const noteIn = '<input class="noteb" data-note="' + s.id + '" maxlength="140" placeholder="Note…" value="' + esc(s.note || "") + '">';
+      const absSel = '<select class="abss" data-absb="' + s.id + '" aria-label="Absence"><option value="">—</option>' + ABS_BADGE.map(k => '<option value="' + k + '"' + (ab === k ? " selected" : "") + '>' + ABS[k] + '</option>').join("") + '</select>';
+      if (ab) return '<tr class="absent"><td>' + (D.valides[s.id] ? '<span class="ok">✓</span>' : '') + '</td><td><b>' + esc(empById(s.emp) ? empById(s.emp).prenom : "?") + '</b></td><td><span class="tag pv">' + fr(s.debut) + ' – ' + fr(s.fin) + '</span></td><td colspan="4" style="color:var(--red);font-weight:700">' + esc(ABS[ab]) + ' : créneau non travaillé</td><td>' + absSel + '</td><td>' + noteIn + '</td><td>—</td><td><b>0h00</b></td><td></td></tr>';
       return '<tr><td>' + (D.valides[s.id] ? '<span class="ok">✓</span>' : '<input type="checkbox" data-a="valOne" data-sid="' + s.id + '" aria-label="Valider">') + '</td><td><b>' + esc(empById(s.emp) ? empById(s.emp).prenom : "?") + '</b></td>' +
         '<td><span class="tag pv">' + fr(s.debut) + ' – ' + fr(s.fin) + '</span></td>' +
         '<td><input type="time" data-b="debut" data-sid="' + s.id + '" value="' + esc(b.debut) + '"></td><td><input type="time" data-b="fin" data-sid="' + s.id + '" value="' + esc(b.fin) + '"></td>' +
-        '<td><input type="number" min="0" step="5" data-b="pause" data-sid="' + s.id + '" value="' + esc(b.pause || 0) + '"></td><td><input type="number" min="0" max="2" data-b="repas" data-sid="' + s.id + '" value="' + esc(b.repas) + '"></td>' +
+        '<td><input type="number" min="0" step="5" data-b="pause" data-sid="' + s.id + '" value="' + esc(b.pause || 0) + '"></td><td><input type="number" min="0" max="2" data-b="repas" data-sid="' + s.id + '" value="' + esc(b.repas) + '"></td><td>' + absSel + '</td><td>' + noteIn + '</td>' +
         '<td>' + (!b.fin ? (Math.abs(ec) < 1 ? "à l\'heure" : (ec > 0 ? "arrivé +" : "arrivé ") + hhmm(ec)) : Math.abs(ec) < 1 ? "—" : '<span class="d ' + (ec > 0 ? "plus" : "moins") + '" style="border-radius:999px;padding:1px 7px;font-weight:700;font-size:12px">' + (ec > 0 ? "+" : "") + hhmm(ec) + '</span>') + '</td><td><b>' + (b.fin ? hhmm(w) : "en cours") + '</b>' + (b.src === "pointeuse" ? '<br><small style="color:var(--mut)">pointeuse</small>' : "") + '</td><td>' + sigs + '</td></tr>';
-    }).join("") : '<tr><td colspan="10" style="text-align:center;color:var(--mut);padding:20px">Aucun créneau prévu ce jour.</td></tr>') + '</tbody></table></div>' + horsPlanning() + '</div>';
+    }).join("") : '<tr><td colspan="12" style="text-align:center;color:var(--mut);padding:20px">Aucun créneau prévu ce jour.</td></tr>') + '</tbody></table></div>' + horsPlanning() + '</div>';
 }
 function dayShiftsOf(empId, date) { return shiftsOf(empId, date).filter(s => !s.abs); }
 function pairFor(s) { const i = dayShiftsOf(s.emp, s.date).findIndex(x => x.id === s.id); return pairsOf(s.emp, s.date)[i] || null; }
@@ -480,7 +493,7 @@ function vRapport() {
     const cols = weeks.map(w => {
       const ws = D.shifts.filter(s => s.emp === e.id && parseIso(s.date) >= w && parseIso(s.date) < addDays(w, 7));
       const h = ws.filter(s => !s.abs).reduce((a, s) => a + realOf(s), 0);
-      ws.filter(s => inMonth(s.date)).forEach(s => { if (s.abs && s.abs !== "repos") abs++; if (!s.abs) { tot += realOf(s); pause += +((D.badges[s.id] || s).pause) || 0; repas += +((D.badges[s.id] || s).repas) || 0; } });
+      ws.filter(s => inMonth(s.date)).forEach(s => { if ((s.abs && s.abs !== "repos") || (D.badges[s.id] && D.badges[s.id].abs)) abs++; if (!s.abs) { tot += realOf(s); pause += +((D.badges[s.id] || s).pause) || 0; repas += +((D.badges[s.id] || s).repas) || 0; } });
       const ex = h - e.contrat * 60; if (!sansContrat(e) && ex > 0) sup += ex;
       return '<td>' + (h ? hhmm(h) + (!sansContrat(e) && Math.abs(ex) >= 1 ? '<br><small style="color:' + (ex > 0 ? "var(--red)" : "#8A5A00") + '">(' + (ex > 0 ? "+" : "") + hhmm(ex) + ')</small>' : "") : "—") + '</td>';
     }).join("");
@@ -733,7 +746,7 @@ document.addEventListener("click", ev => {
   else if (a === "saveShift") {
     const abs = $("mType").value, deb = $("mDeb").value, fin = $("mFin").value;
     if (!abs && (!deb || !fin)) { toast("Indiquez l'heure de début et de fin."); return; }
-    const o = {emp: t.dataset.emp, date: t.dataset.date, debut: abs ? "00:00" : deb, fin: abs ? "00:00" : fin, pause: abs ? 0 : +$("mPause").value || 0, poste: $("mPoste").value, repas: abs ? 0 : +$("mRepas").value || 0};
+    const o = {note: ($("mNote") ? $("mNote").value.trim() : ""), emp: t.dataset.emp, date: t.dataset.date, debut: abs ? "00:00" : deb, fin: abs ? "00:00" : fin, pause: abs ? 0 : +$("mPause").value || 0, poste: $("mPoste").value, repas: abs ? 0 : +$("mRepas").value || 0};
     if (abs) o.abs = abs;
     const d2 = $("m2") && !$("m2").hidden && !abs ? {debut: $("mDeb2").value, fin: $("mFin2").value, pause: +$("mPause2").value || 0} : null;
     if (d2 && d2.debut && d2.fin) D.shifts.push(Object.assign({id: uid()}, o, d2));
@@ -826,7 +839,15 @@ document.addEventListener("change", ev => {
     toast("Lecture du PDF…");
     ev.target.files[0].arrayBuffer().then(b => lirePdf(new Uint8Array(b))).then(apercuImport, e => toast("PDF illisible : " + e.message));
     return;
-  } if (ev.target.dataset && ev.target.dataset.b) render(); if (ev.target.id === "mType") majDur(); });
+  }
+  if (ev.target.dataset && ev.target.dataset.note) { const s = D.shifts.find(x => x.id === ev.target.dataset.note); if (s) { s.note = ev.target.value.trim(); save(); toast("Note enregistrée."); } return; }
+  if (ev.target.dataset && ev.target.dataset.absb) {
+    const sid = ev.target.dataset.absb, s = D.shifts.find(x => x.id === sid), v = ev.target.value; if (!s) return;
+    if (v) { D.badges[sid] = Object.assign({}, badgeOf(s), {abs: v, manuel: true}); delete D.badges[sid].src; D.valides[sid] = 1; toast(ABS[v] + " notée pour " + (empById(s.emp) || {}).prenom + "."); }
+    else if (D.badges[sid]) { delete D.badges[sid].abs; delete D.valides[sid]; toast("Absence retirée."); }
+    save(); render(); return;
+  }
+  if (ev.target.dataset && ev.target.dataset.b) render(); if (ev.target.id === "mType") majDur(); });
 window.__dbg = () => ({D, S});
 save();
 function demarrer() {
