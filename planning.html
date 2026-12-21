@@ -153,7 +153,7 @@ table.tb{border-collapse:collapse;width:100%;font-size:14px}
 .st{display:inline-block;border-radius:999px;padding:3px 10px;font-weight:800;font-size:12px;white-space:nowrap}
 .st.ok{background:#DDF3EA;color:#0F5132}.st.ko{background:#FBE4E3;color:#8B1A16}.st.at{background:#FFF3DC;color:#7A4B00}
 .motifr{margin-top:6px;background:#FBE4E3;border-left:4px solid #D9534F;border-radius:6px;padding:6px 10px;color:#8B1A16;font-weight:600}
-.impTitre{display:none}.sh .pr{display:none}
+.impTitre{display:none}tr.pres{display:none}.sh .pr{display:none}
 @media print{
   @page{size:A4 landscape;margin:6mm}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-shadow:none!important}
@@ -163,24 +163,31 @@ table.tb{border-collapse:collapse;width:100%;font-size:14px}
   .impTitre{display:flex!important;justify-content:space-between;align-items:baseline;margin:0 0 3mm;border-bottom:2px solid #C9A45C;padding-bottom:1.5mm}
   .impTitre b{font-family:"Cormorant Garamond",Georgia,serif;font-size:18pt;color:#5C1220}.impTitre span{font-size:10pt;color:#333}
   .gridw{overflow:visible!important;border:1px solid #999!important;border-radius:0!important;background:#fff!important}
-  table.pl{min-width:0!important;width:100%!important;font-size:8pt}
+  table.pl{min-width:0!important;width:100%!important;font-size:var(--fs,8pt)}
+  .pl tbody tr:not(.eq):not(.gr) td,tfoot tr.pres td{height:var(--rh,6mm)}
   .pl th,.pl td{padding:.55mm .8mm!important;border-color:#bbb!important;background:#fff!important;vertical-align:middle}
   .pl thead th,.pl thead th.today{background:#F4ECDD!important;color:#5C1220!important;font-size:8.5pt}
   .pl th.emp,.pl td.emp,.pl thead th.emp{position:static!important;width:34mm!important}
   .pl col.ce{width:32mm!important}.pl col.tot{width:16mm!important}
-  .emp b{font-size:8.5pt!important;display:inline!important}.emp b .alrt{display:none}.emp small{display:none!important}
+  .emp b{font-size:var(--fs,8.5pt)!important;display:inline!important}.emp b .alrt{display:none}.emp small{display:none!important}
   .cell{min-height:0!important;display:block!important;text-align:center}
   .sh{background:none!important;border:0!important;padding:0!important;display:inline!important;color:#000!important}
   .sh>*:not(.pr){display:none!important}
-  .sh .pr{display:inline!important;font-style:normal;font-size:8pt;font-weight:600;white-space:nowrap}
-  .sh+.sh .pr::before{content:" / "}
+  .sh{display:block!important;line-height:1.12!important;font-size:var(--fs,8pt)!important;margin:0!important}
+  .cell{gap:0!important;line-height:1.12}
+  .sh .pr{display:inline!important;font-style:normal;font-size:var(--fs,8pt);font-weight:600;white-space:nowrap;line-height:1.15}
   .sh .pr.ab{color:#888;font-weight:400;font-style:italic}
-  .tot b{font-size:8.5pt}
+  .tot b{font-size:var(--fs,8.5pt)}
   tr.eq td{background:#5C1220!important;color:#fff!important;padding:1mm 2mm!important;font-size:9pt;position:static!important}
   tr.eq.cuisine td{background:#3E5A2B!important}
   tr.eq td small{color:#fff}
   tr.gr td{background:#F4ECDD!important;padding:.3mm 2mm!important;font-size:6.5pt;position:static!important}
   tfoot td{background:#fff!important;font-size:7.5pt}
+  tfoot tr.hp{display:none!important}
+  tfoot tr.pres{display:table-row!important}
+  tfoot tr.pres td{background:#F4ECDD!important;text-align:center;font-weight:700;font-size:var(--fs,8pt);padding:.35mm .8mm!important}
+  tfoot tr.pres td.emp{text-align:left;color:#5C1220}
+  tfoot tr.pres td.emp{white-space:nowrap}
   tr{break-inside:avoid}
 }
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:12px;padding:10px 16px;z-index:60;font-weight:600;max-width:92vw}
@@ -361,7 +368,7 @@ function vPlanning() {
     '<div class="impTitre"><b>Le Café Français · Planning ' + (S.eq && S.eq !== "tous" ? (S.eq === "salle" ? "salle" : "cuisine") : "") + '</b><span>Semaine ' + weekNo(lun) + ' · du ' + lun.toLocaleDateString("fr-FR", {day: "numeric", month: "long"}) + ' au ' + addDays(lun, 6).toLocaleDateString("fr-FR", {day: "numeric", month: "long", year: "numeric"}) + '</span></div>' +
     '<div class="gridw"><table class="pl"><colgroup><col class="ce">' + days.map(() => '<col>').join("") + '<col class="tot"></colgroup><thead><tr><th class="emp">Employés</th>' +
     days.map((d, i) => '<th class="' + (iso(d) === today ? "today" : "") + '">' + JOURS[i] + ' ' + d.getDate() + '</th>').join("") + '<th>Total</th></tr></thead><tbody>' + rows +
-    '</tbody><tfoot><tr><td class="emp" style="text-align:left">Heures prévues</td>' + foot + '<td><b>' + hhmm(totAll) + '</b></td></tr></tfoot></table></div>' +
+    '</tbody><tfoot><tr class="hp"><td class="emp" style="text-align:left">Heures prévues</td>' + foot + '<td><b>' + hhmm(totAll) + '</b></td></tr>' + presentsHtml(days) + '</tfoot></table></div>' +
     (allAl.length ? '<div class="alerts"><h3>' + allAl.length + ' alerte' + (allAl.length > 1 ? "s" : "") + ' convention HCR</h3><ul>' + allAl.map(t => '<li>' + esc(t) + '</li>').join("") + '</ul></div>' : '<div class="alerts" style="border-color:#BFE3C8"><h3 style="color:var(--ok)">Aucune alerte HCR cette semaine</h3></div>') + '</div>';
 }
 
@@ -373,6 +380,16 @@ function horairesFrequents(e) {
   const vus = new Set(); let top = Object.entries(compte).sort((a, b) => b[1] - a[1]).map(([k]) => k).filter(k => { const t = k.replace(/\/\d+/g, ""); if (vus.has(t)) return false; vus.add(t); return true; }).slice(0, 10);
   if (top.length < 3) top = top.concat(["09:00-14:30/30|19:30-23:00/30", "12:00-21:00/40", "19:00-00:00/0"].filter(k => top.indexOf(k) < 0)).slice(0, 6);
   return top.map(k => k.split("|").map(r => { const [h, p] = r.split("/"), [debut, fin] = h.split("-"); return {debut, fin, pause: +p}; })).sort((a, b) => mins(a[0].debut) - mins(b[0].debut) || a.length - b.length);
+}
+
+/* lignes « Présents à 9h, 12h… » (affichées à l'impression) */
+function presentsHtml(days) {
+  const emps = D.emps.filter(e => dansEquipe(e) && !estSorti(e, iso(days[0])));
+  return [9, 12, 16, 20, 22].map(h => '<tr class="pres"><td class="emp" style="text-align:left">Présents à ' + h + 'h</td>' + days.map(d => {
+    const ds = iso(d), t = h * 60;
+    const n = emps.filter(e => shiftsOf(e.id, ds).some(s => { if (s.abs) return false; const {a, b} = span(s); return a <= t && t < b; })).length;
+    return '<td>' + n + '</td>';
+  }).join("") + '<td></td></tr>').join("");
 }
 
 /* ---------- fiche créneau ---------- */
@@ -696,7 +713,10 @@ document.addEventListener("click", ev => {
   else if (a === "printGo") {
     const avant = S.eq, k = t.dataset.k; $("modal").innerHTML = ""; S.eq = k; render();
     const t0 = document.title; document.title = "Planning Café Français - semaine " + weekNo(S.lun) + (k !== "tous" ? " - " + k : "");
-    setTimeout(() => { window.print(); setTimeout(() => { document.title = t0; S.eq = avant; render(); }, 600); }, 80);
+    const R = document.documentElement.style, nE = document.querySelectorAll(".pl tbody tr:not(.eq):not(.gr)").length, nH = document.querySelectorAll(".pl tbody tr.eq, .pl tbody tr.gr").length;
+    const rh = Math.max(4.6, Math.min(16, 176 / (nE + 6 + nH * 0.7))), fs = Math.max(5.6, Math.min(12, (rh - 1.0) * 2.835 / 2.35));
+    R.setProperty("--rh", rh.toFixed(1) + "mm"); R.setProperty("--fs", fs.toFixed(1) + "pt");
+    setTimeout(() => { window.print(); setTimeout(() => { document.title = t0; S.eq = avant; R.removeProperty("--rh"); R.removeProperty("--fs"); render(); }, 600); }, 80);
   }
   else if (a === "eqF") { S.eq = t.dataset.k; render(); }
   else if (a === "wkPrev") { S.lun = addDays(S.lun, -7); render(); }
