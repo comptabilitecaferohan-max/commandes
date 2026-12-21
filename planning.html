@@ -389,7 +389,7 @@ function vRapport() {
   S.csv = "Employé;Contrat (h/sem);Heures du mois;Heures au-delà du contrat;Pauses (h);Repas;Jours d'absence\n" + rows.map(r => r.csv.join(";")).join("\n");
   return '<div class="bar"><button class="btn" data-a="mPrev" aria-label="Mois précédent">‹</button><span class="wk">' + first.toLocaleDateString("fr-FR", {month: "long", year: "numeric"}) + '</span><button class="btn" data-a="mNext" aria-label="Mois suivant">›</button><span class="sp"></span><button class="btn pri" data-a="copyCsv">Copier pour la paie</button></div>' +
     '<div class="wrap"><div class="note">Heures badgées et validées quand elles existent, sinon heures prévues. Entre parenthèses : l\'écart avec le contrat de la semaine.</div>' +
-    '<div class="card scroll"><table class="tb" style="min-width:' + (520 + weeks.length * 90) + 'px"><thead><tr><th>Employé</th>' + weeks.map(w => '<th>S' + weekNo(w) + '</th>').join("") + '<th>Total mois</th><th>Au-delà du contrat</th><th>Pauses</th><th>Repas</th><th>Absences</th></tr></thead><tbody>' + rows.map(r => r.html).join("") + '</tbody></table></div></div>';
+    '<div class="card scroll"><table class="tb" style="min-width:' + (520 + weeks.length * 90) + 'px"><thead><tr><th>Employé</th>' + weeks.map(w => '<th>S' + weekNo(w) + '</th>').join("") + '<th>Total mois</th><th>Au-delà du contrat</th><th>Pauses</th><th>Repas</th><th>Absences</th></tr></thead><tbody>' + rows.map(r => r.html).join("") + '</tbody></table></div>' + histoHtml() + '</div>';
 }
 
 /* ---------- import d'un planning PDF (lu dans la page, rien n'est envoyé ailleurs) ---------- */
@@ -490,6 +490,17 @@ function vValidees() {
           return '<tr><td><b>' + esc(x.salarie) + '</b><br><small style="color:var(--mut)">' + quand + '</small>' + (x.motif && x.statut !== "signée" ? '<div class="motifr">« ' + esc(x.motif) + ' »</div>' : '') + '</td><td style="text-align:right;white-space:nowrap"><b>' + esc(x.total) + '</b></td><td style="text-align:right">' + st + (x.pdf && x.statut === "signée" ? '<br><a href="' + esc(x.pdf) + '" target="_blank" rel="noopener" style="font-size:13px">PDF signé</a>' : '') + '</td></tr>';
         }).join("") + '</table></section>';
     }).join("") + '</div>';
+}
+
+/* historique repris de Skello : heures au-delà du contrat semaine par semaine */
+function histoHtml() {
+  const H = D.histo; if (!H || !H.salaries || !H.salaries.length) return "";
+  const L = H.salaries.map(x => { const w = Object.entries(x.semaines).sort(), tot = w.reduce((a, [, h]) => a + h, 0), sup = x.contrat ? w.reduce((a, [, h]) => a + Math.max(0, h - x.contrat), 0) : 0, nb = x.contrat ? w.filter(([, h]) => h > x.contrat + 0.01).length : 0;
+    return {x, w, tot, sup, nb}; }).sort((a, b) => b.sup - a.sup || b.tot - a.tot);
+  const sem = m => { const d = parseIso(m); return d.toLocaleDateString("fr-FR", {day: "numeric", month: "short", year: "2-digit"}); };
+  return '<div class="card scroll" style="margin-top:14px"><b style="font-size:16px">Heures au-delà du contrat depuis août 2024</b><p style="color:var(--mut);margin:4px 0 10px">Repris de Skello (' + esc(H.source) + '). Skello n\'a presque pas d\'heures entre février 2025 et octobre 2026 : ces semaines manquent. Extras : pas de contrat, total seulement.</p>' +
+    '<table class="tb" style="min-width:640px"><thead><tr><th>Salarié</th><th>Contrat</th><th>Semaines trouvées</th><th>Heures</th><th>Au-delà du contrat</th><th>Semaines concernées</th><th>Période</th></tr></thead><tbody>' +
+    L.map(r => '<tr><td><b>' + esc(r.x.nom) + '</b></td><td>' + (r.x.contrat ? r.x.contrat + "h" : "Extra") + '</td><td>' + r.w.length + '</td><td>' + hhmm(r.tot * 60) + '</td><td><b style="color:' + (r.sup > 0 ? "var(--red)" : "inherit") + '">' + (r.x.contrat ? hhmm(r.sup * 60) : "—") + '</b></td><td>' + (r.x.contrat ? r.nb : "—") + '</td><td style="white-space:nowrap">' + (r.w.length ? sem(r.w[0][0]) + " → " + sem(r.w[r.w.length - 1][0]) : "") + '</td></tr>').join("") + '</tbody></table></div>';
 }
 
 /* ---------- écran Employés ---------- */
