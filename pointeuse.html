@@ -140,7 +140,7 @@ function plagesMin(s) {
 function tableFeuille(f) {
   const j = f.det.jours || [];
   return '<div class="fh"><table><tr><th>Jour</th><th>Horaires</th><th class="n">Pause</th><th class="n">Heures</th></tr>' +
-    j.map((x, i) => '<tr><td><b>' + JOURS[i] + '</b> ' + esc(x.date.slice(0, 5)) + '</td>' + (x.plages ? '<td>' + esc(x.plages).replace(/-/g, " – ") + '</td><td class="n">' + x.pause + ' min</td><td class="n"><b>' + hm(x.travail) + '</b></td>' : '<td class="rep" colspan="3">Repos</td>') + '</tr>').join("") +
+    j.map((x, i) => '<tr><td><b>' + JOURS[i] + '</b> ' + esc(x.date.slice(0, 5)) + '</td>' + (x.plages ? '<td>' + esc(x.plages).replace(/-/g, " – ") + '</td><td class="n">' + x.pause + ' min</td><td class="n"><b>' + hm(x.travail) + '</b></td>' : '<td class="rep" colspan="3">' + (x.note ? esc(x.note) : 'Repos') + '</td>') + '</tr>').join("") +
     '<tr class="tot"><td colspan="2">Total semaine · ' + j.filter(x => x.plages).length + ' jours</td><td class="n">' + hm(f.det.pauses) + '</td><td class="n">' + hm(f.det.total) + '</td></tr></table></div>';
 }
 function tabs(on) { return '<div class="tabs" role="tablist"><button role="tab" class="' + (on === "jour" ? "on" : "") + '" data-a="tabjour">Journée</button><button role="tab" class="' + (on === "feuilles" ? "on" : "") + '" data-a="tabfeuilles">Feuilles d\'heures</button></div>'; }
