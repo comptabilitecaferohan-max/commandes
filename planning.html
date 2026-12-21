@@ -162,6 +162,8 @@ const hhmm = m => { const s = m < 0 ? "−" : ""; m = Math.abs(Math.round(m)); r
 const fr = s => s.replace(":", "h");
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 const $ = id => document.getElementById(id);
+const sansContrat = e => e.type === "Extra" || e.type === "Cadre";
+const libContrat = e => e.type === "Extra" ? "Extra" : e.type === "Cadre" ? "Cadre" : e.contrat + "h";
 const uid = () => Math.random().toString(36).slice(2, 9);
 /* ---------- liaison avec le serveur de la pointeuse ---------- */
 const API = "https://script.google.com/macros/s/AKfycby6_qx7medYAWUjDhrSMcIsXnvg9WQQrbBiczuDE0Nw67lJFfWtJvmN1iWAx5q0PBiSmw/exec";
@@ -279,8 +281,8 @@ function vPlanning() {
         : '<div class="sh p-' + esc(s.poste) + '" data-sid="' + s.id + '"><b>' + fr(s.debut) + ' – ' + fr(s.fin) + '</b><span><span>' + esc(POSTES[s.poste] || "") + '</span><span>' + hhmm(worked(s)) + (+s.pause ? " · p." + s.pause : "") + '</span></span></div>').join("") : '<div class="add" aria-hidden="true">+</div>';
       return '<td><div class="cell" role="button" tabindex="0" data-emp="' + e.id + '" data-date="' + ds + '" aria-label="' + esc(e.prenom) + ", " + ds + '">' + inner + '</div></td>';
     }).join("");
-    return '<tr><td class="emp"><b>' + esc(e.prenom + (e.nom ? " " + e.nom : "")) + (out.length ? ' <span class="alrt" title="' + esc(out.join("\n")) + '">⚠</span>' : '') + '</b><small>' + esc(POSTES[e.poste]) + ' · <span class="ct">' + (e.type === "Extra" ? "Extra" : e.contrat + "h") + '</span></small></td>' + cells +
-      '<td class="tot"><b>' + hhmm(tot) + '</b>' + (e.type === "Extra" ? "" : '<span class="d ' + (Math.abs(diff) < 1 ? "zero" : diff > 0 ? "plus" : "moins") + '">' + (diff > 0 ? "+" : "") + hhmm(diff) + '</span>') + '</td></tr>';
+    return '<tr><td class="emp"><b>' + esc(e.prenom + (e.nom ? " " + e.nom : "")) + (out.length ? ' <span class="alrt" title="' + esc(out.join("\n")) + '">⚠</span>' : '') + '</b><small>' + esc(POSTES[e.poste]) + ' · <span class="ct">' + libContrat(e) + '</span></small></td>' + cells +
+      '<td class="tot"><b>' + hhmm(tot) + '</b>' + (sansContrat(e) ? "" : '<span class="d ' + (Math.abs(diff) < 1 ? "zero" : diff > 0 ? "plus" : "moins") + '">' + (diff > 0 ? "+" : "") + hhmm(diff) + '</span>') + '</td></tr>';
   }).join("");
   const foot = days.map(d => {
     const ds = iso(d), sh = D.shifts.filter(s => s.date === ds && !s.abs);
@@ -380,11 +382,11 @@ function vRapport() {
       const ws = D.shifts.filter(s => s.emp === e.id && parseIso(s.date) >= w && parseIso(s.date) < addDays(w, 7));
       const h = ws.filter(s => !s.abs).reduce((a, s) => a + realOf(s), 0);
       ws.filter(s => inMonth(s.date)).forEach(s => { if (s.abs && s.abs !== "repos") abs++; if (!s.abs) { tot += realOf(s); pause += +((D.badges[s.id] || s).pause) || 0; repas += +((D.badges[s.id] || s).repas) || 0; } });
-      const ex = h - e.contrat * 60; if (e.type !== "Extra" && ex > 0) sup += ex;
-      return '<td>' + (h ? hhmm(h) + (e.type !== "Extra" && Math.abs(ex) >= 1 ? '<br><small style="color:' + (ex > 0 ? "var(--red)" : "#8A5A00") + '">(' + (ex > 0 ? "+" : "") + hhmm(ex) + ')</small>' : "") : "—") + '</td>';
+      const ex = h - e.contrat * 60; if (!sansContrat(e) && ex > 0) sup += ex;
+      return '<td>' + (h ? hhmm(h) + (!sansContrat(e) && Math.abs(ex) >= 1 ? '<br><small style="color:' + (ex > 0 ? "var(--red)" : "#8A5A00") + '">(' + (ex > 0 ? "+" : "") + hhmm(ex) + ')</small>' : "") : "—") + '</td>';
     }).join("");
-    return {e, html: '<tr><td><b>' + esc(e.prenom) + '</b><br><small style="color:var(--mut)">' + (e.type === "Extra" ? "Extra" : e.contrat + "h") + '</small></td>' + cols + '<td><b>' + hhmm(tot) + '</b></td><td>' + (sup ? hhmm(sup) : "—") + '</td><td>' + hhmm(pause) + '</td><td>' + repas + '</td><td>' + abs + '</td></tr>',
-      csv: [e.prenom, e.type === "Extra" ? "Extra" : e.contrat, (tot / 60).toFixed(2), (sup / 60).toFixed(2), (pause / 60).toFixed(2), repas, abs]};
+    return {e, html: '<tr><td><b>' + esc(e.prenom) + '</b><br><small style="color:var(--mut)">' + libContrat(e) + '</small></td>' + cols + '<td><b>' + hhmm(tot) + '</b></td><td>' + (sup ? hhmm(sup) : "—") + '</td><td>' + hhmm(pause) + '</td><td>' + repas + '</td><td>' + abs + '</td></tr>',
+      csv: [e.prenom, sansContrat(e) ? e.type : e.contrat, (tot / 60).toFixed(2), (sup / 60).toFixed(2), (pause / 60).toFixed(2), repas, abs]};
   });
   S.csv = "Employé;Contrat (h/sem);Heures du mois;Heures au-delà du contrat;Pauses (h);Repas;Jours d'absence\n" + rows.map(r => r.csv.join(";")).join("\n");
   return '<div class="bar"><button class="btn" data-a="mPrev" aria-label="Mois précédent">‹</button><span class="wk">' + first.toLocaleDateString("fr-FR", {month: "long", year: "numeric"}) + '</span><button class="btn" data-a="mNext" aria-label="Mois suivant">›</button><span class="sp"></span><button class="btn pri" data-a="copyCsv">Copier pour la paie</button></div>' +
@@ -508,13 +510,13 @@ function vEmployes() {
   if (!S.emp || !empById(S.emp)) S.emp = D.emps.length ? D.emps[0].id : null;
   const e = S.emp ? empById(S.emp) : null;
   return '<div class="bar"><span class="wk">' + D.emps.length + ' employés</span><span class="sp"></span><label class="f" style="flex-direction:row;align-items:center;gap:6px">Code gérant (tablette)<input id="gCode" inputmode="numeric" maxlength="4" value="' + esc(D.codeGerant) + '" style="width:80px;min-height:40px"></label><button class="btn sm" data-a="saveGerant">OK</button><button class="btn pri" data-a="addEmp">+ Ajouter un employé</button></div><div class="wrap emps">' +
-    '<div class="card el">' + D.emps.map(x => '<button data-a="pickEmp" data-id="' + x.id + '" aria-pressed="' + (x.id === S.emp) + '"><span class="av">' + esc((x.prenom[0] || "") + (x.nom[0] || "")).toUpperCase() + '</span><span><b>' + esc(x.prenom + " " + x.nom) + '</b><br><small>' + esc(POSTES[x.poste]) + ' · ' + (x.type === "Extra" ? "Extra" : x.contrat + "h") + ' · code ' + esc(x.pin) + '</small></span></button>').join("") + '</div>' +
+    '<div class="card el">' + D.emps.map(x => '<button data-a="pickEmp" data-id="' + x.id + '" aria-pressed="' + (x.id === S.emp) + '"><span class="av">' + esc((x.prenom[0] || "") + (x.nom[0] || "")).toUpperCase() + '</span><span><b>' + esc(x.prenom + " " + x.nom) + '</b><br><small>' + esc(POSTES[x.poste]) + ' · ' + libContrat(x) + (x.type === "Cadre" ? ' · sans pointeuse' : ' · code ' + esc(x.pin)) + '</small></span></button>').join("") + '</div>' +
     (e ? '<div class="card"><div class="md" style="width:100%;max-height:none"><div class="mb" style="padding:4px">' +
       '<label class="f">Prénom<input id="eP" value="' + esc(e.prenom) + '"></label><label class="f">Nom<input id="eN" value="' + esc(e.nom) + '"></label>' +
       '<label class="f">Poste principal<select id="ePo">' + Object.keys(POSTES).map(k => '<option value="' + k + '"' + (e.poste === k ? " selected" : "") + '>' + POSTES[k] + '</option>').join("") + '</select></label>' +
-      '<label class="f">Contrat<select id="eT">' + ["CDI", "CDD", "Extra", "Apprenti"].map(k => '<option' + (e.type === k ? " selected" : "") + '>' + k + '</option>').join("") + '</select></label>' +
+      '<label class="f">Contrat<select id="eT">' + ["CDI", "CDD", "Extra", "Apprenti", "Cadre"].map(k => '<option' + (e.type === k ? " selected" : "") + '>' + k + '</option>').join("") + '</select></label>' +
       '<label class="f">Heures par semaine<input id="eC" type="number" min="0" max="48" step="0.5" value="' + esc(e.contrat) + '"></label>' +
-      '<label class="f">Code pointeuse (4 chiffres)<input id="ePin" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" value="' + esc(e.pin) + '"></label><div class="f" style="justify-content:flex-end"><button class="btn" data-a="newPin">Nouveau code</button></div>' +
+      '<label class="f">Code pointeuse (4 chiffres' + (e.type === "Cadre" ? ', non utilisé pour un cadre' : '') + ')<input id="ePin" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" value="' + esc(e.pin) + '"></label><div class="f" style="justify-content:flex-end"><button class="btn" data-a="newPin">Nouveau code</button></div>' +
       '<label class="f">Téléphone<input id="eTel" type="tel" value="' + esc(e.tel) + '"></label><label class="f w2">Mail<input id="eM" type="email" value="' + esc(e.mail) + '"></label>' +
       '</div><div class="mf" style="padding:8px 4px 0"><button class="btn pri" data-a="saveEmp">Enregistrer</button><button class="btn red" data-a="delEmp" style="margin-left:auto">Retirer du planning</button></div></div></div>' : '<div class="card">Aucun employé.</div>') + '</div>';
 }
@@ -575,9 +577,9 @@ document.addEventListener("click", ev => {
   else if (a === "addEmp") { const used = new Set(D.emps.map(x => x.pin)); used.add(D.codeGerant); const e = {id: uid(), prenom: "Nouveau", nom: "", poste: "cuisine", contrat: 39, type: "CDI", tel: "", mail: "", pin: genPin(used)}; D.emps.push(e); S.emp = e.id; save(); render(); const p = $("eP"); if (p) { p.focus(); p.select(); } }
   else if (a === "saveEmp") {
     const e = empById(S.emp); if (!$("eP").value.trim()) { toast("Le prénom est obligatoire."); return; }
-    const pin = $("ePin").value.trim();
-    if (!/^\d{4}$/.test(pin)) { toast("Le code doit faire 4 chiffres."); return; }
-    if (D.emps.some(x => x.id !== e.id && x.pin === pin) || pin === D.codeGerant) { toast("Ce code est déjà pris."); return; }
+    const pin = $("eT").value === "Cadre" ? "" : $("ePin").value.trim();
+    if ($("eT").value !== "Cadre" && !/^\d{4}$/.test(pin)) { toast("Le code doit faire 4 chiffres."); return; }
+    if (pin && (D.emps.some(x => x.id !== e.id && x.pin === pin) || pin === D.codeGerant)) { toast("Ce code est déjà pris."); return; }
     e.pin = pin;
     Object.assign(e, {prenom: $("eP").value.trim(), nom: $("eN").value.trim(), poste: $("ePo").value, type: $("eT").value, contrat: +$("eC").value || 0, tel: $("eTel").value.trim(), mail: $("eM").value.trim()});
     save(); render(); toast("Fiche enregistrée.");
