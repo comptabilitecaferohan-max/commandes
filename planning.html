@@ -342,6 +342,7 @@ function horairesFrequents(e) {
 
 /* ---------- fiche créneau ---------- */
 function openShift(emp, date, sid) {
+  S.pauseManuelle = false;
   const e = empById(emp), s = sid ? D.shifts.find(x => x.id === sid) : {emp, date, debut: "10:00", fin: "15:00", pause: 30, poste: e.poste, repas: 1};
   const isAbs = !!s.abs;
   const d = parseIso(date);
@@ -352,7 +353,7 @@ function openShift(emp, date, sid) {
     '<label class="f">Type<select id="mType"><option value="">Travail</option>' + Object.keys(ABS).map(k => '<option value="' + k + '"' + (s.abs === k ? " selected" : "") + '>' + ABS[k] + '</option>').join("") + '</select></label>' +
     '<label class="f">Poste<select id="mPoste">' + Object.keys(POSTES).map(k => '<option value="' + k + '"' + (s.poste === k ? " selected" : "") + '>' + POSTES[k] + '</option>').join("") + '</select></label>' +
     '<label class="f">Début<input id="mDeb" type="time" value="' + esc(s.debut) + '"></label><label class="f">Fin<input id="mFin" type="time" value="' + esc(s.fin) + '"></label>' +
-    '<label class="f">Pause (min)<input id="mPause" type="number" min="0" max="240" step="5" value="' + esc(s.pause || 0) + '"></label>' +
+    '<label class="f">Pause (min, auto)<input id="mPause" type="number" min="0" max="240" step="5" value="' + esc(s.pause || 0) + '"></label>' +
     '<div class="w2" id="m2" hidden style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;border-top:1.5px dashed var(--line2);padding-top:10px"><b class="w2" style="grid-column:1/-1;color:var(--navy)">2e service (soir)</b><label class="f">Début<input id="mDeb2" type="time"></label><label class="f">Fin<input id="mFin2" type="time"></label><label class="f">Pause (min)<input id="mPause2" type="number" min="0" max="240" step="5" value="0"></label></div>' +
     (sid ? '' : '<div class="w2"><button class="btn sm" data-a="ajout2">+ Ajouter un 2e service (coupure)</button></div>') +
     '<label class="f">Repas pris<input id="mRepas" type="number" min="0" max="2" value="' + esc(s.repas == null ? 1 : s.repas) + '"></label>' +
@@ -490,13 +491,23 @@ async function lirePdf(buf) {
   }
   return res;
 }
-/* repas déduits (règles cuisine) : 1h en coupure ou journée longue, 30 min sur un 9h-15h ; extras plonge sans repas */
+/* règle du restaurant : 40 min par service, donc 80 min en coupure ; service seul de moins de 5h sans pause ; extras plonge sans repas */
+const PAUSE_SERVICE = 40;
 function pausesJour(emp, pl) {
   if (!pl.length) return [];
-  if (emp.poste === "plonge" && emp.type === "Extra") return pl.map(() => 0);
-  const dur = pl.map(x => { let a = mins(x.debut), b = mins(x.fin); if (b <= a) b += 1440; return b - a; }), tot = dur.reduce((a, b) => a + b, 0);
-  if (pl.length >= 2) return pl.map(() => Math.round(60 / pl.length));
-  return [tot >= 7 * 60 ? 60 : tot >= 6 * 60 ? 30 : 0];
+  if (emp && emp.poste === "plonge" && emp.type === "Extra") return pl.map(() => 0);
+  if (pl.length >= 2) return pl.map(() => PAUSE_SERVICE);
+  let a = mins(pl[0].debut), b = mins(pl[0].fin); if (b <= a) b += 1440;
+  return [b - a >= 5 * 60 ? PAUSE_SERVICE : 0];
+}
+/* pause calculée automatiquement dans la fiche créneau quand on tape les horaires */
+function pauseAutoFiche() {
+  const f = $("mFin"), btn = document.querySelector('[data-a="saveShift"]'); if (!f || !btn || S.pauseManuelle) return;
+  const emp = empById(btn.dataset.emp), m2 = $("m2") && !$("m2").hidden && $("mDeb2").value && $("mFin2").value;
+  const pl = [{debut: $("mDeb").value, fin: $("mFin").value}]; if (!pl[0].debut || !pl[0].fin) return;
+  if (m2) pl.push({debut: $("mDeb2").value, fin: $("mFin2").value});
+  else if (btn.dataset.date && D.shifts.some(x => x.emp === btn.dataset.emp && x.date === btn.dataset.date && !x.abs && x.id !== btn.dataset.sid)) pl.push(pl[0]);
+  const p = pausesJour(emp, pl); $("mPause").value = p[0]; if (m2) $("mPause2").value = p[1];
 }
 function apercuImport(r) {
   const lun = r.lundi || S.lun; S.imp = {r, lun};
@@ -650,7 +661,7 @@ document.addEventListener("click", ev => {
     majDur();
   }
   else if (a === "jourSel") { t.setAttribute("aria-pressed", t.getAttribute("aria-pressed") === "true" ? "false" : "true"); }
-  else if (a === "ajout2") { const m2 = $("m2"); m2.hidden = false; m2.style.display = "grid"; if (!$("mDeb2").value) { $("mDeb2").value = "19:00"; $("mFin2").value = "23:00"; } majDur(); }
+  else if (a === "ajout2") { const m2 = $("m2"); m2.hidden = false; m2.style.display = "grid"; if (!$("mDeb2").value) { $("mDeb2").value = "19:00"; $("mFin2").value = "23:00"; } S.pauseManuelle = false; pauseAutoFiche(); majDur(); }
   else if (a === "presetAbs") { $("mType").value = t.dataset.k; majDur(); }
   else if (a === "saveShift") {
     const abs = $("mType").value, deb = $("mDeb").value, fin = $("mFin").value;
@@ -736,6 +747,8 @@ document.addEventListener("keydown", ev => {
   if (ev.key === "Escape") $("modal").innerHTML = "";
 });
 document.addEventListener("input", ev => {
+  if (/^mPause2?$/.test(ev.target.id)) S.pauseManuelle = true;
+  if (/^m(Deb|Fin)2?$/.test(ev.target.id)) pauseAutoFiche();
   if (ev.target.closest(".md")) majDur();
   const b = ev.target.dataset && ev.target.dataset.b;
   if (b) { const sid = ev.target.dataset.sid, s = D.shifts.find(x => x.id === sid); if (!D.badges[sid] || !D.badges[sid].manuel) D.badges[sid] = Object.assign({}, badgeOf(s), {manuel: true}); delete D.badges[sid].src; D.badges[sid][b] = b === "pause" || b === "repas" ? +ev.target.value || 0 : ev.target.value; save(); }
