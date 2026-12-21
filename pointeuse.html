@@ -153,7 +153,7 @@ function decale(n) { const [d, m, y] = K.jour.date.split("/").map(Number); charg
 function adminCall(fn, args, then) {
   K.busy = true; K.msg = ""; render();
   api(fn, Object.assign({admin: K.adm}, args || {})).then(d => { K.busy = false; then(d); render(); },
-    e => { if (e.message !== "stop") { K.busy = false; K.msg = e.message; if (/responsable incorrect/.test(e.message)) { K.adm = ""; K.step = "adm-code"; } render(); } });
+    e => { if (e.message !== "stop") { K.busy = false; K.msg = e.message; if (/responsable incorrect/.test(e.message)) { K.adm = ""; K.code = ""; K.step = "adm-code"; } render(); } });
 }
 function render() {
   if (!K.silent) touch();
@@ -194,8 +194,11 @@ function render() {
   } else if (K.step === "ffini") {
     h = '<div class="ok">✓</div><p class="hello">' + (K.fres === "contestee" ? "Refus envoyé" : "Heures acceptées et signées") + '</p><p class="info">' + (K.fres === "contestee" ? "Votre responsable va revoir vos heures avec vous." : "Merci " + esc(K.emp.prenom) + ", bon service !") + '</p>';
   } else if (K.step === "adm-code") {
-    h = clock() + '<div class="act"><p class="q" style="text-align:center">Espace responsable</p><label>Code responsable<input id="adm" type="password" inputmode="numeric" autocomplete="off" style="letter-spacing:.3em"></label>' +
-      '<div class="msg" role="alert">' + esc(K.msg) + '</div><button data-a="admok">' + (K.busy ? "Vérification…" : "Entrer") + '</button><button data-a="annuler" style="background:none;border:1.5px solid var(--or);color:var(--beige)">Annuler</button></div>';
+    h = '<div class="split"><div>' + clock() + '</div><div><p class="q">Code responsable</p>' +
+      '<div class="dots" aria-label="' + K.code.length + ' chiffres saisis">' + [0, 1, 2, 3].map(i => '<span class="' + (i < K.code.length ? "on" : "") + '"></span>').join("") + '</div>' +
+      '<div class="msg" role="alert">' + esc(K.busy ? "" : K.msg) + '</div>' + (K.busy ? '<div class="wait">Vérification…</div>' :
+      '<div class="pad">' + ["1", "2", "3", "4", "5", "6", "7", "8", "9", "C", "0", "⌫"].map(k => '<button data-a="akey" data-k="' + k + '" aria-label="' + (k === "C" ? "Effacer" : k === "⌫" ? "Retour" : k) + '">' + k + '</button>').join("") + '</div>') +
+      '<button class="small" data-a="annuler" style="margin-top:18px">Annuler</button></div></div>';
   } else if (K.step === "adm-jour") {
     const J = K.jour || {date: "", salaries: []}, [dd, mm, yy] = (J.date || "01/01/2000").split("/"), iso = yy + "-" + mm + "-" + dd;
     const L = J.salaries, tot = L.reduce((a, x) => a + x.total, 0), jd = new Date(+yy, +mm - 1, +dd, 12);
@@ -300,8 +303,13 @@ document.addEventListener("click", ev => {
       setTimeout(() => { if (K.step === "ffini") { if (back) { K.step = "choix"; render(); } else reset(); } }, back ? 2500 : 4500); },
       e => { if (e.message !== "stop") { K.busy = false; K.msg = "Non enregistré : " + e.message; render(); } });
   }
-  else if (a === "resp") { K.step = "adm-code"; K.msg = ""; K.code = ""; render(); setTimeout(() => $("adm") && $("adm").focus(), 50); }
-  else if (a === "admok") { const c = ($("adm").value || "").trim(); if (!c) return; K.adm = c; chargeJour(frDate(new Date())); }
+  else if (a === "resp") { K.step = "adm-code"; K.msg = ""; K.code = ""; render(); }
+  else if (a === "akey") {
+    const k = t.dataset.k; K.msg = "";
+    if (k === "C") K.code = ""; else if (k === "⌫") K.code = K.code.slice(0, -1); else if (K.code.length < 4) K.code += k;
+    if (K.code.length === 4) { K.adm = K.code; K.code = ""; chargeJour(frDate(new Date())); return; }
+    render();
+  }
   else if (a === "tabjour") chargeJour(K.jour ? K.jour.date : frDate(new Date()));
   else if (a === "tabfeuilles") adminCall("adminListe", {}, d => { K.feuilles = d.feuilles; K.step = "adm-liste"; });
   else if (a === "jprev") decale(-1);
@@ -319,7 +327,6 @@ document.addEventListener("click", ev => {
   else if (a === "annuler") { K.adm = ""; reset(); }
 });
 document.addEventListener("change", ev => { if (ev.target.id === "jdate" && ev.target.value) { const [y, m, d] = ev.target.value.split("-"); chargeJour(d + "/" + m + "/" + y); } });
-document.addEventListener("keydown", ev => { if (ev.key === "Enter" && K.step === "adm-code") { const b = document.querySelector('[data-a="admok"]'); if (b) b.click(); } });
 render();
 setInterval(() => { if (K.step === "pin" && !K.busy) render(); }, 30000);
 setInterval(() => { if (K.step === "adm-jour" && !K.busy && K.jour && K.jour.date === frDate(new Date())) api("adminJour", {admin: K.adm, date: K.jour.date}).then(d => { if (K.step === "adm-jour") { K.jour = d; K.silent = true; render(); K.silent = false; } }).catch(() => {}); }, 60000);
