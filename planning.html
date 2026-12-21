@@ -6,7 +6,7 @@
 <title>Planning Café Français</title>
 <meta name="claude:search" content="Appli de planning et d'horaires pour l'équipe d'un restaurant : planning de la semaine par salarié avec créneaux, pauses et postes, alertes de la convention HCR, badgeuse pour saisir les heures réelles, rapport des heures par semaine pour la paie et fiches salariés. Interface bleu marine et orange, grille semaine façon logiciel de planning RH.">
 <style>
-:root{color-scheme:light;--navy:#1B3A5C;--navy2:#24496F;--or:#E8792B;--bg:#F4F2EE;--card:#fff;--line:#E3DFD8;--line2:#CFC9BF;--ink:#1E2329;--mut:#6B7280;--red:#B42318;--redbg:#FDECEC;--ok:#15803D;--okbg:#E3F4E8}
+:root{color-scheme:light;--navy:#5C1220;--navy2:#74202F;--or:#C9A45C;--bg:#F4ECDD;--card:#FFFDF8;--line:#E6D9BF;--line2:#D2BF98;--ink:#2B0A10;--mut:#6B7280;--red:#B42318;--redbg:#FDECEC;--ok:#15803D;--okbg:#E3F4E8}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow-x:clip}
 button,input,select{font:inherit;color:inherit}
@@ -14,23 +14,25 @@ button{cursor:pointer}
 :focus-visible{outline:3px solid var(--or);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#5C1220">
 </head>
 <body>
 <style>
-.top{background:var(--navy);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;position:sticky;top:0;z-index:30}
-.brand{font-weight:800;font-size:18px;white-space:nowrap}
-.brand small{display:block;font-size:11px;color:#F6B27E;font-weight:700;letter-spacing:.06em}
+.top{background:var(--navy);color:var(--bg);border-bottom:3px solid var(--or);padding:10px 14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;position:sticky;top:0;z-index:30}
+.brand{font-weight:700;font-size:22px;white-space:nowrap;font-family:"Cormorant Garamond",Georgia,serif}
+.brand small{display:block;font-size:11px;color:var(--or);font-weight:700;letter-spacing:.06em}
 .nav{display:flex;gap:4px;overflow-x:auto;flex:1}
-.nav button{flex:none;background:none;border:0;color:#C9D6E4;font-weight:700;padding:10px 12px;border-radius:10px;white-space:nowrap;min-height:44px}
+.nav button{flex:none;background:none;border:0;color:#E3CFA8;font-weight:700;padding:10px 12px;border-radius:10px;white-space:nowrap;min-height:44px}
 .nav button[aria-current=page]{background:var(--navy2);color:#fff;box-shadow:inset 0 -3px 0 var(--or)}
 .bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 14px 8px}
-.btn{border:1.5px solid var(--line2);background:#fff;border-radius:10px;padding:8px 12px;font-weight:600;min-height:44px}
+.btn{border:1.5px solid var(--line2);background:#FFFDF8;border-radius:10px;padding:8px 12px;font-weight:600;min-height:44px}
 .btn.pri{background:var(--navy);border-color:var(--navy);color:#fff}
-.btn.or{background:var(--or);border-color:var(--or);color:#fff}
+.btn.or{background:var(--or);border-color:var(--or);color:var(--ink)}
 .btn.red{color:var(--red);border-color:#F1B8B8}
 .btn.sm{min-height:36px;padding:5px 10px;font-size:14px}
 .wk{font-weight:800;font-size:16px;padding:0 4px}
-.pill{background:#E8EFF7;color:var(--navy);border-radius:999px;font-size:12px;font-weight:700;padding:3px 9px}
+.pill{background:#F6E3E6;color:var(--navy);border-radius:999px;font-size:12px;font-weight:700;padding:3px 9px}
 .sp{flex:1}
 .wrap{padding:0 14px 30px}
 .note{font-size:12px;color:var(--mut);margin:4px 2px 10px}
@@ -47,26 +49,26 @@ button{cursor:pointer}
 </header>
 
 <style>
-.gridw{overflow-x:auto;background:#fff;border:1.5px solid var(--line);border-radius:14px}
+.gridw{overflow-x:auto;background:#FFFDF8;border:1.5px solid var(--line);border-radius:14px}
 table.pl{border-collapse:separate;border-spacing:0;width:100%;min-width:1080px;table-layout:fixed}
 .pl th,.pl td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);vertical-align:top;padding:5px}
-.pl thead th{background:#FAF8F5;font-size:13px;font-weight:700;color:var(--mut);text-align:center;padding:8px 4px}
-.pl thead th.today{color:var(--navy);background:#FFF1E6}
-.pl th.emp,.pl td.emp{position:sticky;left:0;background:#fff;z-index:2;width:150px;text-align:left}
-.pl thead th.emp{z-index:3;background:#FAF8F5}
+.pl thead th{background:#FBF5EA;font-size:13px;font-weight:700;color:var(--mut);text-align:center;padding:8px 4px}
+.pl thead th.today{color:#fff;background:var(--navy)}
+.pl th.emp,.pl td.emp{position:sticky;left:0;background:#FFFDF8;z-index:2;width:150px;text-align:left}
+.pl thead th.emp{z-index:3;background:#FBF5EA}
 .pl col.tot{width:92px}.pl col.ce{width:150px}@media(max-width:700px){.pl col.ce{width:104px}}
 .emp b{display:block;font-size:14px;line-height:1.2}
 @media(max-width:700px){.top{gap:6px}.brand{font-size:16px}.pl th.emp,.pl td.emp{width:104px}table.pl{min-width:980px}.bar .btn{min-height:40px;padding:6px 10px;font-size:14px}}
 .emp small{color:var(--mut);font-size:12px}
 .emp .ct{color:var(--or);font-weight:700}
 .cell{min-height:58px;display:flex;flex-direction:column;gap:4px;cursor:pointer;border-radius:8px}
-.cell:hover{background:#F7F5F1}
+.cell:hover{background:#FBF5EA}
 .cell .add{color:#B8B2A8;font-size:20px;text-align:center;line-height:50px}
 .sh{border-radius:8px;padding:4px 6px;font-size:12px;line-height:1.25;border-left:4px solid}
 .sh b{font-size:13px;display:block}
 .sh span{display:flex;justify-content:space-between;flex-wrap:wrap;gap:0 4px}
-.p-cuisine{background:#E8EFF7;border-color:var(--navy);color:#16304C}
-.p-pizza{background:#FDEBDC;border-color:var(--or);color:#7A3A0C}
+.p-cuisine{background:#F6E3E6;border-color:var(--navy);color:#4A0F1A}
+.p-pizza{background:#F7EBD3;border-color:var(--or);color:#6B4A10}
 .p-plonge{background:#E2F2F7;border-color:#0E7490;color:#0B4A5C}
 .p-rang{background:#FFF6D6;border-color:#C99A06;color:#5C4500}
 .p-bar{background:#E4F5E1;border-color:#4C9A3F;color:#24521C}
@@ -94,7 +96,7 @@ table.pl{border-collapse:separate;border-spacing:0;width:100%;min-width:1080px;t
 .md{background:#fff;border-radius:16px;width:min(520px,100%);max-height:92vh;overflow:auto}
 .md .mh{background:var(--navy);color:#fff;padding:14px 16px;border-radius:16px 16px 0 0}
 .md .mh b{font-size:17px;display:block}
-.md .mh small{color:#C9D6E4}
+.md .mh small{color:#E3CFA8}
 .md .mb{padding:14px 16px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .md .w2{grid-column:1/-1}
 .f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut);font-weight:600}
@@ -116,13 +118,13 @@ table.tb{border-collapse:collapse;width:100%;font-size:14px}
 .days button{border:1.5px solid var(--line2);background:#fff;border-radius:12px;padding:6px 12px;font-weight:700;min-height:48px;text-align:left;white-space:nowrap}
 .days button small{display:block;font-weight:600;color:var(--mut);font-size:12px}
 .days button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
-.days button[aria-pressed=true] small{color:#C9D6E4}
+.days button[aria-pressed=true] small{color:#E3CFA8}
 .ok{color:var(--ok);font-weight:800}
 .emps{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:12px}
 @media(max-width:760px){.emps{grid-template-columns:1fr}}
 .el button{display:flex;width:100%;text-align:left;gap:10px;align-items:center;border:0;background:none;padding:9px;border-radius:10px;min-height:50px}
 .el button[aria-pressed=true]{background:var(--navy);color:#fff}
-.av{width:34px;height:34px;border-radius:50%;background:#E8EFF7;color:var(--navy);font-weight:800;display:flex;align-items:center;justify-content:center;font-size:13px;flex:none}
+.av{width:34px;height:34px;border-radius:50%;background:#F6E3E6;color:var(--navy);font-weight:800;display:flex;align-items:center;justify-content:center;font-size:13px;flex:none}
 .sig{height:34px;border:1px solid var(--line);border-radius:6px;background:#fff}
 .semc{border:2px solid var(--line);border-radius:16px;background:#fff;margin-bottom:14px;overflow:hidden}
 .semc>header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:12px 14px;font-weight:800}
@@ -172,7 +174,7 @@ function gcall(fn, args) {
     .then(r => r.json()).then(j => { if (j.ok) return j.data; if (/^GESTION:/.test(j.error)) { GCODE = ""; try { localStorage.removeItem(GKEY); } catch (e) {} } throw new Error(j.error || "Erreur"); });
 }
 function askCode(apres) {
-  $("modal").innerHTML = '<div class="ov" data-a="close"><div class="md" role="dialog" aria-modal="true" aria-labelledby="gct"><div class="mh"><b id="gct">Code gestion</b><small>À taper une seule fois sur cet appareil</small></div><div class="mb"><label class="f w2">Code<input id="gcode" autocomplete="off" autocapitalize="characters" placeholder="XXXX-XXXX-XXXX" style="text-transform:uppercase;letter-spacing:.08em"></label><div class="w2" id="gmsg" style="color:var(--red);font-weight:700" role="alert"></div></div>' +
+  $("modal").innerHTML = '<div class="ov" data-a="close"><div class="md" role="dialog" aria-modal="true" aria-labelledby="gct"><div class="mh"><b id="gct">Code d\'accès</b><small>À taper une seule fois sur cet appareil</small></div><div class="mb"><label class="f w2">Code<input id="gcode" autocomplete="off" autocapitalize="characters" placeholder="Votre code d\'accès" style="text-transform:uppercase;letter-spacing:.08em"></label><div class="w2" id="gmsg" style="color:var(--red);font-weight:700" role="alert"></div></div>' +
     '<div class="mf"><button class="btn pri" data-a="gok">Valider</button><button class="btn" data-a="close">Annuler</button></div></div></div>';
   askCode.apres = apres; setTimeout(() => $("gcode") && $("gcode").focus(), 50);
 }
