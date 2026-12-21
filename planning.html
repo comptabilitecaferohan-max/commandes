@@ -138,6 +138,7 @@ table.tb{border-collapse:collapse;width:100%;font-size:14px}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:12px;padding:10px 16px;z-index:60;font-weight:600;max-width:92vw}
 </style>
 <div id="modal"></div>
+<input type="file" id="impFile" accept="application/pdf,.pdf" hidden>
 <div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
 
 <script>
@@ -289,7 +290,7 @@ function vPlanning() {
   }).join("");
   const totAll = D.shifts.filter(s => days.some(d => iso(d) === s.date) && !s.abs).reduce((a, s) => a + worked(s), 0);
   return '<div class="bar"><button class="btn" data-a="wkPrev" aria-label="Semaine précédente">‹</button><span class="wk">' + lun.getDate() + ' ' + lun.toLocaleDateString("fr-FR", {month: "short"}) + ' – ' + addDays(lun, 6).toLocaleDateString("fr-FR", {day: "numeric", month: "short", year: "numeric"}) + '</span><button class="btn" data-a="wkNext" aria-label="Semaine suivante">›</button><span class="pill">Semaine ' + weekNo(lun) + '</span>' +
-    '<button class="btn sm" data-a="wkToday">Aujourd\'hui</button><span class="sp"></span><button class="btn" data-a="copyPrev">Copier la semaine précédente</button><button class="btn" data-a="clearWeek">Vider la semaine</button></div>' +
+    '<button class="btn sm" data-a="wkToday">Aujourd\'hui</button><span class="sp"></span><button class="btn pri" data-a="impPdf">Importer un PDF</button><button class="btn" data-a="copyPrev">Copier la semaine précédente</button><button class="btn" data-a="clearWeek">Vider la semaine</button></div>' +
     '<div class="wrap"><div class="note">Planning enregistré en ligne (Google Sheet de la pointeuse). Touchez une case pour ajouter ou modifier un créneau.</div>' +
     '<div class="gridw"><table class="pl"><colgroup><col class="ce">' + days.map(() => '<col>').join("") + '<col class="tot"></colgroup><thead><tr><th class="emp">Employés</th>' +
     days.map((d, i) => '<th class="' + (iso(d) === today ? "today" : "") + '">' + JOURS[i] + ' ' + d.getDate() + '</th>').join("") + '<th>Total</th></tr></thead><tbody>' + rows +
@@ -389,6 +390,85 @@ function vRapport() {
   return '<div class="bar"><button class="btn" data-a="mPrev" aria-label="Mois précédent">‹</button><span class="wk">' + first.toLocaleDateString("fr-FR", {month: "long", year: "numeric"}) + '</span><button class="btn" data-a="mNext" aria-label="Mois suivant">›</button><span class="sp"></span><button class="btn pri" data-a="copyCsv">Copier pour la paie</button></div>' +
     '<div class="wrap"><div class="note">Heures badgées et validées quand elles existent, sinon heures prévues. Entre parenthèses : l\'écart avec le contrat de la semaine.</div>' +
     '<div class="card scroll"><table class="tb" style="min-width:' + (520 + weeks.length * 90) + 'px"><thead><tr><th>Employé</th>' + weeks.map(w => '<th>S' + weekNo(w) + '</th>').join("") + '<th>Total mois</th><th>Au-delà du contrat</th><th>Pauses</th><th>Repas</th><th>Absences</th></tr></thead><tbody>' + rows.map(r => r.html).join("") + '</tbody></table></div></div>';
+}
+
+/* ---------- import d'un planning PDF (lu dans la page, rien n'est envoyé ailleurs) ---------- */
+const PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@6.2.108/build/";
+const norm = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+function lev(a, b) { const m = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { let p = m[0]; m[0] = i; for (let j = 1; j <= b.length; j++) { const t = m[j]; m[j] = Math.min(m[j] + 1, m[j - 1] + 1, p + (a[i - 1] === b[j - 1] ? 0 : 1)); p = t; } } return m[b.length]; }
+/* retrouve le salarié à partir du nom écrit dans le PDF (Yan/Yann, Yoan/Yoann, Paolo/Paulo, Ivan/Yvan…) */
+function trouveEmp(txt) {
+  const w = norm(txt).split(" ").filter(x => x.length > 1); if (!w.length) return null;
+  let best = null, bs = 9;
+  D.emps.forEach(e => {
+    const cands = [norm(e.prenom), ...norm(e.nom).split(" ")].filter(x => x.length > 1);
+    w.forEach(x => cands.forEach(c => { const d = x === c ? 0 : (x.length >= 3 && c.length >= 3 ? lev(x, c) : 9); const tol = c.length >= 4 ? 1 : 1; if (d <= tol && d < bs) { bs = d; best = e; } }));
+  });
+  return best;
+}
+const hhmmTxt = (h, m) => pad(+h % 24) + ":" + pad(+(m || 0));
+async function lirePdf(buf) {
+  const pdfjs = await import(PDFJS + "pdf.min.mjs");
+  pdfjs.GlobalWorkerOptions.workerSrc = PDFJS + "pdf.worker.min.mjs";
+  const doc = await pdfjs.getDocument({data: buf}).promise, res = {lignes: [], inconnus: [], lundi: null};
+  for (let pn = 1; pn <= doc.numPages; pn++) {
+    const page = await doc.getPage(pn), tc = await page.getTextContent();
+    const it = tc.items.filter(i => i.str && i.str.trim()).map(i => ({t: i.str.trim(), x: i.transform[4], y: i.transform[5], w: i.width}));
+    const heads = it.filter(i => /^(lun|mar|mer|jeu|ven|sam|dim)[a-z]*\.?(\s|$)/i.test(norm(i.t) + " ") && i.t.length < 22);
+    const parJour = {}; heads.forEach(h => { const k = norm(h.t).slice(0, 3); if (!parJour[k] || h.y > parJour[k].y) parJour[k] = h; });
+    const ordre = ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"], cols = ordre.map(k => parJour[k]).filter(Boolean);
+    if (cols.length < 5) continue;
+    const hy = Math.max(...cols.map(c => c.y));
+    cols.forEach(c => { const m = /(\d{1,2})[\/.](\d{1,2})/.exec(c.t) || ((it.find(i => Math.abs(i.x - c.x) < 20 && Math.abs(i.y - c.y) < 16 && /^\d{1,2}[\/.]\d{1,2}/.test(i.t)) || {}).t || "").match(/(\d{1,2})[\/.](\d{1,2})/); c.dm = m ? [+m[1], +m[2]] : null; });
+    const lu = cols.find(c => c.dm && norm(c.t).startsWith("lun"));
+    if (lu && !res.lundi) { const y0 = S.lun.getFullYear(); let d = new Date(y0, lu.dm[1] - 1, lu.dm[0]); if (d - S.lun > 200 * 864e5) d = new Date(y0 - 1, lu.dm[1] - 1, lu.dm[0]); if (S.lun - d > 200 * 864e5) d = new Date(y0 + 1, lu.dm[1] - 1, lu.dm[0]); res.lundi = d; }
+    const tot = it.find(i => /^total/i.test(i.t) && Math.abs(i.y - hy) < 20);
+    const bornes = cols.map((c, k) => [c.x - 4, k < cols.length - 1 ? cols[k + 1].x - 4 : (tot ? tot.x - 4 : c.x + (c.x - cols[k - 1].x) - 4)]);
+    const nomsZone = it.filter(i => i.x < cols[0].x - 4 && i.y < hy - 3);
+    const rangs = []; nomsZone.forEach(i => { const r = rangs.find(r => Math.abs(r.y - i.y) < 3); if (r) r.t += " " + i.t; else rangs.push({y: i.y, t: i.t}); });
+    rangs.sort((a, b) => b.y - a.y);
+    rangs.forEach((r, k) => {
+      const haut = k ? (rangs[k - 1].y + r.y) / 2 : (hy + r.y) / 2, bas = k < rangs.length - 1 ? (r.y + rangs[k + 1].y) / 2 : r.y - 14;
+      const e = trouveEmp(r.t);
+      if (!e) { if (/[a-z]{3}/i.test(r.t) && !/present|total|repas|semaine/i.test(norm(r.t))) res.inconnus.push(r.t); return; }
+      const jours = bornes.map(([a, b]) => it.filter(i => i.x >= a && i.x < b && i.y <= haut && i.y > bas).sort((p, q) => q.y - p.y || p.x - q.x).map(i => i.t).join(" "));
+      res.lignes.push({emp: e, pdfNom: r.t, jours: jours.map(txt => {
+        const n = norm(txt), pl = [];
+        const re = /(\d{1,2})\s*[h:](\d{2})?\s*(?:-|–|à|>|→|a)\s*(\d{1,2})\s*[h:](\d{2})?/g; let m;
+        while ((m = re.exec(txt.replace(/\s+/g, " ")))) pl.push({debut: hhmmTxt(m[1], m[2]), fin: hhmmTxt(m[3], m[4])});
+        return {txt, pl, abs: pl.length ? null : /conge|cp\b/.test(n) ? "conge" : /repos|rh\b/.test(n) ? "repos" : /malad|absen/.test(n) ? "absence" : null};
+      })});
+    });
+  }
+  return res;
+}
+/* repas déduits (règles cuisine) : 1h en coupure ou journée longue, 30 min sur un 9h-15h ; extras plonge sans repas */
+function pausesJour(emp, pl) {
+  if (!pl.length) return [];
+  if (emp.poste === "plonge" && emp.type === "Extra") return pl.map(() => 0);
+  const dur = pl.map(x => { let a = mins(x.debut), b = mins(x.fin); if (b <= a) b += 1440; return b - a; }), tot = dur.reduce((a, b) => a + b, 0);
+  if (pl.length >= 2) return pl.map(() => Math.round(60 / pl.length));
+  return [tot >= 7 * 60 ? 60 : tot >= 6 * 60 ? 30 : 0];
+}
+function apercuImport(r) {
+  const lun = r.lundi || S.lun; S.imp = {r, lun};
+  const head = '<tr><th>Salarié</th>' + JOURS.map((j, i) => '<th>' + j + ' ' + addDays(lun, i).getDate() + '</th>').join("") + '<th>Total</th></tr>';
+  const body = r.lignes.map(l => { let t = 0; const cells = l.jours.map(j => { if (j.pl.length) { const p = pausesJour(l.emp, j.pl); j.pl.forEach((x, k) => { t += worked({debut: x.debut, fin: x.fin, pause: p[k]}); }); return '<td>' + j.pl.map(x => fr(x.debut) + '–' + fr(x.fin)).join("<br>") + '<br><small style="color:var(--mut)">repas ' + p.reduce((a, b) => a + b, 0) + ' min</small></td>'; } return '<td style="color:var(--mut)">' + (j.abs ? ABS[j.abs] : "—") + '</td>'; }).join("");
+    return '<tr><td><b>' + esc(l.emp.prenom) + '</b>' + (norm(l.pdfNom) !== norm(l.emp.prenom) ? '<br><small style="color:var(--mut)">« ' + esc(l.pdfNom) + ' »</small>' : '') + '</td>' + cells + '<td><b>' + hhmm(t) + '</b></td></tr>'; }).join("");
+  $("modal").innerHTML = '<div class="ov" data-a="close"><div class="md" role="dialog" aria-modal="true" aria-labelledby="ipt" style="max-width:980px;width:96vw"><div class="mh"><b id="ipt">Importer le planning du PDF</b><small>Semaine du ' + lun.toLocaleDateString("fr-FR", {day: "numeric", month: "long", year: "numeric"}) + (r.lundi ? "" : " (date non trouvée dans le PDF : semaine affichée)") + '</small></div><div class="mb"><div class="w2">' +
+    (r.lignes.length ? '<div class="scroll"><table class="tb" style="min-width:760px">' + head + body + '</table></div>' : '<p style="color:var(--red);font-weight:700">Aucun salarié reconnu dans ce PDF.</p>') +
+    (r.inconnus.length ? '<p style="color:var(--red);font-weight:700">Noms non reconnus (ignorés) : ' + esc(r.inconnus.join(", ")) + '. Ajoutez-les dans Employés ou corrigez le prénom.</p>' : '') +
+    '<p style="margin:8px 0 0">Les créneaux de ces ' + r.lignes.length + ' salariés seront remplacés pour cette semaine. Les autres salariés ne sont pas touchés.</p></div></div>' +
+    '<div class="mf">' + (r.lignes.length ? '<button class="btn pri" data-a="doImport">Importer dans le planning</button>' : '') + '<button class="btn" data-a="close">Annuler</button></div></div></div>';
+}
+function appliqueImport() {
+  const {r, lun} = S.imp, days = [...Array(7)].map((_, i) => iso(addDays(lun, i))), ids = new Set(r.lignes.map(l => l.emp.id));
+  D.shifts = D.shifts.filter(s => !(ids.has(s.emp) && days.indexOf(s.date) >= 0));
+  r.lignes.forEach(l => l.jours.forEach((j, i) => {
+    if (j.pl.length) { const p = pausesJour(l.emp, j.pl); j.pl.forEach((x, k) => D.shifts.push({id: uid(), emp: l.emp.id, date: days[i], debut: x.debut, fin: x.fin, pause: p[k], poste: l.emp.poste, repas: p[k] ? 1 : 0})); }
+    else if (j.abs) D.shifts.push({id: uid(), emp: l.emp.id, date: days[i], abs: j.abs, debut: "00:00", fin: "00:00", pause: 0});
+  }));
+  S.lun = lun; save(); $("modal").innerHTML = ""; render(); toast("Planning importé : " + r.lignes.length + " salariés.");
 }
 
 /* ---------- écran Heures validées ---------- */
@@ -493,6 +573,8 @@ document.addEventListener("click", ev => {
   }
   else if (a === "delEmp") confirmBox("Retirer " + empById(S.emp).prenom + " et ses créneaux du planning ?", "doDelEmp");
   else if (a === "doDelEmp") { D.shifts = D.shifts.filter(s => s.emp !== S.emp); D.emps = D.emps.filter(e => e.id !== S.emp); S.emp = null; save(); $("modal").innerHTML = ""; render(); toast("Employé retiré."); }
+  else if (a === "impPdf") { const f = $("impFile"); f.value = ""; f.click(); }
+  else if (a === "doImport") appliqueImport();
   else if (a === "glogin") askCode(() => { S.sems = null; S.ptgWk = null; demarrer(); });
   else if (a === "gok") {
     const c = ($("gcode").value || "").trim(); if (!c) return; GCODE = c; $("gmsg").textContent = "Vérification…";
@@ -528,7 +610,12 @@ document.addEventListener("input", ev => {
   const b = ev.target.dataset && ev.target.dataset.b;
   if (b) { const sid = ev.target.dataset.sid, s = D.shifts.find(x => x.id === sid); if (!D.badges[sid] || !D.badges[sid].manuel) D.badges[sid] = Object.assign({}, badgeOf(s), {manuel: true}); delete D.badges[sid].src; D.badges[sid][b] = b === "pause" || b === "repas" ? +ev.target.value || 0 : ev.target.value; save(); }
 });
-document.addEventListener("change", ev => { if (ev.target.dataset && ev.target.dataset.b) render(); if (ev.target.id === "mType") majDur(); });
+document.addEventListener("change", ev => {
+  if (ev.target.id === "impFile" && ev.target.files[0]) {
+    toast("Lecture du PDF…");
+    ev.target.files[0].arrayBuffer().then(b => lirePdf(new Uint8Array(b))).then(apercuImport, e => toast("PDF illisible : " + e.message));
+    return;
+  } if (ev.target.dataset && ev.target.dataset.b) render(); if (ev.target.id === "mType") majDur(); });
 window.__dbg = () => ({D, S});
 save();
 function demarrer() {
