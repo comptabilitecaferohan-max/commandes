@@ -16,6 +16,9 @@ button{cursor:pointer}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&display=swap" rel="stylesheet">
 <meta name="theme-color" content="#5C1220">
+<link rel="icon" type="image/png" sizes="512x512" href="pointeuse-icon-512.png">
+<link rel="apple-touch-icon" href="pointeuse-icon.png">
+<meta name="apple-mobile-web-app-title" content="Back office CF">
 </head>
 <body>
 <style>
@@ -70,6 +73,13 @@ table.pl{border-collapse:separate;border-spacing:0;width:100%;min-width:1080px;t
 .p-cuisine{background:#F6E3E6;border-color:var(--navy);color:#4A0F1A}
 .p-pizza{background:#F7EBD3;border-color:var(--or);color:#6B4A10}
 .p-plonge{background:#E2F2F7;border-color:#0E7490;color:#0B4A5C}
+.p-responsable{background:#F6E3E6;border-color:var(--navy);color:#4A0F1A}
+tr.eq td{background:var(--navy);color:#fff;font-weight:800;font-size:15px;letter-spacing:.04em;padding:8px 10px;position:sticky;left:0}
+tr.eq.cuisine td{background:#3E5A2B}
+tr.eq td small{font-weight:600;opacity:.85;margin-left:10px;letter-spacing:0}
+tr.gr td{background:#FBF5EA;color:var(--navy);font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.08em;padding:5px 10px}
+tr.eq.cuisine+tr.gr td,tr.gr.cuisine td{color:#3E5A2B}
+.filtre{display:inline-flex;border:1.5px solid var(--line2);border-radius:10px;overflow:hidden}.filtre button{border:0;background:#FFFDF8;padding:8px 12px;font-weight:700;min-height:40px}.filtre button[aria-pressed=true]{background:var(--navy);color:#fff}
 .p-rang{background:#FFF6D6;border-color:#C99A06;color:#5C4500}
 .p-bar{background:#E4F5E1;border-color:#4C9A3F;color:#24521C}
 .p-commis{background:#E3EEFB;border-color:#3B82C4;color:#173F66}
@@ -145,8 +155,11 @@ table.tb{border-collapse:collapse;width:100%;font-size:14px}
 {
 const KEY = "planning-cf-enligne-v1";
 const JOURS = ["Lun.", "Mar.", "Mer.", "Jeu.", "Ven.", "Sam.", "Dim."];
-const POSTES = {cuisine: "Cuisinier", rang: "Chef de rang", bar: "Barman", commis: "Commis salle", plonge: "Plonge", pizza: "Pizzaiolo"};
-const SALLE = ["rang", "bar", "commis"];
+const POSTES = {responsable: "Responsable", cuisine: "Cuisinier", rang: "Chef de rang", bar: "Barman", commis: "Commis salle", plonge: "Plonge", pizza: "Pizzaiolo"};
+/* équipes et sous-groupes affichés dans le planning */
+const EQUIPES = [{k: "salle", nom: "Salle", groupes: [["responsable", "Responsables"], ["bar", "Bar"], ["serveur", "Serveurs"]]}, {k: "cuisine", nom: "Cuisine", groupes: [["cuisine", "Cuisine"], ["plonge", "Plonge"]]}];
+const groupeDe = e => e.poste === "responsable" ? "responsable" : e.poste === "bar" ? "bar" : (e.poste === "rang" || e.poste === "commis") ? "serveur" : e.poste === "plonge" ? "plonge" : "cuisine";
+const SALLE = ["rang", "bar", "commis", "responsable"];
 const ABS = {repos: "Repos hebdomadaire", conge: "Congés payés", absence: "Absence / maladie"};
 /* Règles HCR utilisées pour les alertes (modifiables plus tard) */
 const R = {amplitude: 13, jourMax: 11.5, semMax: 48, reposQuot: 11, reposHebdo: 2, pauseApres: 6};
@@ -270,7 +283,7 @@ function alertesSemaine(emp, lun) {
 function vPlanning() {
   const lun = S.lun, days = [...Array(7)].map((_, i) => addDays(lun, i)), today = iso(new Date());
   const allAl = [];
-  let rows = D.emps.map(e => {
+  const ligne = e => {
     const {out, tot} = alertesSemaine(e, lun);
     out.forEach(t => allAl.push(e.prenom + " — " + t));
     const diff = tot - e.contrat * 60;
@@ -283,6 +296,15 @@ function vPlanning() {
     }).join("");
     return '<tr><td class="emp"><b>' + esc(e.prenom + (e.nom ? " " + e.nom : "")) + (out.length ? ' <span class="alrt" title="' + esc(out.join("\n")) + '">⚠</span>' : '') + '</b><small>' + esc(POSTES[e.poste]) + ' · <span class="ct">' + libContrat(e) + '</span></small></td>' + cells +
       '<td class="tot"><b>' + hhmm(tot) + '</b>' + (sansContrat(e) ? "" : '<span class="d ' + (Math.abs(diff) < 1 ? "zero" : diff > 0 ? "plus" : "moins") + '">' + (diff > 0 ? "+" : "") + hhmm(diff) + '</span>') + '</td></tr>';
+  };
+  const wkDays = days.map(iso), hEmp = e => D.shifts.filter(s => s.emp === e.id && !s.abs && wkDays.indexOf(s.date) >= 0).reduce((a, s) => a + worked(s), 0);
+  const ordre = (a, b) => (sansContrat(a) === sansContrat(b) ? 0 : a.type === "Cadre" ? -1 : b.type === "Cadre" ? 1 : 0) || a.prenom.localeCompare(b.prenom, "fr");
+  let rows = EQUIPES.filter(q => !S.eq || S.eq === "tous" || S.eq === q.k).map(q => {
+    const ks = q.groupes.map(g => g[0]), membres = D.emps.filter(e => ks.indexOf(groupeDe(e)) >= 0);
+    if (!membres.length) return "";
+    const hq = membres.reduce((a, e) => a + hEmp(e), 0);
+    return '<tr class="eq ' + q.k + '"><td colspan="9">' + q.nom.toUpperCase() + '<small>' + membres.length + ' personnes · ' + hhmm(hq) + ' prévues</small></td></tr>' +
+      q.groupes.map(([g, lib]) => { const L = membres.filter(e => groupeDe(e) === g).sort(ordre); return L.length ? '<tr class="gr ' + q.k + '"><td colspan="9">' + lib + ' · ' + L.length + '</td></tr>' + L.map(ligne).join("") : ""; }).join("");
   }).join("");
   const foot = days.map(d => {
     const ds = iso(d), sh = D.shifts.filter(s => s.date === ds && !s.abs);
@@ -292,7 +314,7 @@ function vPlanning() {
   }).join("");
   const totAll = D.shifts.filter(s => days.some(d => iso(d) === s.date) && !s.abs).reduce((a, s) => a + worked(s), 0);
   return '<div class="bar"><button class="btn" data-a="wkPrev" aria-label="Semaine précédente">‹</button><span class="wk">' + lun.getDate() + ' ' + lun.toLocaleDateString("fr-FR", {month: "short"}) + ' – ' + addDays(lun, 6).toLocaleDateString("fr-FR", {day: "numeric", month: "short", year: "numeric"}) + '</span><button class="btn" data-a="wkNext" aria-label="Semaine suivante">›</button><span class="pill">Semaine ' + weekNo(lun) + '</span>' +
-    '<button class="btn sm" data-a="wkToday">Aujourd\'hui</button><span class="sp"></span><button class="btn pri" data-a="impPdf">Importer un PDF</button><button class="btn" data-a="copyPrev">Copier la semaine précédente</button><button class="btn" data-a="clearWeek">Vider la semaine</button></div>' +
+    '<button class="btn sm" data-a="wkToday">Aujourd\'hui</button><span class="filtre" role="group" aria-label="Équipe">' + [["tous", "Tous"], ["salle", "Salle"], ["cuisine", "Cuisine"]].map(([k, l]) => '<button data-a="eqF" data-k="' + k + '" aria-pressed="' + ((S.eq || "tous") === k) + '">' + l + '</button>').join("") + '</span><span class="sp"></span><button class="btn pri" data-a="impPdf">Importer un PDF</button><button class="btn" data-a="copyPrev">Copier la semaine précédente</button><button class="btn" data-a="clearWeek">Vider la semaine</button></div>' +
     '<div class="wrap"><div class="note">Planning enregistré en ligne (Google Sheet de la pointeuse). Touchez une case pour ajouter ou modifier un créneau.</div>' +
     '<div class="gridw"><table class="pl"><colgroup><col class="ce">' + days.map(() => '<col>').join("") + '<col class="tot"></colgroup><thead><tr><th class="emp">Employés</th>' +
     days.map((d, i) => '<th class="' + (iso(d) === today ? "today" : "") + '">' + JOURS[i] + ' ' + d.getDate() + '</th>').join("") + '<th>Total</th></tr></thead><tbody>' + rows +
@@ -539,6 +561,7 @@ document.addEventListener("click", ev => {
   if (!t) return;
   const a = t.dataset.a;
   if (a === "close") { if (ev.target === t || t.tagName === "BUTTON") $("modal").innerHTML = ""; }
+  else if (a === "eqF") { S.eq = t.dataset.k; render(); }
   else if (a === "wkPrev") { S.lun = addDays(S.lun, -7); render(); }
   else if (a === "wkNext") { S.lun = addDays(S.lun, 7); render(); }
   else if (a === "wkToday") { S.lun = monday(new Date()); render(); }
