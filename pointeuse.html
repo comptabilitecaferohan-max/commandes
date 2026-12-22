@@ -84,6 +84,10 @@ button{touch-action:manipulation}
 .motif{width:min(900px,100%);min-height:170px;font:inherit;font-size:20px;padding:14px;border-radius:14px;border:2px solid var(--or);background:#FFFDF8;color:#111;-webkit-user-select:text;user-select:text;resize:vertical}
 .resp{position:fixed;right:22px;bottom:20px;background:none;border:1px solid rgba(201,164,92,.6);color:#C9A45C;border-radius:10px;padding:8px 14px;font-size:14px}
 .wait{font-size:18px;color:#E3CFA8;margin-top:30px}
+.syncb{position:fixed;left:22px;bottom:20px;display:flex;align-items:center;gap:10px;font-size:14px;color:#E3CFA8}
+.syncb button{background:none;border:1px solid rgba(201,164,92,.6);color:#C9A45C;border-radius:10px;padding:8px 14px;font-size:14px;touch-action:manipulation}
+.syncb button.tourne{opacity:.6}
+.syncb .att{color:#FFB4A8;font-weight:700}
 </style>
 </head>
 <body>
@@ -109,6 +113,53 @@ function api(fn, args) {
       if (/^TABLETTE:/.test(j.error)) { try { localStorage.removeItem(TOK); } catch (e) {} jeton = ""; reset("activer", j.error.replace(/^TABLETTE:\s*/, "")); throw new Error("stop"); }
       throw new Error(j.error || "Erreur");
     });
+}
+/* ---------- Synchronisation en arrière-plan ---------- */
+const CACHE = "pointeuse-cf-cache", FILE = "pointeuse-cf-file";
+const lire = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
+const ecrire = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+const S = {cache: lire(CACHE, null), file: lire(FILE, []), enCours: false, erreur: "", essaisPin: 0, bloqueJusqua: 0};
+async function hache(pin) {
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("PIN:" + jeton + ":" + pin));
+  return Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2, "0")).join("");
+}
+function aujourdHui() { return frDate(new Date()); }
+function hhmm(d) { return pad2(d.getHours()) + ":" + pad2(d.getMinutes()); }
+/* dernier pointage du jour : celui du serveur, ou un pointage plus récent encore en attente sur la tablette */
+function dernierLocal(pin, dServeur) {
+  let d = dServeur && S.cache && S.cache.jour === aujourdHui() ? dServeur : null;
+  S.file.forEach(p => { if (p.pin === pin && frDate(new Date(p.ts)) === aujourdHui()) d = {type: p.type, heure: hhmm(new Date(p.ts))}; });
+  return d;
+}
+function majBarre() {
+  const el = document.getElementById("syncb"); if (!el) return;
+  el.innerHTML = barreSync();
+}
+function barreSync() {
+  const n = S.file.length, c = S.cache;
+  const etat = S.enCours ? "Synchronisation…" : n ? '<span class="att">' + n + ' pointage' + (n > 1 ? "s" : "") + ' en attente d\'envoi</span>' :
+    S.erreur ? '<span class="att">Hors ligne</span>' : c && c.le ? "À jour à " + hhmm(new Date(c.le)) : "Pas encore synchronisée";
+  return '<button data-a="sync" class="' + (S.enCours ? "tourne" : "") + '">⟳ Synchroniser</button><span>' + etat + '</span>';
+}
+let syncAttente = null;
+async function synchro(manuel) {
+  if (!jeton) return;
+  if (S.enCours) { if (manuel) syncAttente = true; return; }
+  S.enCours = true; majBarre();
+  try {
+    do {
+      const lot = S.file.slice(0, 5);
+      const d = await api("sync", {envoi: lot, maintenant: Date.now()});
+      const fait = new Set(d.recus.concat(d.refus.map(x => x.id)));
+      S.file = lire(FILE, []).filter(p => !fait.has(p.id)); ecrire(FILE, S.file);
+      if (d.refus.length) console.warn("Pointages refusés par le serveur", d.refus);
+      S.cache = {employes: d.employes, jour: d.jour, le: Date.now()}; ecrire(CACHE, S.cache);
+      S.erreur = "";
+      if (!lot.length || !fait.size) break;
+    } while (S.file.length);
+  } catch (e) { if (e.message !== "stop") S.erreur = e.message || "Hors ligne"; }
+  S.enCours = false; majBarre();
+  if (syncAttente) { syncAttente = false; synchro(); }
 }
 function reset(step, msg) { Object.assign(K, {fromChoix: false, step: step || (jeton ? "pin" : "activer"), code: "", emp: null, type: null, msg: msg || "", busy: false}); render(); }
 function touch() { clearTimeout(timer); if (K.step !== "pin" && K.step !== "activer") timer = setTimeout(() => { K.adm = ""; reset(); }, /^adm/.test(K.step) ? 240000 : /^f/.test(K.step) ? 150000 : 45000); }
@@ -169,7 +220,7 @@ function render() {
     h = '<div class="split"><div>' + clock() + '</div><div><p class="q">Tapez votre code à 4 chiffres</p>' +
       '<div class="dots" aria-label="' + K.code.length + ' chiffres saisis">' + [0, 1, 2, 3].map(i => '<span class="' + (i < K.code.length ? "on" : "") + '"></span>').join("") + '</div>' +
       '<div class="msg" role="alert">' + esc(K.busy ? "" : K.msg) + '</div>' + (K.busy ? '<div class="wait">Un instant…</div>' :
-      '<div class="pad">' + ["1", "2", "3", "4", "5", "6", "7", "8", "9", "C", "0", "⌫"].map(k => '<button data-a="key" data-k="' + k + '" aria-label="' + (k === "C" ? "Effacer" : k === "⌫" ? "Retour" : k) + '">' + k + '</button>').join("") + '</div>') + '</div></div><button class="resp" data-a="resp">Responsable</button>';
+      '<div class="pad">' + ["1", "2", "3", "4", "5", "6", "7", "8", "9", "C", "0", "⌫"].map(k => '<button data-a="key" data-k="' + k + '" aria-label="' + (k === "C" ? "Effacer" : k === "⌫" ? "Retour" : k) + '">' + k + '</button>').join("") + '</div>') + '</div></div><div class="syncb" id="syncb">' + barreSync() + '</div><button class="resp" data-a="resp">Responsable</button>';
   } else if (K.step === "choix") {
     const d = K.emp.dernier, attendu = d && d.type === "in" ? "out" : "in";
     h = '<div class="split"><div>' + clock() + '</div><div><p class="hello">Bonjour ' + esc(K.emp.prenom) + '</p>' +
@@ -263,11 +314,24 @@ function sigData() {
   const x = o.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, 300, 120); x.drawImage($("sig"), 0, 0, 300, 120);
   return o.toDataURL("image/png");
 }
+async function identifie(pin) {
+  K.code = "";
+  if (Date.now() < S.bloqueJusqua) { K.msg = "Trop d\u2019essais. Réessayez dans quelques minutes."; render(); return; }
+  const h = await hache(pin), e = S.cache.employes.find(x => x.h === h);
+  if (!e) {
+    S.essaisPin++; if (S.essaisPin >= 12) { S.essaisPin = 0; S.bloqueJusqua = Date.now() + 600000; }
+    K.msg = "Code inconnu, réessayez."; render(); return;
+  }
+  S.essaisPin = 0;
+  K.emp = {prenom: e.prenom, nom: e.nom, pin: pin, dernier: dernierLocal(pin, e.dernier), feuille: e.feuille && !(S.signees || []).includes(e.feuille.row) ? e.feuille : null};
+  K.step = "choix"; K.msg = ""; render();
+}
 function tapeTouche(t) {
   const k = t.dataset.k; K.msg = ""; touch();
   if (k === "C") K.code = ""; else if (k === "⌫") K.code = K.code.slice(0, -1); else if (K.code.length < 4) K.code += k;
   t.classList.add("hit"); setTimeout(() => t.classList.remove("hit"), 120);
   if (K.code.length === 4 && t.dataset.a === "akey") { K.adm = K.code; K.code = ""; chargeJour(frDate(new Date())); return; }
+  if (K.code.length === 4 && S.cache && S.cache.employes && S.cache.employes.length) { identifie(K.code); return; }
   if (K.code.length === 4) {
     const pin = K.code; K.busy = true; render();
     api("bonjour", {pin: pin}).then(d => { K.busy = false; K.emp = Object.assign(d, {pin: pin}); K.code = ""; K.step = "choix"; render(); },
@@ -280,9 +344,10 @@ function tapeTouche(t) {
 }
 document.addEventListener("pointerdown", ev => {
   const t = ev.target.closest('[data-a="key"],[data-a="akey"]'); if (!t || K.busy) return;
-  ev.preventDefault(); tapeTouche(t);
+  ev.preventDefault(); S.sansClic = Date.now() + 700; tapeTouche(t);
 });
 document.addEventListener("click", ev => {
+  if (Date.now() < (S.sansClic || 0)) { ev.preventDefault(); ev.stopPropagation(); return; }
   const t = ev.target.closest("[data-a]"); if (!t || K.busy) return;
   const a = t.dataset.a; touch();
   if (a === "activer") {
@@ -306,7 +371,16 @@ document.addEventListener("click", ev => {
   else if (a === "effacer") { const c = $("sig"); c.getContext("2d").clearRect(0, 0, c.width, c.height); dirty = false; }
   else if (a === "valider") {
     if (!dirty) { K.msg = "Signez dans le cadre avant de valider."; const m = document.querySelector(".msg"); if (m) m.textContent = K.msg; return; }
-    const sig = sigData(); K.busy = true; K.msg = ""; render();
+    const sig = sigData();
+    if (S.cache && S.cache.employes) {
+      const ts = Date.now(), p = {id: ts.toString(36) + Math.random().toString(36).slice(2, 8), pin: K.emp.pin, type: K.type, signature: sig, ts: ts};
+      S.file = lire(FILE, []); S.file.push(p);
+      if (!ecrire(FILE, S.file)) { S.file.pop(); K.msg = "Mémoire de la tablette pleine : appuyez sur Synchroniser."; render(); return; }
+      K.heure = hhmm(new Date(ts)); K.step = "fini"; K.msg = ""; render();
+      setTimeout(() => { if (K.step === "fini") reset(); }, 3500);
+      synchro(); return;
+    }
+    K.busy = true; K.msg = ""; render();
     api("pointer", {pin: K.emp.pin, type: K.type, signature: sig}).then(d => { K.busy = false; K.heure = d.heure;
       K.step = "fini"; render(); setTimeout(() => { if (K.step === "fini") reset(); }, 3500); },
       e => { if (e.message !== "stop") { K.busy = false; K.msg = "Non enregistré : " + e.message; render(); } });
@@ -321,10 +395,11 @@ document.addEventListener("click", ev => {
     if (a === "contester") { K.motif = ($("motif").value || "").trim(); if (K.motif.length < 3) { K.msg = "Écrivez la raison du refus."; render(); setTimeout(() => $("motif") && $("motif").focus(), 60); return; } args.motif = K.motif; }
     if (a === "fvalider") { if (!dirty) { K.msg = "Signez dans le cadre avant de valider."; const m = document.querySelector(".msg"); if (m) m.textContent = K.msg; return; } args.signature = sigData(); }
     K.busy = true; K.msg = ""; render();
-    api(a === "fvalider" ? "signerFeuille" : "contester", args).then(() => { K.busy = false; K.fres = a === "fvalider" ? "signee" : "contestee"; K.step = "ffini"; K.motif = ""; const back = true; K.emp.feuille = null; K.fromChoix = false; render();
+    api(a === "fvalider" ? "signerFeuille" : "contester", args).then(() => { K.busy = false; K.fres = a === "fvalider" ? "signee" : "contestee"; K.step = "ffini"; K.motif = ""; const back = true; S.signees = (S.signees || []).concat(args.row); K.emp.feuille = null; K.fromChoix = false; render();
       setTimeout(() => { if (K.step === "ffini") { if (back) { K.step = "choix"; render(); } else reset(); } }, back ? 2500 : 4500); },
       e => { if (e.message !== "stop") { K.busy = false; K.msg = "Non enregistré : " + e.message; render(); } });
   }
+  else if (a === "sync") { synchro(true); }
   else if (a === "resp") { K.step = "adm-code"; K.msg = ""; K.code = ""; render(); }
   else if (a === "akey") { return; }
   else if (a === "akeyOLD") {
@@ -355,6 +430,10 @@ setInterval(() => { if (K.step === "pin" && !K.busy) render(); }, 30000);
 setInterval(() => { if (K.step === "adm-jour" && !K.busy && K.jour && K.jour.date === frDate(new Date())) api("adminJour", {admin: K.adm, date: K.jour.date}).then(d => { if (K.step === "adm-jour") { K.jour = d; K.silent = true; render(); K.silent = false; } }).catch(() => {}); }, 60000);
 /* vérifie au démarrage que la tablette est toujours autorisée */
 if (jeton) api("etat").catch(() => {});
+synchro();
+setInterval(() => synchro(), 180000);
+window.addEventListener("online", () => synchro());
+document.addEventListener("visibilitychange", () => { if (!document.hidden) synchro(); });
 }
 </script>
 </body>
