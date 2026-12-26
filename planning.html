@@ -49,6 +49,7 @@ button{cursor:pointer}
     <button data-v="employes">Employés</button>
     <button data-v="validees">Heures validées</button>
     <button data-v="heures" id="navHeures" hidden>Heures supp</button>
+    <button data-a="changeCode" title="Se connecter avec un autre code gestion" style="margin-left:auto;opacity:.8">🔑 Changer de code</button>
   </nav>
 </header>
 
@@ -785,7 +786,7 @@ document.addEventListener("touchmove", ev => { if (DR.actif) ev.preventDefault()
   if (c && !(c.dataset.emp === s.emp && c.dataset.date === s.date)) menuChoix(ev.clientX, ev.clientY, c.dataset.emp, c.dataset.date);
 }));
 document.addEventListener("click", ev => {
-  const nv = ev.target.closest(".nav button"); if (nv) { S.v = nv.dataset.v; render(); return; }
+  const nv = ev.target.closest(".nav button[data-v]"); if (nv) { S.v = nv.dataset.v; render(); return; }
   const shEl = ev.target.closest("[data-sid].sh"); const cell = ev.target.closest(".cell");
   const t = ev.target.closest("[data-a]");
   if (t && t.classList.contains("ov") && ev.target !== t) { if (!ev.target.closest("[data-a]") || ev.target.closest("[data-a]") === t) return; }
@@ -865,6 +866,7 @@ document.addEventListener("click", ev => {
   else if (a === "newPin") { const used = new Set(D.emps.map(x => x.pin)); used.add(D.codeGerant); $("ePin").value = genPin(used); toast("Nouveau code proposé : pensez à Enregistrer."); }
   else if (a === "saveGerant") { const v = $("gCode").value.trim(); if (!/^\d{4}$/.test(v) || D.emps.some(x => x.pin === v)) { toast("Code gérant invalide ou déjà pris."); return; } D.codeGerant = v; save(); toast("Code gérant enregistré."); }
   else if (a === "pickEmp") { S.emp = t.dataset.id; render(); }
+  else if (a === "changeCode") { try { localStorage.removeItem(GKEY); } catch (e) {} location.reload(); }
   else if (a === "hsEmp") { S.hsEmp = t.dataset.id; render(); }
   else if (a === "addEmp") { const used = new Set(D.emps.map(x => x.pin)); used.add(D.codeGerant); const e = {id: uid(), prenom: "Nouveau", nom: "", poste: "cuisine", contrat: 39, type: "CDI", tel: "", mail: "", pin: genPin(used)}; D.emps.push(e); S.emp = e.id; save(); render(); const p = $("eP"); if (p) { p.focus(); p.select(); } }
   else if (a === "saveEmp") {
