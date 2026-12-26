@@ -263,7 +263,7 @@ function chargePointages(lun) {
   S.ptgLoading = true;
   gcall("gPointages", {semaine: frD(k)}).then(d => {
     const byPin = {}; D.emps.forEach(e => { if (e.pin) byPin[e.pin] = e.id; });
-    const srv = d.pointages.filter(p => byPin[p.pin]).map(p => ({id: p.id, emp: byPin[p.pin], date: toIso(p.date), heure: p.heure, type: p.type, ts: p.ts}));
+    const srv = d.pointages.filter(p => byPin[p.pin]).map(p => ({id: p.id, emp: byPin[p.pin], date: toIso(p.date), heure: p.heure, type: p.type, ts: p.ts, orig: p.orig || "", manuel: !!p.manuel}));
     D.pointages = D.pointages.filter(p => !/^r\d/.test(p.id)).concat(srv); S.ptgWk = k; S.ptgLoading = false; if (S.v === "badgeuse") render();
   }, e => { S.ptgLoading = false; });
 }
@@ -456,23 +456,29 @@ function vBadgeuse() {
   return '<div class="bar"><button class="btn" data-a="bdPrevWk" aria-label="Semaine précédente">‹</button><span class="wk">Semaine ' + weekNo(lun) + '</span><button class="btn" data-a="bdNextWk" aria-label="Semaine suivante">›</button><span class="sp"></span>' + filtreEq() + '<button class="btn or" data-a="validDay">Valider la journée</button><button class="btn pri" data-a="envoyer">Envoyer les heures de la semaine ' + weekNo(lun) + ' à signer</button></div>' +
     (GCODE ? (S.ptgWk === iso(lun) ? '' : '<div class="note" style="margin:8px 16px 0">Chargement des pointages de la tablette…</div>') : '<div class="note" style="margin:8px 16px 0">Pointages de la tablette non chargés : <button class="btn sm" data-a="glogin">Entrer le code gestion</button></div>') +
     '<div class="wrap"><div class="days" role="group" aria-label="Jours">' + days.map((d, i) => '<button data-a="bdDay" data-d="' + iso(d) + '" aria-pressed="' + (iso(d) === S.jour) + '">' + JOURS[i] + '<small>' + d.getDate() + ' ' + d.toLocaleDateString("fr-FR", {month: "short"}) + '</small></button>').join("") + '</div>' +
-    '<div class="note">' + val + ' / ' + sh.length + ' créneaux validés. Les heures badgées viennent de la tablette. Corrigez-les ici si besoin, puis envoyez la semaine à signer.</div>' +
-    '<div class="card scroll"><table class="tb" style="min-width:900px"><thead><tr><th>Validé</th><th>Employé</th><th>Prévu</th><th>Réel début</th><th>Réel fin</th><th>Pause</th><th>Repas</th><th>Absence</th><th>Note</th><th>Écart</th><th>Durée</th><th>Signatures</th></tr></thead><tbody>' +
+    '<div class="note">' + val + ' / ' + sh.length + ' créneaux validés. Les heures badgées viennent de la tablette. Colonne « Pointé » : heures réellement pointées, toujours conservées (barrée = heure d\'origine corrigée, C = corrigé, R = saisi par le responsable). Arrivée en avance = heure du planning retenue. Corrigez-les ici si besoin, puis envoyez la semaine à signer.</div>' +
+    '<div class="card scroll"><table class="tb" style="min-width:900px"><thead><tr><th>Validé</th><th>Employé</th><th>Prévu</th><th title="Heures réellement pointées sur la tablette (conservées en cas de contrôle)">Pointé</th><th>Réel début</th><th>Réel fin</th><th>Pause</th><th>Repas</th><th>Absence</th><th>Note</th><th>Écart</th><th>Durée</th><th>Signatures</th></tr></thead><tbody>' +
     (sh.length ? sh.map(s => {
       const b = badgeOf(s), pr = pairFor(s);
       const sigs = pr ? [pr.in, pr.out].filter(x => x && x.sig).map(x => '<img class="sig" alt="Signature ' + (x.type === "in" ? "arrivée" : "départ") + '" src="' + x.sig + '">').join(" ") : "";
       const w = b.fin ? worked(b) : 0, ec = b.fin ? w - worked(s) : mins(b.debut) - mins(s.debut), ab = b.abs;
       const noteIn = '<input class="noteb" data-note="' + s.id + '" maxlength="140" placeholder="Note…" value="' + esc(s.note || "") + '">';
       const absSel = '<select class="abss" data-absb="' + s.id + '" aria-label="Absence"><option value="">—</option>' + ABS_BADGE.map(k => '<option value="' + k + '"' + (ab === k ? " selected" : "") + '>' + ABS[k] + '</option>').join("") + '</select>';
-      if (ab) return '<tr class="absent"><td>' + (D.valides[s.id] ? '<span class="ok">✓</span>' : '') + '</td><td><b>' + esc(empById(s.emp) ? empById(s.emp).prenom : "?") + '</b></td><td><span class="tag pv">' + fr(s.debut) + ' – ' + frF(s.fin) + '</span></td><td colspan="4" style="color:var(--red);font-weight:700">' + esc(ABS[ab]) + ' : créneau non travaillé</td><td>' + absSel + '</td><td>' + noteIn + '</td><td>—</td><td><b>0h00</b></td><td></td></tr>';
+      if (ab) return '<tr class="absent"><td>' + (D.valides[s.id] ? '<span class="ok">✓</span>' : '') + '</td><td><b>' + esc(empById(s.emp) ? empById(s.emp).prenom : "?") + '</b></td><td><span class="tag pv">' + fr(s.debut) + ' – ' + frF(s.fin) + '</span></td><td class="ptd">' + pointeHtml(pr) + '</td><td colspan="4" style="color:var(--red);font-weight:700">' + esc(ABS[ab]) + ' : créneau non travaillé</td><td>' + absSel + '</td><td>' + noteIn + '</td><td>—</td><td><b>0h00</b></td><td></td></tr>';
       return '<tr><td>' + (D.valides[s.id] ? '<span class="ok">✓</span>' : '<input type="checkbox" data-a="valOne" data-sid="' + s.id + '" aria-label="Valider">') + '</td><td><b>' + esc(empById(s.emp) ? empById(s.emp).prenom : "?") + '</b></td>' +
-        '<td><span class="tag pv">' + fr(s.debut) + ' – ' + frF(s.fin) + '</span></td>' +
+        '<td><span class="tag pv">' + fr(s.debut) + ' – ' + frF(s.fin) + '</span></td>' + '<td class="ptd">' + pointeHtml(pr) + '</td>' +
         '<td><input type="time" data-b="debut" data-sid="' + s.id + '" value="' + esc(b.debut) + '"></td><td><input type="time" data-b="fin" data-sid="' + s.id + '" value="' + esc(b.fin) + '"></td>' +
         '<td><input type="number" min="0" step="5" data-b="pause" data-sid="' + s.id + '" value="' + esc(b.pause || 0) + '"></td><td><input type="number" min="0" max="2" data-b="repas" data-sid="' + s.id + '" value="' + esc(b.repas) + '"></td><td>' + absSel + '</td><td>' + noteIn + '</td>' +
         '<td>' + (!b.fin ? (Math.abs(ec) < 1 ? "à l\'heure" : (ec > 0 ? "arrivé +" : "arrivé ") + hhmm(ec)) : Math.abs(ec) < 1 ? "—" : '<span class="d ' + (ec > 0 ? "plus" : "moins") + '" style="border-radius:999px;padding:1px 7px;font-weight:700;font-size:12px">' + (ec > 0 ? "+" : "") + hhmm(ec) + '</span>') + '</td><td><b>' + (b.fin ? hhmm(w) : "en cours") + '</b>' + (b.src === "pointeuse" ? '<br><small style="color:var(--mut)">pointeuse</small>' : "") + '</td><td>' + sigs + '</td></tr>';
-    }).join("") : '<tr><td colspan="12" style="text-align:center;color:var(--mut);padding:20px">Aucun créneau prévu ce jour.</td></tr>') + '</tbody></table></div>' + horsPlanning() + '</div>';
+    }).join("") : '<tr><td colspan="13" style="text-align:center;color:var(--mut);padding:20px">Aucun créneau prévu ce jour.</td></tr>') + '</tbody></table></div>' + horsPlanning() + '</div>';
 }
 function dayShiftsOf(empId, date) { return shiftsOf(empId, date).filter(s => !s.abs); }
+/* heures pointées telles qu'enregistrées par la tablette, avec la trace des corrections */
+function pointeHtml(pr) {
+  if (!pr) return '<span style="color:var(--mut)">—</span>';
+  const un = p => !p ? "—" : (p.orig ? '<s title="Heure pointée à l\'origine">' + fr(p.orig) + '</s> ' : "") + fr(p.heure) + (p.manuel ? '<sup title="Saisi par le responsable">R</sup>' : p.orig ? '<sup title="Corrigé par le responsable">C</sup>' : "");
+  return '<span style="white-space:nowrap;font-variant-numeric:tabular-nums">' + un(pr.in) + ' – ' + un(pr.out) + '</span>';
+}
 function pairFor(s) { const i = dayShiftsOf(s.emp, s.date).findIndex(x => x.id === s.id); return pairsOf(s.emp, s.date)[i] || null; }
 /* heures réelles d'un créneau : saisie manuelle > pointeuse > prévu */
 /* arrivée en avance : on retient l'heure prévue au planning (pas d'heures avant le début du créneau) ; le départ reste l'heure pointée */
