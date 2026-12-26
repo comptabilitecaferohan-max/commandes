@@ -521,7 +521,7 @@ function vRapport() {
   S.csv = "Employé;Contrat (h/sem);Heures du mois;Heures au-delà du contrat;Pauses (h);Repas;Jours d'absence\n" + rows.map(r => r.csv.join(";")).join("\n");
   return '<div class="bar"><button class="btn" data-a="mPrev" aria-label="Mois précédent">‹</button><span class="wk">' + first.toLocaleDateString("fr-FR", {month: "long", year: "numeric"}) + '</span><button class="btn" data-a="mNext" aria-label="Mois suivant">›</button><span class="sp"></span><button class="btn pri" data-a="copyCsv">Copier pour la paie</button></div>' +
     '<div class="wrap"><div class="note">Heures badgées et validées quand elles existent, sinon heures prévues. Entre parenthèses : l\'écart avec le contrat de la semaine.</div>' +
-    '<div class="card scroll"><table class="tb" style="min-width:' + (520 + weeks.length * 90) + 'px"><thead><tr><th>Employé</th>' + weeks.map(w => '<th>S' + weekNo(w) + '</th>').join("") + '<th>Total mois</th><th>Au-delà du contrat</th><th>Pauses</th><th>Repas</th><th>Absences</th></tr></thead><tbody>' + rows.map(r => r.html).join("") + '</tbody></table></div>' + histoHtml() + '</div>';
+    '<div class="card scroll"><table class="tb" style="min-width:' + (520 + weeks.length * 90) + 'px"><thead><tr><th>Employé</th>' + weeks.map(w => '<th>S' + weekNo(w) + '</th>').join("") + '<th>Total mois</th><th>Au-delà du contrat</th><th>Pauses</th><th>Repas</th><th>Absences</th></tr></thead><tbody>' + rows.map(r => r.html).join("") + '</tbody></table></div>' + compteurHtml() + '</div>';
 }
 
 /* ---------- import d'un planning PDF (lu dans la page, rien n'est envoyé ailleurs) ---------- */
@@ -636,6 +636,39 @@ function vValidees() {
 }
 
 /* historique repris de Skello : heures au-delà du contrat semaine par semaine */
+/* ---------- compteur d'heures (heures supp / heures dues) ----------
+   Base reprise de Skello jusqu'au 20/12/2026 (semaine par semaine : heures faites + absences payées - contrat ;
+   absence injustifiée = heures dues ; semaines vides ou incomplètes dans Skello = neutres).
+   Ensuite : calculé ici chaque semaine terminée, avec les mêmes règles. Clés = identifiants internes, sans nom. */
+const COMPTEUR_JUSQU = "2026-12-20";
+let COMPTEUR_SKELLO = {}; /* chargé après connexion depuis la feuille privée (onglet « Compteur heures (Skello) ») */
+function dureePrevue(s) { const {a, b} = span(s); return Math.max(0, b - a - (+s.pause || 0)); }
+function compteurSemaine(e, lun) {
+  const days = [...Array(7)].map((_, i) => iso(addDays(lun, i))); let fait = 0, n = 0;
+  days.forEach(ds => shiftsOf(e.id, ds).forEach(s => {
+    n++;
+    const ab = s.abs || (D.badges[s.id] && D.badges[s.id].abs);
+    if (ab) { if (ab !== "repos" && ab !== "injustifiee") fait += dureePrevue(s); return; }
+    const b = badgeOf(s); fait += b.fin ? worked(b) : 0;
+  }));
+  return n ? fait / 60 - (+e.contrat || 41) : null;
+}
+function compteurHtml() {
+  const auj = iso(new Date()), L = [];
+  D.emps.filter(e => !estSorti(e) && e.type !== "Cadre" && e.type !== "Extra").forEach(e => {
+    const b = COMPTEUR_SKELLO[e.id], base = b ? Object.values(b.w).reduce((x, y) => x + y, 0) : 0, sem = [];
+    for (let w = addDays(parseIso(COMPTEUR_JUSQU), 1); iso(addDays(w, 6)) < auj; w = addDays(w, 7)) { const d = compteurSemaine(e, w); if (d !== null) sem.push([iso(w), d]); }
+    const suite = sem.reduce((x, [, d]) => x + d, 0);
+    L.push({e, base, suite, tot: base + suite, nbB: b ? Object.keys(b.w).length : 0, detail: (b ? Object.entries(b.w) : []).concat(sem).sort()});
+  });
+  L.sort((a, b) => b.tot - a.tot);
+  const sg = h => (h > 0.005 ? "+" : h < -0.005 ? "−" : "") + hhmm(Math.abs(h) * 60), col = h => h > 0.25 ? "#1E7A3A" : h < -0.25 ? "var(--red)" : "inherit";
+  const sem = m => parseIso(m).toLocaleDateString("fr-FR", {day: "numeric", month: "short", year: "2-digit"});
+  return '<div class="card scroll" style="margin-top:14px"><b style="font-size:16px">Compteur d\'heures</b><p style="color:var(--mut);margin:4px 0 10px">Par semaine : heures faites + absences payées (congés, maladie…) − contrat. Une absence injustifiée compte en heures dues. Positif = heures supp à rattraper / payer ; négatif = heures dues. Repris de Skello jusqu\'au 20/12/2026 (février 2025 → octobre 2026 presque vide dans Skello : ces semaines sont neutres ; semaine du 11/05/2026 ignorée, planning en double), puis calculé ici chaque semaine terminée.</p>' +
+    '<table class="tb" style="min-width:640px"><thead><tr><th>Salarié</th><th>Contrat</th><th>Skello (→ 20/12/26)</th><th>Depuis le 21/12/26</th><th>Compteur</th><th>Détail</th></tr></thead><tbody>' +
+    L.map(r => '<tr><td><b>' + esc(r.e.prenom + " " + r.e.nom) + '</b></td><td>' + (+r.e.contrat || 41) + 'h</td><td>' + (r.nbB ? sg(r.base) + ' <small style="color:var(--mut)">(' + r.nbB + ' sem.)</small>' : '—') + '</td><td>' + sg(r.suite) + '</td><td><b style="font-size:15px;color:' + col(r.tot) + '">' + sg(r.tot) + '</b></td><td>' +
+      (r.detail.length ? '<details><summary style="cursor:pointer">' + r.detail.length + ' semaines</summary><div style="columns:2;font-size:12px;margin-top:6px">' + r.detail.map(([w, d]) => '<div>' + sem(w) + ' : <span style="color:' + col(d) + '">' + sg(d) + '</span></div>').join("") + '</div></details>' : '—') + '</td></tr>').join("") + '</tbody></table></div>';
+}
 function histoHtml() {
   const H = D.histo; if (!H || !H.salaries || !H.salaries.length) return "";
   const L = H.salaries.map(x => { const w = Object.entries(x.semaines).sort(), tot = w.reduce((a, [, h]) => a + h, 0), sup = x.contrat ? w.reduce((a, [, h]) => a + Math.max(0, h - x.contrat), 0) : 0, nb = x.contrat ? w.filter(([, h]) => h > x.contrat + 0.01).length : 0;
@@ -882,6 +915,7 @@ function demarrer() {
   if (!GCODE) { S.charge = false; render(); return; }
   S.chargeMsg = "Chargement du planning…"; S.chargeErr = false; render();
   gcall("gCharger").then(d => {
+    try { COMPTEUR_SKELLO = d.compteur ? JSON.parse(d.compteur) : {}; } catch (e) { COMPTEUR_SKELLO = {}; }
     if (d.data && Array.isArray(d.data.emps)) { D = d.data; if (!Array.isArray(D.pointages)) D.pointages = []; if (!D.badges) D.badges = {}; if (!D.valides) D.valides = {}; }
     S.charge = true; render();
   }, e => { S.chargeErr = true; S.chargeMsg = /GESTION/.test(e.message) ? "Code gestion à retaper." : "Chargement impossible : " + esc(e.message); render(); });
