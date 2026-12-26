@@ -48,6 +48,7 @@ button{cursor:pointer}
     <button data-v="rapport">Rapport</button>
     <button data-v="employes">Employés</button>
     <button data-v="validees">Heures validées</button>
+    <button data-v="heures" id="navHeures" hidden>Heures supp</button>
   </nav>
 </header>
 
@@ -521,7 +522,7 @@ function vRapport() {
   S.csv = "Employé;Contrat (h/sem);Heures du mois;Heures au-delà du contrat;Pauses (h);Repas;Jours d'absence\n" + rows.map(r => r.csv.join(";")).join("\n");
   return '<div class="bar"><button class="btn" data-a="mPrev" aria-label="Mois précédent">‹</button><span class="wk">' + first.toLocaleDateString("fr-FR", {month: "long", year: "numeric"}) + '</span><button class="btn" data-a="mNext" aria-label="Mois suivant">›</button><span class="sp"></span><button class="btn pri" data-a="copyCsv">Copier pour la paie</button></div>' +
     '<div class="wrap"><div class="note">Heures badgées et validées quand elles existent, sinon heures prévues. Entre parenthèses : l\'écart avec le contrat de la semaine.</div>' +
-    '<div class="card scroll"><table class="tb" style="min-width:' + (520 + weeks.length * 90) + 'px"><thead><tr><th>Employé</th>' + weeks.map(w => '<th>S' + weekNo(w) + '</th>').join("") + '<th>Total mois</th><th>Au-delà du contrat</th><th>Pauses</th><th>Repas</th><th>Absences</th></tr></thead><tbody>' + rows.map(r => r.html).join("") + '</tbody></table></div>' + compteurHtml() + '</div>';
+    '<div class="card scroll"><table class="tb" style="min-width:' + (520 + weeks.length * 90) + 'px"><thead><tr><th>Employé</th>' + weeks.map(w => '<th>S' + weekNo(w) + '</th>').join("") + '<th>Total mois</th><th>Au-delà du contrat</th><th>Pauses</th><th>Repas</th><th>Absences</th></tr></thead><tbody>' + rows.map(r => r.html).join("") + '</tbody></table></div></div>';
 }
 
 /* ---------- import d'un planning PDF (lu dans la page, rien n'est envoyé ailleurs) ---------- */
@@ -641,7 +642,7 @@ function vValidees() {
    absence injustifiée = heures dues ; semaines vides ou incomplètes dans Skello = neutres).
    Ensuite : calculé ici chaque semaine terminée, avec les mêmes règles. Clés = identifiants internes, sans nom. */
 const COMPTEUR_JUSQU = "2026-12-20";
-let COMPTEUR_SKELLO = {}; /* chargé après connexion depuis la feuille privée (onglet « Compteur heures (Skello) ») */
+let PROPRIO = false, COMPTEUR_SKELLO = {}; /* chargé après connexion depuis la feuille privée (onglet « Compteur heures (Skello) ») */
 function dureePrevue(s) { const {a, b} = span(s); return Math.max(0, b - a - (+s.pause || 0)); }
 function compteurSemaine(e, lun) {
   const days = [...Array(7)].map((_, i) => iso(addDays(lun, i))); let fait = 0, n = 0;
@@ -652,6 +653,28 @@ function compteurSemaine(e, lun) {
     const b = badgeOf(s); fait += b.fin ? worked(b) : dureePrevue(s); /* pas de pointage = heures prévues (neutre) */
   }));
   return n ? fait / 60 - (+e.contrat || 41) : null;
+}
+function compteurData() {
+  const auj = iso(new Date()), L = [];
+  D.emps.filter(e => e.type !== "Cadre" && e.type !== "Extra" && (!estSorti(e) || COMPTEUR_SKELLO[e.id])).forEach(e => {
+    const b = COMPTEUR_SKELLO[e.id], lignes = b ? Object.entries(b.w).map(([w, d]) => ({w, d, src: "Skello"})) : [];
+    for (let w = addDays(parseIso(COMPTEUR_JUSQU), 1); iso(addDays(w, 6)) < auj; w = addDays(w, 7)) { const d = compteurSemaine(e, w); if (d !== null) lignes.push({w: iso(w), d, src: "Pointeuse"}); }
+    lignes.sort((x, y) => x.w < y.w ? -1 : 1); let c = 0; lignes.forEach(l => { c += l.d; l.cumul = c; });
+    L.push({e, arch: estSorti(e), lignes, tot: c});
+  });
+  return L.sort((a, b) => (a.arch - b.arch) || b.tot - a.tot);
+}
+function vHeures() {
+  const L = compteurData(); if (!S.hsEmp || !L.some(r => r.e.id === S.hsEmp)) S.hsEmp = L.length ? L[0].e.id : null;
+  const sg = h => (h > 0.005 ? "+" : h < -0.005 ? "−" : "") + hhmm(Math.abs(h) * 60), col = h => h > 0.25 ? "#1E7A3A" : h < -0.25 ? "var(--red)" : "inherit";
+  const r = L.find(x => x.e.id === S.hsEmp), sem = m => { const d = parseIso(m); return "S" + weekNo(d) + " · " + d.toLocaleDateString("fr-FR", {day: "numeric", month: "short", year: "numeric"}); };
+  const totP = L.filter(x => !x.arch && x.tot > 0).reduce((a, x) => a + x.tot, 0), totN = L.filter(x => !x.arch && x.tot < 0).reduce((a, x) => a + x.tot, 0);
+  return '<div class="bar"><b style="font-size:17px">Heures supp</b><span style="color:var(--mut);font-size:13px">visible uniquement avec ton code gérant</span><span class="sp"></span><span>À rattraper / payer : <b style="color:#1E7A3A">' + sg(totP) + '</b> · Dues : <b style="color:var(--red)">' + sg(totN) + '</b></span></div>' +
+    '<p style="color:var(--mut);margin:0 14px 10px;font-size:13px">Par semaine : heures faites + absences payées − contrat. Absence injustifiée = heures dues. Semaine sans données = 0. Créneau prévu sans pointage = heures prévues (0). Positif = heures supp ; négatif = heures dues. Skello jusqu\'au 20/12/2026 (février 2025 → octobre 2026 presque vide), puis la pointeuse.</p>' +
+    '<div class="wrap emps"><div class="card el">' + L.map(x => '<button data-a="hsEmp" data-id="' + x.e.id + '" aria-pressed="' + (x.e.id === S.hsEmp) + '"' + (x.arch ? ' style="opacity:.7"' : '') + '><span class="av">' + esc(((x.e.prenom[0] || "") + (x.e.nom[0] || "")).toUpperCase()) + '</span><span style="flex:1"><b>' + esc(x.e.prenom + " " + x.e.nom) + '</b><br><small>' + (+x.e.contrat || 41) + 'h' + (x.arch ? ' · archivé' : '') + '</small></span><b style="color:' + (x.e.id === S.hsEmp ? "#fff" : col(x.tot)) + ';white-space:nowrap">' + sg(x.tot) + '</b></button>').join("") + '</div>' +
+    (r ? '<div class="card scroll"><div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap"><b style="font-size:18px">' + esc(r.e.prenom + " " + r.e.nom) + '</b><span style="color:var(--mut)">contrat ' + (+r.e.contrat || 41) + 'h · ' + r.lignes.length + ' semaines comptées</span><span class="sp" style="flex:1"></span><span>Compteur : <b style="font-size:20px;color:' + col(r.tot) + '">' + sg(r.tot) + '</b></span></div>' +
+      (r.lignes.length ? '<table class="tb" style="margin-top:10px;min-width:460px"><thead><tr><th>Semaine</th><th>Écart de la semaine</th><th>Cumul</th><th>Source</th></tr></thead><tbody>' +
+        r.lignes.slice().reverse().map(l => '<tr><td>' + sem(l.w) + '</td><td style="color:' + col(l.d) + ';font-weight:700">' + sg(l.d) + '</td><td style="color:' + col(l.cumul) + '">' + sg(l.cumul) + '</td><td style="color:var(--mut)">' + l.src + '</td></tr>').join("") + '</tbody></table>' : '<p style="color:var(--mut)">Aucune semaine comptée pour l\'instant.</p>') + '</div>' : '<div class="card">Personne.</div>') + '</div>';
 }
 function compteurHtml() {
   const auj = iso(new Date()), L = [];
@@ -701,7 +724,7 @@ function vEmployes() {
 function render() {
   if (!S.charge) { $("app").innerHTML = '<div class="wrap"><div class="card" style="text-align:center;padding:36px;max-width:520px;margin:30px auto"><p style="font-size:18px"><b>Back office · Le Café Français</b></p><p style="color:var(--mut)">' + (S.chargeMsg || "Entrez le code gestion pour ouvrir le planning. Il se tape une seule fois sur cet appareil.") + '</p>' + (GCODE && !S.chargeErr ? '' : '<button class="btn pri" data-a="glogin">Entrer le code gestion</button>') + '</div></div>'; return; }
   document.querySelectorAll(".nav button").forEach(b => b.dataset.v === S.v ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
-  $("app").innerHTML = S.v === "planning" ? vPlanning() : S.v === "badgeuse" ? vBadgeuse() : S.v === "rapport" ? vRapport() : S.v === "validees" ? vValidees() : vEmployes();
+  $("app").innerHTML = S.v === "planning" ? vPlanning() : S.v === "badgeuse" ? vBadgeuse() : S.v === "rapport" ? vRapport() : S.v === "validees" ? vValidees() : S.v === "heures" && PROPRIO ? vHeures() : vEmployes();
 }
 function confirmBox(txt, act, extra) {
   $("modal").innerHTML = '<div class="ov" data-a="close"><div class="md" role="dialog" aria-modal="true" aria-labelledby="ct"><div class="mh"><b id="ct">' + esc(txt) + '</b></div><div class="mf" style="padding-top:14px"><button class="btn red" data-a="' + act + '"' + (extra || "") + '>Confirmer</button><button class="btn" data-a="close">Annuler</button></div></div></div>';
@@ -842,6 +865,7 @@ document.addEventListener("click", ev => {
   else if (a === "newPin") { const used = new Set(D.emps.map(x => x.pin)); used.add(D.codeGerant); $("ePin").value = genPin(used); toast("Nouveau code proposé : pensez à Enregistrer."); }
   else if (a === "saveGerant") { const v = $("gCode").value.trim(); if (!/^\d{4}$/.test(v) || D.emps.some(x => x.pin === v)) { toast("Code gérant invalide ou déjà pris."); return; } D.codeGerant = v; save(); toast("Code gérant enregistré."); }
   else if (a === "pickEmp") { S.emp = t.dataset.id; render(); }
+  else if (a === "hsEmp") { S.hsEmp = t.dataset.id; render(); }
   else if (a === "addEmp") { const used = new Set(D.emps.map(x => x.pin)); used.add(D.codeGerant); const e = {id: uid(), prenom: "Nouveau", nom: "", poste: "cuisine", contrat: 39, type: "CDI", tel: "", mail: "", pin: genPin(used)}; D.emps.push(e); S.emp = e.id; save(); render(); const p = $("eP"); if (p) { p.focus(); p.select(); } }
   else if (a === "saveEmp") {
     const e = empById(S.emp); if (!$("eP").value.trim()) { toast("Le prénom est obligatoire."); return; }
@@ -916,6 +940,7 @@ function demarrer() {
   S.chargeMsg = "Chargement du planning…"; S.chargeErr = false; render();
   gcall("gCharger").then(d => {
     try { COMPTEUR_SKELLO = d.compteur ? JSON.parse(d.compteur) : {}; } catch (e) { COMPTEUR_SKELLO = {}; }
+    PROPRIO = !!d.proprio; const nh = document.getElementById("navHeures"); if (nh) nh.hidden = !PROPRIO;
     if (d.data && Array.isArray(d.data.emps)) { D = d.data; if (!Array.isArray(D.pointages)) D.pointages = []; if (!D.badges) D.badges = {}; if (!D.valides) D.valides = {}; }
     S.charge = true; render();
   }, e => { S.chargeErr = true; S.chargeMsg = /GESTION/.test(e.message) ? "Code gestion à retaper." : "Chargement impossible : " + esc(e.message); render(); });
