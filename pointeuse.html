@@ -251,7 +251,7 @@ function render() {
     h = '<div class="split"><div>' + clock() + '</div><div><p class="hello">Bonjour ' + esc(K.emp.prenom) + '</p>' +
       (d ? '<p class="info">Dernier pointage aujourd\'hui : ' + (d.type === "in" ? "arrivée" : "départ") + ' à ' + fr(d.heure) + '</p>' : '<p class="info">Pas encore de pointage aujourd\'hui</p>') +
       '<div class="big' + (K.emp.feuille ? ' trois' : '') + '"><button class="in' + (attendu === "in" ? " exp" : "") + '" data-a="type" data-t="in">Arrivée</button><button class="out' + (attendu === "out" ? " exp" : "") + '" data-a="type" data-t="out">Départ</button>' + (K.emp.feuille ? '<button class="hv" data-a="voirfeuille">Heures à valider<small>Semaine du ' + K.emp.feuille.semaine.slice(0, 5) + '</small></button>' : '') + '</div>' +
-      '<button class="small" data-a="annuler" style="margin-top:18px">Ce n\'est pas moi</button></div></div>';
+      '<div class="msg" role="alert">' + esc(K.msg) + '</div><button class="small" data-a="annuler" style="margin-top:18px">Ce n\'est pas moi</button></div></div>';
   } else if (K.step === "signer") {
     h = '<p class="hello">' + esc(K.emp.prenom) + ' · ' + (K.type === "in" ? "Arrivée" : "Départ") + '</p><p class="q">Signez avec le doigt dans le cadre</p>' +
       '<canvas id="sig" class="sig" width="900" height="360" aria-label="Zone de signature"></canvas><div class="msg" role="alert">' + esc(K.msg) + '</div>' +
@@ -298,8 +298,8 @@ function render() {
   } else if (K.step === "adm-edit") {
     const E = K.ed, vue = (i, k) => { const sel = E.sel && E.sel.i === i && E.sel.k === k, v = sel && E.buf ? fmtBuf(E.buf) : E.pl[i][k];
       return '<button class="hb' + (sel ? " sel" : "") + (v ? "" : " vide") + (E.pl[i][k] !== E.pl[i][k + "0"] ? " mod" : "") + '" data-a="edsel" data-i="' + i + '" data-k="' + k + '"><small>' + (k === "de" ? "ARRIVÉE" : "DÉPART") + '</small><b>' + (sel && E.buf ? (E.buf + "____").slice(0, 4).replace(/^(..)(..)$/, "$1h$2") : v ? fr(v) : "--h--") + '</b></button>'; };
-    h = '<p class="titre">' + esc(E.nom) + '</p><p class="info">Journée du ' + esc(K.jour.date) + ' · touchez une heure puis tapez-la (ex. 1 2 0 0 pour 12h00)</p>' +
-      '<div class="ed"><div class="edl">' + E.pl.map((p, i) => '<div class="pli">' + vue(i, "de") + vue(i, "a") + (p.rde || p.ra ? '<span style="width:52px"></span>' : '<button class="x" data-a="edsuppr" data-i="' + i + '" aria-label="Retirer">✕</button>') + '</div>').join("") +
+    h = '<p class="titre">' + esc(E.nom) + '</p><p class="info">Journée du ' + esc(K.jour.date) + ' · touchez une heure puis tapez-la (ex. 1 2 0 0 pour 12h00) · C efface une heure, ✕ supprime la ligne</p>' +
+      '<div class="ed"><div class="edl">' + E.pl.map((p, i) => '<div class="pli">' + vue(i, "de") + vue(i, "a") + '<button class="x" data-a="edsuppr" data-i="' + i + '" aria-label="Supprimer cette ligne">✕</button>' + '</div>').join("") +
       '<button class="addpl" data-a="edplus">+ Ajouter une plage (coupure)</button></div>' +
       '<div class="pad">' + ["1", "2", "3", "4", "5", "6", "7", "8", "9", "C", "0", "⌫"].map(k => '<button data-a="ekey" data-k="' + k + '" aria-label="' + (k === "C" ? "Effacer" : k === "⌫" ? "Retour" : k) + '">' + k + '</button>').join("") + '</div></div>' +
       '<div class="msg" role="alert">' + esc(K.msg) + '</div>' + (K.busy ? '<div class="wait">Enregistrement…</div>' :
@@ -376,7 +376,7 @@ function ouvreEdit(pin, dep) {
   let sel = {i: 0, k: "de"};
   const ouvert = pl.findIndex(p => p.de && !p.a);
   if (dep && ouvert >= 0) sel = {i: ouvert, k: "a"}; else if (ouvert >= 0) sel = {i: ouvert, k: "a"}; else if (pl[0].de) sel = null;
-  K.ed = {pin: pin, nom: x ? x.nom : e ? e.nom : "", pl: pl, sel: sel, buf: ""};
+  K.ed = {pin: pin, nom: x ? x.nom : e ? e.nom : "", pl: pl, sel: sel, buf: "", suppr: []};
   K.step = "adm-edit"; K.msg = ""; render();
 }
 /* termine la saisie en cours : 4 chiffres -> HH:MM */
@@ -409,18 +409,27 @@ function tapeHeure(t) {
 const enMin = h => { if (!h) return null; let [a, b] = h.split(":").map(Number); if (a < 6) a += 24; return a * 60 + b; };
 function enregistreEdit() {
   const E = K.ed; if (K.msg) { render(); return; }
-  const modifs = [], ajouts = [];
+  const modifs = [], ajouts = [], suppr = E.suppr.slice();
+  const pleines = E.pl.filter(p => p.de || p.a), auj = K.jour.date === frDate(new Date());
+  for (let i = 0; i < pleines.length; i++) {
+    const p = pleines[i], derniere = i === pleines.length - 1;
+    if (!p.de) { K.msg = "Ligne " + (i + 1) + " : il manque l'heure d'arrivée."; render(); return; }
+    if (!p.a && !(auj && derniere)) { K.msg = "Ligne " + (i + 1) + " : il manque l'heure de départ."; render(); return; }
+    if (i > 0 && enMin(p.de) < enMin(pleines[i - 1].a)) { K.msg = "Les lignes se chevauchent : l'arrivée de la ligne " + (i + 1) + " doit être après le départ de la ligne " + i + "."; render(); return; }
+  }
+  if (pleines.length > 2) { K.msg = "Une journée = une ligne (ou deux en cas de coupure). Supprimez les lignes en trop avec ✕."; render(); return; }
   for (const p of E.pl) {
+    if (!p.de && p.rde) suppr.push(p.rde);
+    if (!p.a && p.ra) suppr.push(p.ra);
     if (!p.de && !p.a) continue;
     if (p.de && p.a && enMin(p.a) <= enMin(p.de)) { K.msg = "Le départ (" + fr(p.a) + ") doit être après l'arrivée (" + fr(p.de) + ")."; render(); return; }
-    if ((p.rde && !p.de) || (p.ra && !p.a)) { K.msg = "On ne peut pas vider une heure déjà pointée : corrigez-la plutôt."; render(); return; }
     if (p.rde && p.de !== p.de0) modifs.push({row: p.rde, heure: p.de});
     if (p.ra && p.a !== p.a0) modifs.push({row: p.ra, heure: p.a});
     if (!p.rde && p.de) ajouts.push({type: "in", heure: p.de});
     if (!p.ra && p.a) ajouts.push({type: "out", heure: p.a});
   }
-  if (!modifs.length && !ajouts.length) { K.ed = null; K.step = "adm-jour"; render(); return; }
-  adminCall("adminModifier", {date: K.jour.date, pin: E.pin, modifs: modifs, ajouts: ajouts}, d => { K.jour = d; K.ed = null; K.step = "adm-jour"; K.msg = ""; });
+  if (!modifs.length && !ajouts.length && !suppr.length) { K.ed = null; K.step = "adm-jour"; render(); return; }
+  adminCall("adminModifier", {date: K.jour.date, pin: E.pin, modifs: modifs, ajouts: ajouts, suppr: suppr}, d => { K.jour = d; K.ed = null; K.step = "adm-jour"; K.msg = ""; });
 }
 function tapeTouche(t) {
   const k = t.dataset.k; K.msg = ""; touch();
@@ -465,7 +474,11 @@ document.addEventListener("click", ev => {
       return;
     }
     render();
-  } else if (a === "type") { K.type = t.dataset.t; K.step = "signer"; K.msg = ""; render(); }
+  } else if (a === "type") {
+    const d = K.emp.dernier;
+    if (d && d.type === t.dataset.t) { K.msg = (d.type === "in" ? "Vous avez déjà pointé votre arrivée à " + fr(d.heure) + ". Appuyez sur Départ en partant." : "Vous avez déjà pointé votre départ à " + fr(d.heure) + ". Appuyez sur Arrivée si vous reprenez (coupure)."); render(); return; }
+    K.type = t.dataset.t; K.step = "signer"; K.msg = ""; render();
+  }
   else if (a === "effacer") { const c = $("sig"); c.getContext("2d").clearRect(0, 0, c.width, c.height); dirty = false; }
   else if (a === "valider") {
     if (!dirty) { K.msg = "Signez dans le cadre avant de valider."; const m = document.querySelector(".msg"); if (m) m.textContent = K.msg; return; }
@@ -503,8 +516,8 @@ document.addEventListener("click", ev => {
   else if (a === "ajannule") { K.ed = null; K.step = "adm-jour"; K.msg = ""; render(); }
   else if (a === "edouvre" || a === "eddep") { ouvreEdit(t.dataset.p, a === "eddep"); }
   else if (a === "edsel") { if (!valideBuf()) { render(); return; } K.ed.sel = {i: +t.dataset.i, k: t.dataset.k}; K.ed.buf = ""; K.msg = ""; render(); }
-  else if (a === "edplus") { if (!valideBuf()) { render(); return; } K.ed.pl.push({de: "", a: "", de0: "", a0: ""}); K.ed.sel = {i: K.ed.pl.length - 1, k: "de"}; K.ed.buf = ""; render(); }
-  else if (a === "edsuppr") { K.ed.pl.splice(+t.dataset.i, 1); K.ed.sel = null; K.ed.buf = ""; render(); }
+  else if (a === "edplus") { if (!valideBuf()) { render(); return; } if (K.ed.pl.length >= 2) { K.msg = "Deux lignes maximum (journée avec coupure)."; render(); return; } K.ed.pl.push({de: "", a: "", de0: "", a0: ""}); K.ed.sel = {i: K.ed.pl.length - 1, k: "de"}; K.ed.buf = ""; render(); }
+  else if (a === "edsuppr") { const p = K.ed.pl[+t.dataset.i]; [p.rde, p.ra].forEach(r => { if (r) K.ed.suppr.push(r); }); K.ed.pl.splice(+t.dataset.i, 1); if (!K.ed.pl.length) K.ed.pl.push({de: "", a: "", de0: "", a0: ""}); K.ed.sel = null; K.ed.buf = ""; K.msg = ""; render(); }
   else if (a === "edok") { K.msg = ""; if (!valideBuf()) { render(); return; } enregistreEdit(); }
 
   else if (a === "resp") { K.step = "adm-code"; K.msg = ""; K.code = ""; render(); }

@@ -475,11 +475,17 @@ function vBadgeuse() {
 function dayShiftsOf(empId, date) { return shiftsOf(empId, date).filter(s => !s.abs); }
 function pairFor(s) { const i = dayShiftsOf(s.emp, s.date).findIndex(x => x.id === s.id); return pairsOf(s.emp, s.date)[i] || null; }
 /* heures réelles d'un créneau : saisie manuelle > pointeuse > prévu */
+/* arrivée en avance : on retient l'heure prévue au planning (pas d'heures avant le début du créneau) ; le départ reste l'heure pointée */
+function debutRetenu(pointe, prevu) {
+  if (!prevu) return pointe;
+  let ecart = mins(prevu) - mins(pointe); if (ecart > 720) ecart -= 1440; if (ecart < -720) ecart += 1440;
+  return ecart > 0 ? prevu : pointe;
+}
 function badgeOf(s) {
   const m = D.badges[s.id];
   if (m && (m.manuel || D.valides[s.id])) return m;
   const pr = pairFor(s);
-  if (pr) return {debut: pr.in ? pr.in.heure : s.debut, fin: pr.out ? pr.out.heure : "", pause: s.pause, repas: s.repas == null ? 1 : s.repas, src: "pointeuse"};
+  if (pr) return {debut: pr.in ? debutRetenu(pr.in.heure, s.debut) : s.debut, fin: pr.out ? pr.out.heure : "", pause: s.pause, repas: s.repas == null ? 1 : s.repas, src: "pointeuse"};
   return m || {debut: s.debut, fin: s.fin, pause: s.pause, repas: s.repas == null ? 1 : s.repas};
 }
 function horsPlanning() {
