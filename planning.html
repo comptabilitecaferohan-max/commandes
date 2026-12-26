@@ -649,7 +649,7 @@ function compteurSemaine(e, lun) {
     n++;
     const ab = s.abs || (D.badges[s.id] && D.badges[s.id].abs);
     if (ab) { if (ab !== "repos" && ab !== "injustifiee") fait += dureePrevue(s); return; }
-    const b = badgeOf(s); fait += b.fin ? worked(b) : 0;
+    const b = badgeOf(s); fait += b.fin ? worked(b) : dureePrevue(s); /* pas de pointage = heures prévues (neutre) */
   }));
   return n ? fait / 60 - (+e.contrat || 41) : null;
 }
