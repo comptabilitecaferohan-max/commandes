@@ -51,6 +51,7 @@ button{touch-action:manipulation}
 .big{display:grid;grid-template-columns:1fr 1fr;gap:16px;width:min(620px,100%);margin-top:22px}
 .big button{min-height:130px;border-radius:22px;border:0;font-size:30px;font-weight:800;color:#fff;opacity:.75}
 .big button.exp{opacity:1;box-shadow:0 0 0 5px var(--beige)}
+.big button.off{opacity:1;background:#3A2A2A!important;color:rgba(255,255,255,.35);box-shadow:none}
 .big .in{background:#2F6B3A}.big .out{background:#B5652A}.big .ghost{background:var(--navy2);opacity:1;color:var(--beige)}
 .big.two button{min-height:80px;font-size:24px}
 .sig{width:min(900px,100%);aspect-ratio:5/2;background:#FFFDF8;border:2px solid var(--or);border-radius:16px;touch-action:none;margin-top:6px}
@@ -250,7 +251,7 @@ function render() {
     const d = K.emp.dernier, attendu = d && d.type === "in" ? "out" : "in";
     h = '<div class="split"><div>' + clock() + '</div><div><p class="hello">Bonjour ' + esc(K.emp.prenom) + '</p>' +
       (d ? '<p class="info">Dernier pointage aujourd\'hui : ' + (d.type === "in" ? "arrivée" : "départ") + ' à ' + fr(d.heure) + '</p>' : '<p class="info">Pas encore de pointage aujourd\'hui</p>') +
-      '<div class="big' + (K.emp.feuille ? ' trois' : '') + '"><button class="in' + (attendu === "in" ? " exp" : "") + '" data-a="type" data-t="in">Arrivée</button><button class="out' + (attendu === "out" ? " exp" : "") + '" data-a="type" data-t="out">Départ</button>' + (K.emp.feuille ? '<button class="hv" data-a="voirfeuille">Heures à valider<small>Semaine du ' + K.emp.feuille.semaine.slice(0, 5) + '</small></button>' : '') + '</div>' +
+      '<div class="big' + (K.emp.feuille ? ' trois' : '') + '"><button class="in' + (attendu === "in" ? " exp" : " off") + '" data-a="type" data-t="in">Arrivée</button><button class="out' + (attendu === "out" ? " exp" : " off") + '" data-a="type" data-t="out">Départ</button>' + (K.emp.feuille ? '<button class="hv" data-a="voirfeuille">Heures à valider<small>Semaine du ' + K.emp.feuille.semaine.slice(0, 5) + '</small></button>' : '') + '</div>' +
       '<div class="msg" role="alert">' + esc(K.msg) + '</div><button class="small" data-a="annuler" style="margin-top:18px">Ce n\'est pas moi</button></div></div>';
   } else if (K.step === "signer") {
     h = '<p class="hello">' + esc(K.emp.prenom) + ' · ' + (K.type === "in" ? "Arrivée" : "Départ") + '</p><p class="q">Signez avec le doigt dans le cadre</p>' +
@@ -476,6 +477,10 @@ document.addEventListener("click", ev => {
     render();
   } else if (a === "type") {
     const d = K.emp.dernier;
+    if (d && d.type === "out" && t.dataset.t === "in" && d.heure) {
+      const [hh, mm] = d.heure.split(":").map(Number), n = new Date(), ecart = (n.getHours() * 60 + n.getMinutes()) - (hh * 60 + mm);
+      if (ecart >= 0 && ecart < 30) { K.msg = "Vous venez de pointer votre départ à " + fr(d.heure) + ". Une nouvelle arrivée n'est possible qu'après une vraie coupure (30 min minimum)."; render(); return; }
+    }
     if (d && d.type === t.dataset.t) { K.msg = (d.type === "in" ? "Vous avez déjà pointé votre arrivée à " + fr(d.heure) + ". Appuyez sur Départ en partant." : "Vous avez déjà pointé votre départ à " + fr(d.heure) + ". Appuyez sur Arrivée si vous reprenez (coupure)."); render(); return; }
     K.type = t.dataset.t; K.step = "signer"; K.msg = ""; render();
   }
