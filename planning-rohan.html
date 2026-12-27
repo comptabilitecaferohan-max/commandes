@@ -314,7 +314,6 @@ function exempleInutilise(CF) {
 let D;
 try { D = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { D = null; }
 if (!D || !Array.isArray(D.emps)) D = exemple();
-SNAP = snapPl();
 if (!Array.isArray(D.pointages)) D.pointages = [];
 if (!D.codeGerant) D.codeGerant = "1958";
 (function () { const used = new Set(D.emps.map(e => e.pin).filter(Boolean)); D.emps.forEach(e => { if (!e.pin) e.pin = genPin(used); }); })();
