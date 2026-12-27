@@ -616,7 +616,14 @@ function lireCase(txt) {
 }
 /* pauses d'une case importée : celles du PDF si la durée travaillée y est écrite, sinon la règle du restaurant */
 function pausesCase(emp, j) {
-  if (j.duree != null && j.pl.length) {
+  j.pSrc = "regle";
+  /* règle cuisine (hors plonge) : coupure = 2 x 40 min, longue = 80 min, quoi qu'indique le PDF */
+  if (emp && groupeDe(emp) === "cuisine" && j.pl.length) {
+    if (j.pl.length >= 2) { j.pSrc = "cuisine"; return j.pl.map(() => 40); }
+    let a = mins(j.pl[0].debut), b = mins(j.pl[0].fin); if (b <= a) b += 1440;
+    if (b - a >= 5 * 60) { j.pSrc = "cuisine"; return [80]; }
+  }
+  if (j.duree != null && j.pl.length) { j.pSrc = "pdf";
     const amp = j.pl.reduce((s, x) => { let a = mins(x.debut), b = mins(x.fin); if (b <= a) b += 1440; return s + b - a; }, 0), tot = amp - j.duree;
     if (tot >= 0 && tot <= 180) { if (j.pl.length === 1) return [tot]; const p1 = Math.round(tot / j.pl.length / 5) * 5; return j.pl.map((_, k) => k < j.pl.length - 1 ? p1 : tot - p1 * (j.pl.length - 1)); }
   }
@@ -643,7 +650,7 @@ function pauseAutoFiche() {
 function apercuImport(r) {
   const lun = r.lundi || S.lun; S.imp = {r, lun};
   const head = '<tr><th>Salarié</th>' + JOURS.map((j, i) => '<th>' + j + ' ' + addDays(lun, i).getDate() + '</th>').join("") + '<th>Total</th></tr>';
-  const body = r.lignes.map(l => { let t = 0; const cells = l.jours.map(j => { if (j.pl.length) { const p = pausesCase(l.emp, j); j.pl.forEach((x, k) => { t += worked({debut: x.debut, fin: x.fin, pause: p[k]}); }); return '<td>' + j.pl.map(x => fr(x.debut) + '–' + frF(x.fin)).join("<br>") + '<br><small style="color:var(--mut)">pause ' + p.reduce((a, b) => a + b, 0) + ' min' + (j.duree != null ? ' (PDF)' : '') + '</small></td>'; } return '<td style="color:var(--mut)">' + (j.abs ? ABS[j.abs] : "—") + '</td>'; }).join("");
+  const body = r.lignes.map(l => { let t = 0; const cells = l.jours.map(j => { if (j.pl.length) { const p = pausesCase(l.emp, j); j.pl.forEach((x, k) => { t += worked({debut: x.debut, fin: x.fin, pause: p[k]}); }); return '<td>' + j.pl.map(x => fr(x.debut) + '–' + frF(x.fin)).join("<br>") + '<br><small style="color:var(--mut)">pause ' + p.reduce((a, b) => a + b, 0) + ' min' + (j.pSrc === "pdf" ? ' (PDF)' : '') + '</small></td>'; } return '<td style="color:var(--mut)">' + (j.abs ? ABS[j.abs] : "—") + '</td>'; }).join("");
     return '<tr><td><b>' + esc(l.emp.prenom) + '</b>' + (norm(l.pdfNom) !== norm(l.emp.prenom) ? '<br><small style="color:var(--mut)">« ' + esc(l.pdfNom) + ' »</small>' : '') + '</td>' + cells + '<td><b>' + hhmm(t) + '</b></td></tr>'; }).join("");
   $("modal").innerHTML = '<div class="ov" data-a="close"><div class="md" role="dialog" aria-modal="true" aria-labelledby="ipt" style="max-width:980px;width:96vw"><div class="mh"><b id="ipt">Importer le planning du PDF</b><small>Semaine du ' + lun.toLocaleDateString("fr-FR", {day: "numeric", month: "long", year: "numeric"}) + (r.lundi ? "" : " (date non trouvée dans le PDF : semaine affichée)") + '</small></div><div class="mb"><div class="w2">' +
     (r.lignes.length ? '<div class="scroll"><table class="tb" style="min-width:760px">' + head + body + '</table></div>' : '<p style="color:var(--red);font-weight:700">Aucun salarié reconnu dans ce PDF.</p>') +
