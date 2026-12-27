@@ -314,10 +314,15 @@ function exempleInutilise(CF) {
 let D;
 try { D = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { D = null; }
 if (!D || !Array.isArray(D.emps)) D = exemple();
+SNAP = snapPl();
 if (!Array.isArray(D.pointages)) D.pointages = [];
 if (!D.codeGerant) D.codeGerant = "1958";
 (function () { const used = new Set(D.emps.map(e => e.pin).filter(Boolean)); D.emps.forEach(e => { if (!e.pin) e.pin = genPin(used); }); })();
-const save = () => { try { const c = JSON.parse(localStorage.getItem(KEY) || "null"); if (c && Array.isArray(c.pointages)) { const ids = new Set(D.pointages.map(p => p.id)); c.pointages.forEach(p => { if (!ids.has(p.id)) D.pointages.push(p); }); } localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} pousse(); };
+/* retour en arrière : instantanés salariés + créneaux avant chaque enregistrement */
+const UNDO = []; let SNAP = null, UNDOING = false;
+const snapPl = () => JSON.stringify({emps: D.emps, shifts: D.shifts});
+const save = () => { try { const cur = snapPl(); if (!UNDOING && SNAP && SNAP !== cur) { UNDO.push(SNAP); if (UNDO.length > 10) UNDO.shift(); } SNAP = cur; } catch (e) {}
+  try { const c = JSON.parse(localStorage.getItem(KEY) || "null"); if (c && Array.isArray(c.pointages)) { const ids = new Set(D.pointages.map(p => p.id)); c.pointages.forEach(p => { if (!ids.has(p.id)) D.pointages.push(p); }); } localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} pousse(); };
 let pousseT = null;
 function pousse() {
   if (!GCODE || !S.charge) return; clearTimeout(pousseT);
@@ -394,7 +399,7 @@ function vPlanning() {
   }).join("");
   const totAll = D.shifts.filter(s => days.some(d => iso(d) === s.date) && !s.abs).reduce((a, s) => a + worked(s), 0);
   return '<div class="bar"><button class="btn" data-a="wkPrev" aria-label="Semaine précédente">‹</button><span class="wk">' + lun.getDate() + ' ' + lun.toLocaleDateString("fr-FR", {month: "short"}) + ' – ' + addDays(lun, 6).toLocaleDateString("fr-FR", {day: "numeric", month: "short", year: "numeric"}) + '</span><button class="btn" data-a="wkNext" aria-label="Semaine suivante">›</button><span class="pill">Semaine ' + weekNo(lun) + '</span>' +
-    '<button class="btn sm" data-a="wkToday">Aujourd\'hui</button><span class="sp"></span><span class="filtre" role="group" aria-label="Équipe">' + [["tous", "Tous"], ["salle", "Salle"], ["cuisine", "Cuisine"]].map(([k, l]) => '<button data-a="eqF" data-k="' + k + '" aria-pressed="' + ((S.eq || "tous") === k) + '">' + l + '</button>').join("") + '</span><button class="btn' + (verrou(lun) ? ' red' : '') + '" data-a="lockWk" title="' + (verrou(lun) ? 'Déverrouiller la semaine' : 'Verrouiller la semaine') + '">' + (verrou(lun) ? '🔒 Verrouillée' : '🔓 Verrouiller') + '</button><button class="btn" data-a="printPl">PDF / Imprimer</button><button class="btn pri" data-a="impPdf">Importer un PDF</button><button class="btn" data-a="copyPrev">Copier la semaine précédente</button><button class="btn" data-a="clearWeek">Vider la semaine</button></div>' +
+    '<button class="btn sm" data-a="wkToday">Aujourd\'hui</button><button class="btn sm" data-a="undo" title="Annuler la dernière modification" aria-label="Annuler la dernière modification"' + (UNDO.length ? '' : ' disabled style="opacity:.4"') + '>↶ Retour' + (UNDO.length ? ' (' + UNDO.length + ')' : '') + '</button><span class="sp"></span><span class="filtre" role="group" aria-label="Équipe">' + [["tous", "Tous"], ["salle", "Salle"], ["cuisine", "Cuisine"]].map(([k, l]) => '<button data-a="eqF" data-k="' + k + '" aria-pressed="' + ((S.eq || "tous") === k) + '">' + l + '</button>').join("") + '</span><button class="btn' + (verrou(lun) ? ' red' : '') + '" data-a="lockWk" title="' + (verrou(lun) ? 'Déverrouiller la semaine' : 'Verrouiller la semaine') + '">' + (verrou(lun) ? '🔒 Verrouillée' : '🔓 Verrouiller') + '</button><button class="btn" data-a="printPl">PDF / Imprimer</button><button class="btn pri" data-a="impPdf">Importer un PDF</button><button class="btn" data-a="copyPrev">Copier la semaine précédente</button><button class="btn" data-a="clearWeek">Vider la semaine</button></div>' +
     '<div class="wrap">' + (verrou(lun) ? '<div class="verrou">🔒 Semaine verrouillée : le planning ne peut plus être modifié. Touchez « Verrouillée » pour la déverrouiller.</div>' : '') + '<div class="note">Planning enregistré en ligne (Google Sheet de la pointeuse). Touchez une case pour ajouter ou modifier un créneau.</div>' +
     '<div class="impTitre"><b>Le Café Français · Planning ' + (S.eq && S.eq !== "tous" ? (S.eq === "salle" ? "salle" : "cuisine") : "") + '</b><span>Semaine ' + weekNo(lun) + ' · du ' + lun.toLocaleDateString("fr-FR", {day: "numeric", month: "long"}) + ' au ' + addDays(lun, 6).toLocaleDateString("fr-FR", {day: "numeric", month: "long", year: "numeric"}) + '</span></div>' +
     '<div class="gridw' + (verrou(lun) ? ' lock' : '') + '"><table class="pl"><colgroup><col class="ce">' + days.map(() => '<col>').join("") + '<col class="tot"></colgroup><thead><tr><th class="emp">Employés</th>' +
@@ -830,6 +835,7 @@ document.addEventListener("click", ev => {
   }
   else if (a === "doUnlock") { delete D.verrous[iso(monday(S.lun))]; save(); $("modal").innerHTML = ""; render(); toast("Semaine déverrouillée."); }
   else if ((a === "copyPrev" || a === "clearWeek" || a === "impPdf") && verrou(S.lun)) { toast("Semaine verrouillée : déverrouillez-la d'abord."); }
+  else if (a === "undo") { if (!UNDO.length) return toast("Rien à annuler."); const o = JSON.parse(UNDO.pop()); D.emps = o.emps; D.shifts = o.shifts; UNDOING = true; save(); UNDOING = false; render(); toast("Dernière modification annulée."); }
   else if (a === "eqF") { S.eq = t.dataset.k; render(); }
   else if (a === "wkPrev") { S.lun = addDays(S.lun, -7); render(); }
   else if (a === "wkNext") { S.lun = addDays(S.lun, 7); render(); }
@@ -958,7 +964,7 @@ function demarrer() {
   gcall("gCharger").then(d => {
     try { COMPTEUR_SKELLO = d.compteur ? JSON.parse(d.compteur) : {}; } catch (e) { COMPTEUR_SKELLO = {}; }
     PROPRIO = !!d.proprio; const nh = document.getElementById("navHeures"); if (nh) nh.hidden = !PROPRIO;
-    if (d.data && Array.isArray(d.data.emps)) { D = d.data; if (!Array.isArray(D.pointages)) D.pointages = []; if (!D.badges) D.badges = {}; if (!D.valides) D.valides = {}; }
+    if (d.data && Array.isArray(d.data.emps)) { D = d.data; if (!Array.isArray(D.pointages)) D.pointages = []; if (!D.badges) D.badges = {}; if (!D.valides) D.valides = {}; UNDO.length = 0; SNAP = snapPl(); }
     S.charge = true; render();
   }, e => { S.chargeErr = true; S.chargeMsg = /GESTION/.test(e.message) ? "Code gestion à retaper." : "Chargement impossible : " + esc(e.message); render(); });
 }
