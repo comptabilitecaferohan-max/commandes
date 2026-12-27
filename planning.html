@@ -556,7 +556,7 @@ function trouveEmp(txt) {
   let best = null, bs = 9;
   D.emps.forEach(e => {
     const cands = [norm(e.prenom), ...norm(e.nom).split(" ")].filter(x => x.length > 1);
-    w.forEach(x => cands.forEach(c => { const d = x === c ? 0 : (x.length >= 3 && c.length >= 3 ? lev(x, c) : 9); const tol = c.length >= 4 ? 1 : 1; if (d <= tol && d < bs) { bs = d; best = e; } }));
+    w.forEach(x => cands.forEach(c => { const d = x === c ? 0 : (x.length >= 3 && c.length >= 3 && (c.startsWith(x) || x.startsWith(c)) && Math.abs(x.length - c.length) === 1) ? 0.5 : (x.length >= 3 && c.length >= 3 ? lev(x, c) : 9); const tol = c.length >= 4 ? 1 : 1; if (d <= tol && d < bs) { bs = d; best = e; } }));
   });
   return best;
 }
@@ -567,34 +567,60 @@ async function lirePdf(buf) {
   const doc = await pdfjs.getDocument({data: buf}).promise, res = {lignes: [], inconnus: [], lundi: null};
   for (let pn = 1; pn <= doc.numPages; pn++) {
     const page = await doc.getPage(pn), tc = await page.getTextContent();
-    const it = tc.items.filter(i => i.str && i.str.trim()).map(i => ({t: i.str.trim(), x: i.transform[4], y: i.transform[5], w: i.width}));
-    const heads = it.filter(i => /^(lun|mar|mer|jeu|ven|sam|dim)[a-z]*\.?(\s|$)/i.test(norm(i.t) + " ") && i.t.length < 22);
-    const parJour = {}; heads.forEach(h => { const k = norm(h.t).slice(0, 3); if (!parJour[k] || h.y > parJour[k].y) parJour[k] = h; });
-    const ordre = ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"], cols = ordre.map(k => parJour[k]).filter(Boolean);
-    if (cols.length < 5) continue;
-    const hy = Math.max(...cols.map(c => c.y));
-    cols.forEach(c => { const m = /(\d{1,2})[\/.](\d{1,2})/.exec(c.t) || ((it.find(i => Math.abs(i.x - c.x) < 20 && Math.abs(i.y - c.y) < 16 && /^\d{1,2}[\/.]\d{1,2}/.test(i.t)) || {}).t || "").match(/(\d{1,2})[\/.](\d{1,2})/); c.dm = m ? [+m[1], +m[2]] : null; });
-    const lu = cols.find(c => c.dm && norm(c.t).startsWith("lun"));
-    if (lu && !res.lundi) { const y0 = S.lun.getFullYear(); let d = new Date(y0, lu.dm[1] - 1, lu.dm[0]); if (d - S.lun > 200 * 864e5) d = new Date(y0 - 1, lu.dm[1] - 1, lu.dm[0]); if (S.lun - d > 200 * 864e5) d = new Date(y0 + 1, lu.dm[1] - 1, lu.dm[0]); res.lundi = d; }
-    const tot = it.find(i => /^total/i.test(i.t) && Math.abs(i.y - hy) < 20);
-    const bornes = cols.map((c, k) => [c.x - 4, k < cols.length - 1 ? cols[k + 1].x - 4 : (tot ? tot.x - 4 : c.x + (c.x - cols[k - 1].x) - 4)]);
-    const nomsZone = it.filter(i => i.x < cols[0].x - 4 && i.y < hy - 3);
-    const rangs = []; nomsZone.forEach(i => { const r = rangs.find(r => Math.abs(r.y - i.y) < 3); if (r) r.t += " " + i.t; else rangs.push({y: i.y, t: i.t}); });
-    rangs.sort((a, b) => b.y - a.y);
-    rangs.forEach((r, k) => {
-      const haut = k ? (rangs[k - 1].y + r.y) / 2 : (hy + r.y) / 2, bas = k < rangs.length - 1 ? (r.y + rangs[k + 1].y) / 2 : r.y - 14;
-      const e = trouveEmp(r.t);
-      if (!e) { if (/[a-z]{3}/i.test(r.t) && !/present|total|repas|semaine/i.test(norm(r.t))) res.inconnus.push(r.t); return; }
-      const jours = bornes.map(([a, b]) => it.filter(i => i.x >= a && i.x < b && i.y <= haut && i.y > bas).sort((p, q) => q.y - p.y || p.x - q.x).map(i => i.t).join(" "));
-      res.lignes.push({emp: e, pdfNom: r.t, jours: jours.map(txt => {
-        const n = norm(txt), pl = [];
-        const re = /(\d{1,2})\s*[h:](\d{2})?\s*(?:-|–|à|>|→|a)\s*(\d{1,2})\s*[h:](\d{2})?/g; let m;
-        while ((m = re.exec(txt.replace(/\s+/g, " ")))) pl.push({debut: hhmmTxt(m[1], m[2]), fin: hhmmTxt(m[3], m[4])});
-        return {txt, pl, abs: pl.length ? null : /conge|cp\b/.test(n) ? "conge" : /repos|rh\b/.test(n) ? "repos" : /malad|absen/.test(n) ? "absence" : null};
-      })});
-    });
+    analysePage(tc.items.filter(i => i.str && i.str.trim()).map(i => ({t: i.str.trim(), x: i.transform[4], y: i.transform[5], w: i.width || 0})), res);
   }
   return res;
+}
+/* lit une page : colonnes repérées par le centre des en-têtes de jours (textes centrés), lignes par salarié,
+   la fonction / le poste écrit sous le prénom (« Chef de cuisine », « Plongeur »…) est rattaché au salarié au-dessus,
+   plusieurs tableaux sur la même page (cuisine + plonge) */
+function analysePage(it, res) {
+  it.forEach(i => i.cx = i.x + i.w / 2);
+  const heads = it.filter(i => /^(lun|mar|mer|jeu|ven|sam|dim)[a-z]*\.?(\s|$)/i.test(norm(i.t) + " ") && i.t.length < 22);
+  const parJour = {}; heads.forEach(h => { const k = norm(h.t).slice(0, 3); if (!parJour[k] || h.y > parJour[k].y) parJour[k] = h; });
+  const ordre = ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"], cols = ordre.map(k => parJour[k]).filter(Boolean);
+  if (cols.length < 5) return;
+  const hy = Math.max(...cols.map(c => c.y));
+  cols.forEach(c => { const m = /(\d{1,2})[\/.](\d{1,2})/.exec(c.t) || ((it.find(i => Math.abs(i.cx - c.cx) < 25 && Math.abs(i.y - c.y) < 16 && /^\d{1,2}[\/.]\d{1,2}/.test(i.t)) || {}).t || "").match(/(\d{1,2})[\/.](\d{1,2})/); c.dm = m ? [+m[1], +m[2]] : null; });
+  const lu = cols.find(c => c.dm && norm(c.t).startsWith("lun"));
+  if (lu && !res.lundi) { const y0 = S.lun.getFullYear(); let d = new Date(y0, lu.dm[1] - 1, lu.dm[0]); if (d - S.lun > 200 * 864e5) d = new Date(y0 - 1, lu.dm[1] - 1, lu.dm[0]); if (S.lun - d > 200 * 864e5) d = new Date(y0 + 1, lu.dm[1] - 1, lu.dm[0]); res.lundi = d; }
+  const pas = (cols[cols.length - 1].cx - cols[0].cx) / Math.max(1, cols.length - 1);
+  const bornes = cols.map((c, k) => [k ? (cols[k - 1].cx + c.cx) / 2 : c.cx - pas / 2, k < cols.length - 1 ? (c.cx + cols[k + 1].cx) / 2 : c.cx + pas / 2]);
+  const gauche = bornes[0][0];
+  const nomsZone = it.filter(i => i.x < gauche && i.cx < gauche && i.y < hy - 3);
+  const lignesTxt = []; nomsZone.forEach(i => { const r = lignesTxt.find(r => Math.abs(r.y - i.y) < 3); if (r) r.t += " " + i.t; else lignesTxt.push({y: i.y, t: i.t}); });
+  lignesTxt.sort((a, b) => b.y - a.y);
+  const rangs = [];
+  lignesTxt.forEach(l => {
+    const prev = rangs[rangs.length - 1], n = norm(l.t), libelle = /present|total|salarie|repas|semaine/.test(n);
+    if (prev && prev.emp && !libelle && prev.yb - l.y < 16 && !trouveEmp(l.t)) { prev.sous = (prev.sous ? prev.sous + " " : "") + l.t; prev.yb = l.y; return; }
+    if (prev && prev.emp && !libelle && prev.yb - l.y < 16 && trouveEmp(l.t) === prev.emp) { prev.yb = l.y; return; }
+    rangs.push({y: l.y, yb: l.y, t: l.t, emp: libelle ? null : trouveEmp(l.t), libelle});
+  });
+  rangs.forEach((r, k) => {
+    const yc = (r.y + r.yb) / 2, haut = k ? ((rangs[k - 1].y + rangs[k - 1].yb) / 2 + yc) / 2 : hy - 3;
+    const bas = k < rangs.length - 1 ? (yc + (rangs[k + 1].y + rangs[k + 1].yb) / 2) / 2 : -1e9;
+    if (!r.emp) { if (!r.libelle && /[a-z]{3}/i.test(r.t)) res.inconnus.push(r.t); return; }
+    const jours = bornes.map(([a, b]) => it.filter(i => i.cx >= a && i.cx < b && i.y <= haut && i.y > bas && i.y < hy - 3).sort((p, q) => q.y - p.y || p.x - q.x).map(i => i.t).join(" "));
+    res.lignes.push({emp: r.emp, pdfNom: r.t, jours: jours.map(lireCase)});
+  });
+}
+/* une case : plages horaires, durée de travail écrite (ex. « 9h00 ») qui donne la pause réelle, ou repos / congé / absence */
+function lireCase(txt) {
+  const t = txt.replace(/\s+/g, " "), n = norm(t), pl = [];
+  const re = /(\d{1,2})\s*[h:](\d{2})?\s*(?:-|–|—|à|>|→|a)\s*(\d{1,2})\s*[h:](\d{2})?/g; let m;
+  while ((m = re.exec(t))) pl.push({debut: hhmmTxt(m[1], m[2]), fin: hhmmTxt(m[3], m[4])});
+  let duree = null; const reste = t.replace(re, " "), md = /(?:^|\s)(\d{1,2})\s*h\s*(\d{2})(?:\s|$)/.exec(reste);
+  if (md && pl.length) duree = +md[1] * 60 + +md[2];
+  return {txt, pl, duree, abs: pl.length ? null : /conge|cp\b/.test(n) ? "conge" : /repos|rh\b/.test(n) ? "repos" : /malad|absen/.test(n) ? "absence" : null};
+}
+/* pauses d'une case importée : celles du PDF si la durée travaillée y est écrite, sinon la règle du restaurant */
+function pausesCase(emp, j) {
+  if (j.duree != null && j.pl.length) {
+    const amp = j.pl.reduce((s, x) => { let a = mins(x.debut), b = mins(x.fin); if (b <= a) b += 1440; return s + b - a; }, 0), tot = amp - j.duree;
+    if (tot >= 0 && tot <= 180) { if (j.pl.length === 1) return [tot]; const p1 = Math.round(tot / j.pl.length / 5) * 5; return j.pl.map((_, k) => k < j.pl.length - 1 ? p1 : tot - p1 * (j.pl.length - 1)); }
+  }
+  return pausesJour(emp, j.pl);
 }
 /* règle du restaurant : 40 min par service, donc 80 min en coupure ; service seul de moins de 5h sans pause ; extras plonge sans repas */
 const PAUSE_SERVICE = 40;
@@ -617,7 +643,7 @@ function pauseAutoFiche() {
 function apercuImport(r) {
   const lun = r.lundi || S.lun; S.imp = {r, lun};
   const head = '<tr><th>Salarié</th>' + JOURS.map((j, i) => '<th>' + j + ' ' + addDays(lun, i).getDate() + '</th>').join("") + '<th>Total</th></tr>';
-  const body = r.lignes.map(l => { let t = 0; const cells = l.jours.map(j => { if (j.pl.length) { const p = pausesJour(l.emp, j.pl); j.pl.forEach((x, k) => { t += worked({debut: x.debut, fin: x.fin, pause: p[k]}); }); return '<td>' + j.pl.map(x => fr(x.debut) + '–' + frF(x.fin)).join("<br>") + '<br><small style="color:var(--mut)">repas ' + p.reduce((a, b) => a + b, 0) + ' min</small></td>'; } return '<td style="color:var(--mut)">' + (j.abs ? ABS[j.abs] : "—") + '</td>'; }).join("");
+  const body = r.lignes.map(l => { let t = 0; const cells = l.jours.map(j => { if (j.pl.length) { const p = pausesCase(l.emp, j); j.pl.forEach((x, k) => { t += worked({debut: x.debut, fin: x.fin, pause: p[k]}); }); return '<td>' + j.pl.map(x => fr(x.debut) + '–' + frF(x.fin)).join("<br>") + '<br><small style="color:var(--mut)">pause ' + p.reduce((a, b) => a + b, 0) + ' min' + (j.duree != null ? ' (PDF)' : '') + '</small></td>'; } return '<td style="color:var(--mut)">' + (j.abs ? ABS[j.abs] : "—") + '</td>'; }).join("");
     return '<tr><td><b>' + esc(l.emp.prenom) + '</b>' + (norm(l.pdfNom) !== norm(l.emp.prenom) ? '<br><small style="color:var(--mut)">« ' + esc(l.pdfNom) + ' »</small>' : '') + '</td>' + cells + '<td><b>' + hhmm(t) + '</b></td></tr>'; }).join("");
   $("modal").innerHTML = '<div class="ov" data-a="close"><div class="md" role="dialog" aria-modal="true" aria-labelledby="ipt" style="max-width:980px;width:96vw"><div class="mh"><b id="ipt">Importer le planning du PDF</b><small>Semaine du ' + lun.toLocaleDateString("fr-FR", {day: "numeric", month: "long", year: "numeric"}) + (r.lundi ? "" : " (date non trouvée dans le PDF : semaine affichée)") + '</small></div><div class="mb"><div class="w2">' +
     (r.lignes.length ? '<div class="scroll"><table class="tb" style="min-width:760px">' + head + body + '</table></div>' : '<p style="color:var(--red);font-weight:700">Aucun salarié reconnu dans ce PDF.</p>') +
@@ -630,7 +656,7 @@ function appliqueImport() {
   const {r, lun} = S.imp, days = [...Array(7)].map((_, i) => iso(addDays(lun, i))), ids = new Set(r.lignes.map(l => l.emp.id));
   D.shifts = D.shifts.filter(s => !(ids.has(s.emp) && days.indexOf(s.date) >= 0));
   r.lignes.forEach(l => l.jours.forEach((j, i) => {
-    if (j.pl.length) { const p = pausesJour(l.emp, j.pl); j.pl.forEach((x, k) => D.shifts.push({id: uid(), emp: l.emp.id, date: days[i], debut: x.debut, fin: x.fin, pause: p[k], poste: l.emp.poste, repas: p[k] ? 1 : 0})); }
+    if (j.pl.length) { const p = pausesCase(l.emp, j); j.pl.forEach((x, k) => D.shifts.push({id: uid(), emp: l.emp.id, date: days[i], debut: x.debut, fin: x.fin, pause: p[k], poste: l.emp.poste, repas: p[k] ? 1 : 0})); }
     else if (j.abs) D.shifts.push({id: uid(), emp: l.emp.id, date: days[i], abs: j.abs, debut: "00:00", fin: "00:00", pause: 0});
   }));
   S.lun = lun; save(); $("modal").innerHTML = ""; render(); toast("Planning importé : " + r.lignes.length + " salariés.");
