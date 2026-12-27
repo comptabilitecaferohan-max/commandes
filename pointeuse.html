@@ -146,12 +146,13 @@ async function hache(pin) {
   const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("PIN:" + jeton + ":" + pin));
   return Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2, "0")).join("");
 }
-function aujourdHui() { return frDate(new Date()); }
+/* journée de service de 5h à 5h (un départ à 0h30 compte pour la veille) */
+function aujourdHui() { return frDate(new Date(Date.now() - 5 * 3600e3)); }
 function hhmm(d) { return pad2(d.getHours()) + ":" + pad2(d.getMinutes()); }
 /* dernier pointage du jour : celui du serveur, ou un pointage plus récent encore en attente sur la tablette */
 function dernierLocal(pin, dServeur) {
   let d = dServeur && S.cache && S.cache.jour === aujourdHui() ? dServeur : null;
-  S.file.forEach(p => { if (p.pin === pin && frDate(new Date(p.ts)) === aujourdHui()) d = {type: p.type, heure: hhmm(new Date(p.ts))}; });
+  S.file.forEach(p => { if (p.pin === pin && frDate(new Date(p.ts - 5 * 3600e3)) === aujourdHui()) d = {type: p.type, heure: hhmm(new Date(p.ts))}; });
   return d;
 }
 function majBarre() {
@@ -477,10 +478,6 @@ document.addEventListener("click", ev => {
     render();
   } else if (a === "type") {
     const d = K.emp.dernier;
-    if (d && d.type === "out" && t.dataset.t === "in" && d.heure) {
-      const [hh, mm] = d.heure.split(":").map(Number), n = new Date(), ecart = (n.getHours() * 60 + n.getMinutes()) - (hh * 60 + mm);
-      if (ecart >= 0 && ecart < 30) { K.msg = "Vous venez de pointer votre départ à " + fr(d.heure) + ". Une nouvelle arrivée n'est possible qu'après une vraie coupure (30 min minimum)."; render(); return; }
-    }
     if (d && d.type === t.dataset.t) { K.msg = (d.type === "in" ? "Vous avez déjà pointé votre arrivée à " + fr(d.heure) + ". Appuyez sur Départ en partant." : "Vous avez déjà pointé votre départ à " + fr(d.heure) + ". Appuyez sur Arrivée si vous reprenez (coupure)."); render(); return; }
     K.type = t.dataset.t; K.step = "signer"; K.msg = ""; render();
   }
