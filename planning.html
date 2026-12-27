@@ -546,6 +546,97 @@ function vRapport() {
     '<div class="card scroll"><table class="tb" style="min-width:' + (520 + weeks.length * 90) + 'px"><thead><tr><th>Employé</th>' + weeks.map(w => '<th>S' + weekNo(w) + '</th>').join("") + '<th>Total mois</th><th>Au-delà du contrat</th><th>Pauses</th><th>Repas</th><th>Absences</th></tr></thead><tbody>' + rows.map(r => r.html).join("") + '</tbody></table></div></div>';
 }
 
+/* ---------- export PDF du planning : vrai fichier PDF généré dans la page (téléchargement / partage) ---------- */
+const HW = {"n":[278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584,761,556,500,222,556,333,1000,556,556,333,1000,667,333,1000,500,611,500,500,222,222,333,333,350,556,1000,333,1000,500,333,944,500,500,667,278,333,556,556,556,556,260,556,333,737,370,556,584,333,737,333,400,584,333,333,333,556,537,278,333,333,365,556,834,834,834,611,667,667,667,667,667,667,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,500,556,556,556,556,278,278,278,278,556,556,556,556,556,556,556,584,611,556,556,556,556,500,556,500],"b":[278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584,761,556,500,278,556,500,1000,556,556,333,1000,667,333,1000,500,611,500,500,278,278,500,500,350,556,1000,333,1000,556,333,944,500,500,667,278,333,556,556,556,556,280,556,333,737,370,556,584,333,737,333,400,584,333,333,333,611,556,278,333,333,365,556,834,834,834,611,722,722,722,722,722,722,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,556,556,556,556,556,278,278,278,278,611,611,611,611,611,611,611,584,611,611,611,611,611,556,611,556]};
+const CP = {"€": 128, "‚": 130, "„": 132, "…": 133, "‘": 145, "’": 146, "“": 147, "”": 148, "•": 149, "–": 150, "—": 151, "œ": 156, "Œ": 140};
+const cpCode = ch => { const c = ch.charCodeAt(0); if (c >= 32 && c < 128) return c; if (c >= 160 && c < 256) return c; return CP[ch] || 63; };
+const txtW = (s, size, bold) => [...String(s)].reduce((a, ch) => a + ((bold ? HW.b : HW.n)[cpCode(ch) - 32] || 500), 0) * size / 1000;
+const pdfStr = s => "(" + [...String(s)].map(ch => { const c = cpCode(ch); const x = String.fromCharCode(c); return x === "(" || x === ")" || x === "\\" ? "\\" + x : x; }).join("") + ")";
+const rgb = h => { h = h.replace("#", ""); return [0, 2, 4].map(i => (parseInt(h.substr(i, 2), 16) / 255).toFixed(3)).join(" "); };
+function MiniPdf(W, H) {
+  const pages = []; let cur = null;
+  const o = {W, H, page() { cur = []; pages.push(cur); },
+    rect(x, y, w, h, fill, stroke) { cur.push((fill ? rgb(fill) + " rg " : "") + (stroke ? rgb(stroke) + " RG 0.5 w " : "") + x.toFixed(2) + " " + (H - y - h).toFixed(2) + " " + w.toFixed(2) + " " + h.toFixed(2) + " re " + (fill && stroke ? "B" : fill ? "f" : "S")); },
+    text(x, y, s, size, bold, color, align, maxW) {
+      s = String(s); if (maxW) while (s.length > 1 && txtW(s, size, bold) > maxW) s = s.slice(0, -2) + "…";
+      const w = txtW(s, size, bold), xx = align === "c" ? x - w / 2 : align === "r" ? x - w : x;
+      cur.push("BT /" + (bold ? "F2" : "F1") + " " + size.toFixed(2) + " Tf " + rgb(color || "#000000") + " rg " + xx.toFixed(2) + " " + (H - y).toFixed(2) + " Td " + pdfStr(s) + " Tj ET");
+    },
+    bytes() {
+      const objs = []; const add = s => { objs.push(s); return objs.length; };
+      add("<< /Type /Catalog /Pages 2 0 R >>"); add("PAGES");
+      add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
+      add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
+      const kids = pages.map(p => { const st = p.join("\n"); const c = add("<< /Length " + st.length + " >>\nstream\n" + st + "\nendstream"); return add("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + W + " " + H + "] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents " + c + " 0 R >>"); });
+      objs[1] = "<< /Type /Pages /Kids [" + kids.map(k => k + " 0 R").join(" ") + "] /Count " + kids.length + " >>";
+      let out = "%PDF-1.4\n%\xE2\xE3\xCF\xD3\n"; const off = [];
+      objs.forEach((s, i) => { off.push(out.length); out += (i + 1) + " 0 obj\n" + s + "\nendobj\n"; });
+      const xref = out.length;
+      out += "xref\n0 " + (objs.length + 1) + "\n0000000000 65535 f \n" + off.map(n => String(n).padStart(10, "0") + " 00000 n \n").join("") + "trailer\n<< /Size " + (objs.length + 1) + " /Root 1 0 R >>\nstartxref\n" + xref + "\n%%EOF";
+      const b = new Uint8Array(out.length); for (let i = 0; i < out.length; i++) b[i] = out.charCodeAt(i) & 255; return b;
+    }};
+  return o;
+}
+const COUL_PDF = {cuisine: ["#F6E3E6", "#4A0F1A"], pizza: ["#F7EBD3", "#6B4A10"], plonge: ["#E2F2F7", "#0B4A5C"], responsable: ["#F6E3E6", "#4A0F1A"], rang: ["#FFF6D6", "#5C4500"], bar: ["#E4F5E1", "#24521C"], commis: ["#E3EEFB", "#173F66"], repos: ["#EEEDEA", "#57534E"], conge: ["#E6F4EA", "#1B5E20"]};
+function planningPdf(k) {
+  const lun = S.lun, days = [...Array(7)].map((_, i) => addDays(lun, i)), wk = days.map(iso);
+  const navy = (getComputedStyle(document.documentElement).getPropertyValue("--navy") || "#5C1220").trim() || "#5C1220";
+  const W = 842, H = 595, M = 22, nameW = 128, totW = 50, dayW = (W - 2 * M - nameW - totW) / 7;
+  const ordre = (a, b) => (sansContrat(a) === sansContrat(b) ? 0 : a.type === "Cadre" ? -1 : b.type === "Cadre" ? 1 : 0) || a.prenom.localeCompare(b.prenom, "fr");
+  const blocs = [];
+  EQUIPES.filter(q => k === "tous" || k === q.k).forEach(q => {
+    const ks = q.groupes.map(g => g[0]), membres = D.emps.filter(e => ks.indexOf(groupeDe(e)) >= 0 && !estSorti(e, wk[0]));
+    if (!membres.length) return;
+    blocs.push({type: "eq", txt: q.nom.toUpperCase() + " · " + membres.length + " personnes"});
+    q.groupes.forEach(([g, lib]) => { const L = membres.filter(e => groupeDe(e) === g).sort(ordre); if (!L.length) return; blocs.push({type: "gr", txt: lib}); L.forEach(e => {
+      const cells = wk.map(ds => shiftsOf(e.id, ds)), tot = cells.flat().filter(s => !s.abs).reduce((a, s) => a + worked(s), 0);
+      blocs.push({type: "emp", e, cells, tot, n: Math.max(1, ...cells.map(c => c.length))});
+    }); });
+  });
+  const hauteur = (fs) => { const lh = fs * 1.25; return blocs.reduce((a, b) => a + (b.type === "emp" ? b.n * lh + 5 : b.type === "eq" ? fs + 8 : fs + 5), 0) + fs * 2 + 14 + fs + 10; };
+  let fs = 8.5; while (fs > 6 && hauteur(fs) > H - 2 * M - 34) fs -= 0.25;
+  const lh = fs * 1.25, pdf = MiniPdf(W, H);
+  const titre = "Planning " + RESTO + (k !== "tous" ? " · " + (k === "salle" ? "salle" : "cuisine") : "") + " · semaine " + weekNo(lun) + " · du " + days[0].toLocaleDateString("fr-FR", {day: "numeric", month: "long"}) + " au " + days[6].toLocaleDateString("fr-FR", {day: "numeric", month: "long", year: "numeric"});
+  let y;
+  const entete = () => {
+    pdf.page(); pdf.text(M, M + 12, titre, 13, true, navy); y = M + 24;
+    const hh = fs * 2 + 8; pdf.rect(M, y, W - 2 * M, hh, navy);
+    pdf.text(M + 6, y + hh / 2 + fs / 3, "Salarié", fs, true, "#FFFFFF");
+    days.forEach((d, i) => { const cx = M + nameW + dayW * i + dayW / 2; pdf.text(cx, y + fs + 3, JOURS[i], fs, true, "#FFFFFF", "c"); pdf.text(cx, y + 2 * fs + 4, pad(d.getDate()) + "/" + pad(d.getMonth() + 1), fs * 0.9, false, "#FFFFFF", "c"); });
+    pdf.text(W - M - totW / 2, y + hh / 2 + fs / 3, "Total", fs, true, "#FFFFFF", "c"); y += hh;
+  };
+  entete();
+  blocs.forEach(b => {
+    const h = b.type === "emp" ? b.n * lh + 5 : b.type === "eq" ? fs + 8 : fs + 5;
+    if (y + h > H - M - fs - 10) entete();
+    if (b.type === "eq") { pdf.rect(M, y, W - 2 * M, h, "#E9DFCC"); pdf.text(M + 6, y + h / 2 + fs / 3, b.txt, fs, true, navy); }
+    else if (b.type === "gr") { pdf.rect(M, y, W - 2 * M, h, "#F7F2E8"); pdf.text(M + 6, y + h / 2 + fs / 3, b.txt, fs * 0.9, true, "#6B6157"); }
+    else {
+      pdf.rect(M, y, W - 2 * M, h, null, "#E6D9BF");
+      pdf.text(M + 5, y + h / 2 + fs / 3 - (b.e.nom ? 0 : 0), b.e.prenom + (b.e.nom && !/^\(/.test(b.e.nom) ? " " + b.e.nom : ""), fs, true, "#1F1A17", null, nameW - 8);
+      b.cells.forEach((c, i) => {
+        const x = M + nameW + dayW * i; if (!c.length) return;
+        const s0 = c[0], col = COUL_PDF[s0.abs ? (s0.abs === "repos" ? "repos" : "conge") : s0.poste] || ["#F2F2F2", "#333333"];
+        pdf.rect(x + 1.5, y + 1.5, dayW - 3, h - 3, col[0]);
+        const lignes = c.map(s => s.abs ? ({repos: "Repos", conge: "CP"}[s.abs] || (ABS[s.abs] || "Absent").split(" ")[0]) : fr(s.debut).replace(/h00$/, "h") + "–" + frF(s.fin).replace(/h00$/, "h"));
+        const y0 = y + h / 2 - (lignes.length - 1) * lh / 2 + fs / 3;
+        lignes.forEach((t, j) => pdf.text(x + dayW / 2, y0 + j * lh, t, fs, false, col[1], "c", dayW - 6));
+      });
+      pdf.text(W - M - totW / 2, y + h / 2 + fs / 3, hhmm(b.tot), fs, true, "#1F1A17", "c");
+    }
+    y += h;
+  });
+  const fh = fs + 8; if (y + fh > H - M) entete();
+  pdf.rect(M, y, W - 2 * M, fh, "#F7F2E8"); pdf.text(M + 6, y + fh / 2 + fs / 3, "Présents", fs, true, "#1F1A17");
+  const ids = new Set(blocs.filter(b => b.type === "emp").map(b => b.e.id));
+  wk.forEach((ds, i) => { const sh = D.shifts.filter(s => s.date === ds && !s.abs && ids.has(s.emp)); pdf.text(M + nameW + dayW * i + dayW / 2, y + fh / 2 + fs / 3, new Set(sh.map(s => s.emp)).size + " pers. · " + hhmm(sh.reduce((a, s) => a + worked(s), 0)), fs * 0.95, false, "#1F1A17", "c"); });
+  return {bytes: pdf.bytes(), nom: "Planning " + RESTO + " - semaine " + weekNo(lun) + (k !== "tous" ? " - " + k : "") + ".pdf"};
+}
+function telechargePdf(bytes, nom) {
+  const blob = new Blob([bytes], {type: "application/pdf"});
+  try { const f = new File([blob], nom, {type: "application/pdf"}); if (navigator.canShare && navigator.canShare({files: [f]}) && matchMedia("(pointer:coarse)").matches) { navigator.share({files: [f], title: nom}).catch(() => {}); return; } } catch (e) {}
+  const url = URL.createObjectURL(blob), a = document.createElement("a"); a.href = url; a.download = nom; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
 /* ---------- import d'un planning PDF (lu dans la page, rien n'est envoyé ailleurs) ---------- */
 const PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@6.2.108/build/";
 const norm = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
@@ -852,8 +943,9 @@ document.addEventListener("click", ev => {
   else if (a === "empF") { S.empF = t.dataset.k; S.emp = null; render(); }
   else if (a === "printPl") {
     $("modal").innerHTML = '<div class="ov" data-a="close"><div class="md" role="dialog" aria-modal="true" aria-labelledby="prt" style="max-width:360px"><div class="mh"><b id="prt">Exporter le planning en PDF</b><small>Semaine ' + weekNo(S.lun) + '</small></div><div class="mb" style="grid-template-columns:1fr">' +
-      [["salle", "Salle seulement"], ["cuisine", "Cuisine seulement"], ["tous", "Tout le restaurant"]].map(([k, l]) => '<button class="btn' + (k === "tous" ? "" : " pri") + '" data-a="printGo" data-k="' + k + '" style="width:100%;min-height:52px">' + l + '</button>').join("") + '</div><div class="mf"><button class="btn" data-a="close">Annuler</button></div></div></div>';
+      [["salle", "Salle seulement"], ["cuisine", "Cuisine seulement"], ["tous", "Tout le restaurant"]].map(([k, l]) => '<button class="btn' + (k === "tous" ? "" : " pri") + '" data-a="pdfGo" data-k="' + k + '" style="width:100%;min-height:52px">⬇ ' + l + '</button>').join("") + '<p style="margin:4px 0 0;font-size:13px;color:var(--mut)">Le PDF se télécharge (sur téléphone : « Enregistrer dans Fichiers », WhatsApp, mail…).</p></div><div class="mf"><button class="btn" data-a="printGo" data-k="' + (S.eq || "tous") + '">🖨 Imprimer</button><button class="btn" data-a="close">Annuler</button></div></div></div>';
   }
+  else if (a === "pdfGo") { const k = t.dataset.k; try { const r = planningPdf(k); $("modal").innerHTML = ""; telechargePdf(r.bytes, r.nom); toast("PDF prêt : " + r.nom); } catch (e) { toast("Erreur PDF : " + e.message); } }
   else if (a === "printGo") {
     const avant = S.eq, k = t.dataset.k; $("modal").innerHTML = ""; S.eq = k; render();
     const t0 = document.title; document.title = "Planning Café Français - semaine " + weekNo(S.lun) + (k !== "tous" ? " - " + k : "");
