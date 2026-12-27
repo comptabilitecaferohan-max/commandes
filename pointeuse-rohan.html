@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Pointeuse – Le Café Rohan</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pointeuse">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#174063">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,500&display=swap" rel="stylesheet">
+<link rel="apple-touch-icon" href="pointeuse-rohan-icon.png">
+<link rel="manifest" href="pointeuse-rohan.webmanifest">
+<style>
+:root{--navy:#174063;--navy2:#1F5180;--or:#DA882B;--beige:#FFF6E8;--ink:#0E2740;--cuivre:#B8691F}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:radial-gradient(ellipse at 30% 40%,#1D4C74 0%,#174063 45%,#0F2D48 100%) fixed var(--navy);color:var(--beige);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+button,input{font:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.k{min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:calc(max(20px, env(safe-area-inset-top)) + 24px) 16px calc(24px + env(safe-area-inset-bottom));gap:10px;text-align:center}
+.brand{font-size:13px;letter-spacing:.22em;color:var(--or);font-weight:700}
+.logo-mini{width:66px;height:66px;flex:none;border-radius:3px;box-shadow:0 4px 14px rgba(0,0,0,.35);margin-bottom:2px}
+.logo{width:min(190px,22vh);height:auto;display:block;border-radius:4px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.hrow{display:flex;align-items:center;gap:18px;margin-top:14px}.hrow .aclock{width:110px!important;height:110px!important;margin:0!important}
+.hrow .clock{margin-top:0;text-align:left}.hrow .date{text-align:left}
+.brand2{font-family:"Cormorant Garamond",Georgia,serif;font-size:30px;font-weight:700;color:var(--beige);margin-top:-4px}
+.frame{position:fixed;top:calc(max(20px, env(safe-area-inset-top)) + 8px);left:calc(10px + env(safe-area-inset-left));right:calc(10px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));border:1.5px solid var(--or);border-radius:6px;pointer-events:none;opacity:.55}
+.aclock{width:210px;height:210px;margin:8px 0 0}
+.split{display:contents}.split>div{display:flex;flex-direction:column;align-items:center;gap:10px}
+@media (orientation:landscape) and (max-height:900px){.split{display:grid;grid-template-columns:1fr 1fr;align-items:center;width:100%;flex:1;gap:20px}.aclock{width:230px!important;height:230px!important}}
+@media (max-height:860px){.aclock{width:150px;height:150px;margin:2px 0 0}.pad{grid-template-columns:repeat(3,84px);gap:12px}.pad button{height:84px;font-size:32px}.q{margin:8px 0 2px}}
+.hello,.q{font-family:"Cormorant Garamond",Georgia,serif}
+.clock{font-size:34px;font-weight:700;line-height:1;margin-top:4px;font-variant-numeric:tabular-nums;color:var(--beige)}
+.date{color:#F2C58C;font-size:18px;text-transform:capitalize}
+.q{font-size:28px;font-weight:700;margin:16px 0 4px}
+.hello{font-size:40px;font-weight:800;margin:18px 0 0}
+.info{font-size:18px;color:#F2C58C;margin:2px 0}
+.dots{display:flex;gap:18px;margin:6px 0}
+.dots span{width:22px;height:22px;border-radius:50%;border:3px solid var(--beige)}
+.dots span.on{background:var(--or);border-color:var(--or)}
+.msg{min-height:26px;color:#FFB4A8;font-weight:700;font-size:18px}
+.pad{display:grid;grid-template-columns:repeat(3,96px);gap:14px}
+.pad button{height:96px;border-radius:50%;border:0;background:var(--beige);color:var(--ink);font-size:36px;font-weight:700;box-shadow:inset 0 0 0 2px var(--or)}
+.pad button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+.pad button:active,.pad button.hit{background:var(--or);color:#fff}
+button{touch-action:manipulation}
+.big{display:grid;grid-template-columns:1fr 1fr;gap:16px;width:min(620px,100%);margin-top:22px}
+.big button{min-height:130px;border-radius:22px;border:0;font-size:30px;font-weight:800;color:#fff;opacity:.75}
+.big button.exp{opacity:1;box-shadow:0 0 0 5px var(--beige)}
+.big button.off{opacity:1;background:#1D2B3A!important;color:rgba(255,255,255,.35);box-shadow:none}
+.big .in{background:#2F6B3A}.big .out{background:#C9711F}.big .ghost{background:var(--navy2);opacity:1;color:var(--beige)}
+.big.two button{min-height:80px;font-size:24px}
+.sig{width:min(900px,100%);aspect-ratio:5/2;background:#FFFDF8;border:2px solid var(--or);border-radius:16px;touch-action:none;margin-top:6px}
+.ok{font-size:110px;line-height:1;color:var(--or);margin-top:60px}
+.small{margin-top:auto;background:none;border:1.5px solid var(--or);color:#F2C58C;border-radius:12px;padding:10px 18px;font-size:15px;min-height:44px}
+.act{width:min(520px,100%);display:flex;flex-direction:column;gap:12px;margin-top:30px;text-align:left}
+.act label{font-size:15px;color:#F2C58C;font-weight:600;display:flex;flex-direction:column;gap:6px}
+.act input{font-size:22px;padding:12px 14px;border-radius:12px;border:2px solid var(--or);background:var(--beige);color:#111;text-transform:uppercase;letter-spacing:.06em;-webkit-user-select:text;user-select:text}
+.act button{min-height:60px;border-radius:14px;border:0;background:var(--or);color:var(--ink);font-size:20px;font-weight:800}
+.fh{width:min(900px,100%);background:var(--beige);color:var(--ink);border-radius:16px;padding:14px 16px;text-align:left;border:2px solid var(--or)}
+.fh table{width:100%;border-collapse:collapse;font-size:19px}.fh td,.fh th{padding:9px 6px;border-bottom:1px solid #E0D2B6}.fh th{font-size:14px;text-transform:uppercase;letter-spacing:.06em;color:var(--navy);text-align:left}
+.fh .n{text-align:right;font-variant-numeric:tabular-nums}.fh tr.tot td{border-top:2px solid var(--navy);border-bottom:0;font-weight:800;font-size:21px}.fh .rep{color:#6F7F92;font-style:italic}
+.fh input{font:inherit;font-size:18px;padding:8px 10px;border:1.5px solid var(--or);border-radius:10px;background:#FFFDF8;color:#111;width:100%;-webkit-user-select:text;user-select:text}.fh input.p{width:80px;text-align:right}
+.fh .note{font-size:14px;color:#A33;font-weight:700}
+.titre{font-family:"Cormorant Garamond",Georgia,serif;font-size:32px;font-weight:700;margin:6px 0 0}
+.bandeau{background:#2F6B3A;color:#fff;border-radius:12px;padding:8px 16px;font-weight:700;font-size:17px}
+.cards{width:min(900px,100%);display:flex;flex-direction:column;gap:10px;text-align:left}
+.cards h3{margin:14px 0 2px;color:var(--or);font-size:15px;letter-spacing:.12em;text-transform:uppercase}
+.card{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--navy2);border:1.5px solid var(--or);border-radius:14px;padding:14px 16px;color:var(--beige);font-size:18px;width:100%;text-align:left}
+.card small{display:block;color:#F2C58C;font-size:14px}.card b.t{font-size:22px}
+.pill{font-size:13px;font-weight:800;border-radius:99px;padding:4px 10px;background:var(--beige);color:var(--ink);white-space:nowrap}.pill.v{background:#2F6B3A;color:#fff}.pill.c{background:#B53A2A;color:#fff}.pill.s{background:var(--or)}
+.rowb{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;width:min(900px,100%)}.rowb button{flex:1;min-height:64px;border-radius:14px;border:0;font-size:20px;font-weight:800}
+.btn-ok{background:#2F6B3A;color:#fff}.btn-or{background:var(--or);color:var(--ink)}.btn-gh{background:var(--navy2);color:var(--beige);border:1.5px solid var(--or)!important}
+.tabs{display:flex;gap:6px;background:var(--navy2);border-radius:14px;padding:5px;width:min(900px,100%)}.tabs button{flex:1;min-height:50px;border:0;border-radius:10px;background:none;color:var(--beige);font-size:18px;font-weight:700}.tabs button.on{background:var(--beige);color:var(--ink)}
+.dnav{display:flex;gap:10px;align-items:center;justify-content:center;width:min(900px,100%)}.dnav button{min-width:56px;min-height:52px;border-radius:12px;border:1.5px solid var(--or);background:var(--navy2);color:var(--beige);font-size:24px;font-weight:800}
+.dnav input{font:inherit;font-size:20px;padding:10px 12px;border-radius:12px;border:2px solid var(--or);background:var(--beige);color:#111;min-height:52px}
+.dnav .auj{font-size:16px;padding:0 14px}
+.jr{display:grid;grid-template-columns:1.3fr 2fr auto;gap:10px;align-items:center;background:var(--beige);color:var(--ink);border-radius:14px;padding:12px 16px;text-align:left;border-left:8px solid #6F7F92}
+.jr.pres{border-left-color:#2F6B3A}.jr .nm{font-size:20px;font-weight:800}.jr .st{font-size:13px;font-weight:800;color:#2F6B3A}.jr .st.parti{color:#6F7F92}
+.jr .pl{font-size:18px;font-variant-numeric:tabular-nums}.jr .pl span{display:inline-block;margin-right:14px}.jr .tot{font-size:22px;font-weight:800;text-align:right}.jr .an{grid-column:1/-1;font-size:14px;color:#A33;font-weight:700}
+.jr{grid-template-columns:1.3fr 2fr auto auto}
+.jr .act{display:flex;flex-direction:row;gap:8px;align-items:center}.jr .act button{width:auto;margin:0;min-height:48px;border-radius:12px;border:0;padding:0 14px;font-size:16px;font-weight:800;touch-action:manipulation}
+.jr .act .dep{background:#C9711F;color:#fff}.jr .act .plus{background:none;border:1.5px solid #6F7F92;color:var(--ink)}
+.ajout{display:flex;flex-direction:column;gap:16px;width:min(560px,100%);margin-top:10px}
+.ajout label{display:flex;flex-direction:column;gap:6px;font-size:16px;color:#F2C58C;text-align:left}
+.ajout select,.ajout input{font:inherit;font-size:26px;padding:12px 14px;border-radius:12px;border:2px solid var(--or);background:var(--beige);color:#111;min-height:60px}
+.ed{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;width:min(980px,100%);align-items:start;margin-top:6px}
+.edl{display:flex;flex-direction:column;gap:12px}
+.pli{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:stretch}
+.hb{border:2px solid rgba(218,136,43,.5);background:var(--navy2);color:var(--beige);border-radius:16px;padding:8px 12px;text-align:left;touch-action:manipulation;width:auto;margin:0}
+.hb small{display:block;font-size:13px;color:#F2C58C;font-weight:700;letter-spacing:.04em}
+.hb b{display:block;font-size:38px;font-variant-numeric:tabular-nums;font-weight:800;line-height:1.15}
+.hb.vide b{color:rgba(255,246,232,.35)}.hb.mod{border-color:#DA882B}.hb.sel{border-color:#DA882B;background:var(--beige);color:var(--ink);box-shadow:0 0 0 3px #DA882B}
+.hb.sel small{color:#6F7F92}
+.pli .x{width:52px;margin:0;border-radius:14px;border:1.5px solid rgba(218,136,43,.5);background:none;color:#F2C58C;font-size:22px}
+.addpl{background:none;border:1.5px dashed rgba(218,136,43,.7);color:#F2C58C;border-radius:14px;min-height:56px;font-size:17px;font-weight:700;width:100%;margin:0}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:12px}.seg button{min-height:64px;border-radius:14px;border:2px solid var(--or);background:var(--navy2);color:var(--beige);font-size:22px;font-weight:800}
+.seg button.on.in{background:#2F6B3A;border-color:#2F6B3A;color:#fff}.seg button.on.out{background:#C9711F;border-color:#C9711F;color:#fff}
+.resume{display:flex;gap:10px;width:min(900px,100%)}.resume div{flex:1;background:var(--navy2);border:1.5px solid var(--or);border-radius:14px;padding:10px;font-size:14px;color:#F2C58C}.resume b{display:block;font-size:28px;color:var(--beige)}
+.afaire{width:min(620px,100%);margin-top:14px;min-height:72px;border-radius:18px;border:0;background:var(--or);color:var(--ink);font-size:22px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:12px;box-shadow:0 0 0 4px rgba(255,246,232,.35)}.afaire small{display:block;font-size:14px;font-weight:600}
+.big.trois{grid-template-columns:1fr 1fr 1fr;width:min(860px,100%)}.big .hv{background:var(--or);color:var(--ink);opacity:1;font-size:24px;line-height:1.15}.big .hv small{display:block;font-size:14px;font-weight:700;margin-top:4px}
+.rowb .acc{background:#2F6B3A;color:#fff}.rowb .ref{background:#B53A2A;color:#fff}
+.motif{width:min(900px,100%);min-height:170px;font:inherit;font-size:20px;padding:14px;border-radius:14px;border:2px solid var(--or);background:#FFFDF8;color:#111;-webkit-user-select:text;user-select:text;resize:vertical}
+.resp{position:fixed;right:22px;bottom:20px;background:none;border:1px solid rgba(218,136,43,.6);color:#DA882B;border-radius:10px;padding:8px 14px;font-size:14px}
+.wait{font-size:18px;color:#F2C58C;margin-top:30px}
+.syncb{position:fixed;left:22px;bottom:20px;display:flex;align-items:center;gap:10px;font-size:14px;color:#F2C58C}
+.syncb button{background:none;border:1px solid rgba(218,136,43,.6);color:#DA882B;border-radius:10px;padding:8px 14px;font-size:14px;touch-action:manipulation}
+.syncb button.tourne{opacity:.6}
+.syncb .att{color:#FFB4A8;font-weight:700}
+</style>
+</head>
+<body>
+<div class="frame" aria-hidden="true"></div>
+<main id="app" class="k" aria-live="polite"></main>
+<script>
+{
+/* Adresse du serveur de la pointeuse (Google Apps Script) */
+const API_URL = "https://script.google.com/macros/s/AKfycbx9-HbBSIhGzC0uCs4p-qIYGncwl9rbsVyPLT1VFijR2itoz00HufAonTVvVUoI-63i/exec";
+const TOK = "pointeuse-rohan-jeton";
+const $ = id => document.getElementById(id);
+const pad2 = n => String(n).padStart(2, "0");
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const fr = s => String(s || "").replace(":", "h");
+let jeton = ""; try { jeton = localStorage.getItem(TOK) || ""; } catch (e) {}
+const K = {step: jeton ? "pin" : "activer", code: "", emp: null, type: null, msg: "", busy: false};
+let timer = null;
+
+function api(fn, args) {
+  return fetch(API_URL, {method: "POST", credentials: "omit", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify(Object.assign({fn: fn, jeton: jeton}, args || {}))})
+    .then(r => r.json()).then(j => {
+      if (j.ok) return j.data;
+      if (/^TABLETTE:/.test(j.error)) { try { localStorage.removeItem(TOK); } catch (e) {} jeton = ""; reset("activer", j.error.replace(/^TABLETTE:\s*/, "")); throw new Error("stop"); }
+      throw new Error(j.error || "Erreur");
+    });
+}
+/* ---------- Synchronisation en arrière-plan ---------- */
+const CACHE = "pointeuse-rohan-cache", FILE = "pointeuse-rohan-file";
+const lire = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
+const ecrire = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+const S = {cache: lire(CACHE, null), file: lire(FILE, []), enCours: false, erreur: "", essaisPin: 0, bloqueJusqua: 0};
+async function hache(pin) {
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("PIN:" + jeton + ":" + pin));
+  return Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2, "0")).join("");
+}
+/* journée de service de 5h à 5h (un départ à 0h30 compte pour la veille) */
+function aujourdHui() { return frDate(new Date(Date.now() - 5 * 3600e3)); }
+function hhmm(d) { return pad2(d.getHours()) + ":" + pad2(d.getMinutes()); }
+/* dernier pointage du jour : celui du serveur, ou un pointage plus récent encore en attente sur la tablette */
+function dernierLocal(pin, dServeur) {
+  let d = dServeur && S.cache && S.cache.jour === aujourdHui() ? dServeur : null;
+  S.file.forEach(p => { if (p.pin === pin && frDate(new Date(p.ts - 5 * 3600e3)) === aujourdHui()) d = {type: p.type, heure: hhmm(new Date(p.ts))}; });
+  return d;
+}
+function majBarre() {
+  const el = document.getElementById("syncb"); if (!el) return;
+  el.innerHTML = barreSync();
+}
+function barreSync() {
+  const n = S.file.length, c = S.cache;
+  const etat = S.enCours ? "Synchronisation…" : n ? '<span class="att">' + n + ' pointage' + (n > 1 ? "s" : "") + ' en attente d\'envoi</span>' :
+    S.erreur ? '<span class="att">Hors ligne</span>' : c && c.le ? "À jour à " + hhmm(new Date(c.le)) : "Pas encore synchronisée";
+  return '<button data-a="sync" class="' + (S.enCours ? "tourne" : "") + '">⟳ Synchroniser</button><span>' + etat + '</span>';
+}
+let syncAttente = null;
+async function synchro(manuel) {
+  if (!jeton) return;
+  if (S.enCours) { if (manuel) syncAttente = true; return; }
+  S.enCours = true; majBarre();
+  try {
+    do {
+      const lot = S.file.slice(0, 5);
+      const d = await api("sync", {envoi: lot, maintenant: Date.now()});
+      const fait = new Set(d.recus.concat(d.refus.map(x => x.id)));
+      S.file = lire(FILE, []).filter(p => !fait.has(p.id)); ecrire(FILE, S.file);
+      if (d.refus.length) console.warn("Pointages refusés par le serveur", d.refus);
+      S.cache = {employes: d.employes, jour: d.jour, le: Date.now()}; ecrire(CACHE, S.cache);
+      S.erreur = "";
+      if (!lot.length || !fait.size) break;
+    } while (S.file.length);
+  } catch (e) { if (e.message !== "stop") S.erreur = e.message || "Hors ligne"; }
+  S.enCours = false; majBarre();
+  if (syncAttente) { syncAttente = false; synchro(); }
+}
+function reset(step, msg) { Object.assign(K, {fromChoix: false, step: step || (jeton ? "pin" : "activer"), code: "", emp: null, type: null, msg: msg || "", busy: false}); render(); }
+function touch() { clearTimeout(timer); if (K.step !== "pin" && K.step !== "activer") timer = setTimeout(() => { K.adm = ""; reset(); }, /^adm/.test(K.step) ? 240000 : /^f/.test(K.step) ? 150000 : 45000); }
+function horloge(n) {
+  const m = n.getMinutes(), h = (n.getHours() % 12) + m / 60;
+  const ticks = Array.from({length: 12}, (_, i) => { const a = i * 30 * Math.PI / 180, r1 = i % 3 ? 82 : 76, r2 = 90; return '<line x1="' + (100 + r1 * Math.sin(a)).toFixed(1) + '" y1="' + (100 - r1 * Math.cos(a)).toFixed(1) + '" x2="' + (100 + r2 * Math.sin(a)).toFixed(1) + '" y2="' + (100 - r2 * Math.cos(a)).toFixed(1) + '" stroke="#174063" stroke-width="' + (i % 3 ? 2.5 : 5) + '" stroke-linecap="round"/>'; }).join("");
+  const nums = [["XII", 100, 56], ["III", 144, 106], ["VI", 100, 156], ["IX", 56, 106]].map(x => '<text x="' + x[1] + '" y="' + x[2] + '" text-anchor="middle" font-family="Cormorant Garamond,Georgia,serif" font-size="20" font-weight="700" fill="#174063">' + x[0] + '</text>').join("");
+  return '<svg class="aclock" viewBox="0 0 200 200" role="img" aria-label="Horloge : ' + pad2(n.getHours()) + ' heures ' + pad2(m) + '">' +
+    '<circle cx="100" cy="100" r="97" fill="#DA882B"/><circle cx="100" cy="100" r="92" fill="#FFF6E8"/><circle cx="100" cy="100" r="92" fill="none" stroke="#174063" stroke-width="1.5"/>' + ticks + nums +
+    '<line x1="100" y1="100" x2="100" y2="54" stroke="#0E2740" stroke-width="7" stroke-linecap="round" transform="rotate(' + (h * 30).toFixed(1) + ' 100 100)"/>' +
+    '<line x1="100" y1="100" x2="100" y2="28" stroke="#174063" stroke-width="4" stroke-linecap="round" transform="rotate(' + (m * 6) + ' 100 100)"/>' +
+    '<circle cx="100" cy="100" r="7" fill="#DA882B" stroke="#0E2740" stroke-width="2"/></svg>';
+}
+function clock() {
+  const n = new Date();
+  return '<img class="logo" src="logo-rohan.png" alt="Le Café Rohan">' + horloge(n) + '<div class="clock">' + pad2(n.getHours()) + 'h' + pad2(n.getMinutes()) + '</div><div class="date">' + n.toLocaleDateString("fr-FR", {weekday: "long", day: "numeric", month: "long"}) + '</div>';
+}
+const JOURS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
+const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+const hm = n => { n = Math.round(+n || 0); return Math.floor(n / 60) + "h" + pad2(n % 60); };
+function semaine(lundi) {
+  const [d, m, y] = lundi.split("/").map(Number), a = new Date(y, m - 1, d, 12), b = new Date(a.getTime() + 6 * 864e5);
+  return "du lundi " + a.getDate() + (a.getMonth() !== b.getMonth() ? " " + MOIS[a.getMonth()] : "") + " au dimanche " + b.getDate() + " " + MOIS[b.getMonth()] + " " + b.getFullYear();
+}
+function plagesMin(s) {
+  let w = 0;
+  for (const p of String(s || "").split(/[,;\n]+/)) {
+    const t = p.trim(); if (!t) continue;
+    const m = /^(\d{1,2})[:h](\d{2})\s*(?:-|–|à)\s*(\d{1,2})[:h](\d{2})$/.exec(t); if (!m) return null;
+    let a = +m[1] * 60 + +m[2], b = +m[3] * 60 + +m[4]; if (b <= a) b += 1440; w += b - a;
+  }
+  return w;
+}
+function tableFeuille(f) {
+  const j = f.det.jours || [];
+  return '<div class="fh"><table><tr><th>Jour</th><th>Horaires</th><th class="n">Pause</th><th class="n">Heures</th></tr>' +
+    j.map((x, i) => '<tr><td><b>' + JOURS[i] + '</b> ' + esc(x.date.slice(0, 5)) + '</td>' + (x.plages ? '<td>' + esc(x.plages).replace(/-00:00/g, "-24:00").replace(/-/g, " – ") + '</td><td class="n">' + x.pause + ' min</td><td class="n"><b>' + hm(x.travail) + '</b></td>' : '<td class="rep" colspan="3">' + (x.note ? esc(x.note) : 'Repos') + '</td>') + '</tr>').join("") +
+    '<tr class="tot"><td colspan="2">Total semaine · ' + j.filter(x => x.plages).length + ' jours</td><td class="n">' + hm(f.det.pauses) + '</td><td class="n">' + hm(f.det.total) + '</td></tr></table></div>';
+}
+function tabs(on) { return '<div class="tabs" role="tablist"><button role="tab" class="' + (on === "jour" ? "on" : "") + '" data-a="tabjour">Journée</button><button role="tab" class="' + (on === "feuilles" ? "on" : "") + '" data-a="tabfeuilles">Feuilles d\'heures</button></div>'; }
+function frDate(d) { return pad2(d.getDate()) + "/" + pad2(d.getMonth() + 1) + "/" + d.getFullYear(); }
+function chargeJour(date) {
+  const go = () => adminCall("adminJour", {date: date}, d => { K.jour = d; K.step = "adm-jour"; });
+  if (S.file.length) { K.busy = true; render(); synchro().then(() => { K.busy = false; go(); }); } else go();
+}
+function decale(n) { const [d, m, y] = K.jour.date.split("/").map(Number); chargeJour(frDate(new Date(y, m - 1, d + n, 12))); }
+function adminCall(fn, args, then) {
+  K.busy = true; K.msg = ""; render();
+  api(fn, Object.assign({admin: K.adm}, args || {})).then(d => { K.busy = false; then(d); render(); },
+    e => { if (e.message !== "stop") { K.busy = false; K.msg = e.message; if (/responsable incorrect/.test(e.message)) { K.adm = ""; K.code = ""; K.step = "adm-code"; } render(); } });
+}
+function render() {
+  if (!K.silent) touch();
+  let h = "";
+  if (K.step === "activer") {
+    h = clock() + '<div class="act"><p class="q" style="text-align:center">Activer cette tablette</p>' +
+      '<label>Code d\'activation<input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX"></label>' +
+      '<label>Nom de la tablette<input id="nom" autocomplete="off" value="Tablette Café Rohan" style="text-transform:none"></label>' +
+      '<div class="msg" role="alert">' + esc(K.msg) + '</div><button data-a="activer">' + (K.busy ? "Activation…" : "Activer") + '</button></div>';
+  } else if (K.step === "pin") {
+    h = '<div class="split"><div>' + clock() + '</div><div><p class="q">Tapez votre code à 4 chiffres</p>' +
+      '<div class="dots" aria-label="' + K.code.length + ' chiffres saisis">' + [0, 1, 2, 3].map(i => '<span class="' + (i < K.code.length ? "on" : "") + '"></span>').join("") + '</div>' +
+      '<div class="msg" role="alert">' + esc(K.busy ? "" : K.msg) + '</div>' + (K.busy ? '<div class="wait">Un instant…</div>' :
+      '<div class="pad">' + ["1", "2", "3", "4", "5", "6", "7", "8", "9", "C", "0", "⌫"].map(k => '<button data-a="key" data-k="' + k + '" aria-label="' + (k === "C" ? "Effacer" : k === "⌫" ? "Retour" : k) + '">' + k + '</button>').join("") + '</div>') + '</div></div><div class="syncb" id="syncb">' + barreSync() + '</div><button class="resp" data-a="resp">Responsable</button>';
+  } else if (K.step === "choix") {
+    const d = K.emp.dernier, attendu = d && d.type === "in" ? "out" : "in";
+    h = '<div class="split"><div>' + clock() + '</div><div><p class="hello">Bonjour ' + esc(K.emp.prenom) + '</p>' +
+      (d ? '<p class="info">Dernier pointage aujourd\'hui : ' + (d.type === "in" ? "arrivée" : "départ") + ' à ' + fr(d.heure) + '</p>' : '<p class="info">Pas encore de pointage aujourd\'hui</p>') +
+      '<div class="big' + (K.emp.feuille ? ' trois' : '') + '"><button class="in' + (attendu === "in" ? " exp" : " off") + '" data-a="type" data-t="in">Arrivée</button><button class="out' + (attendu === "out" ? " exp" : " off") + '" data-a="type" data-t="out">Départ</button>' + (K.emp.feuille ? '<button class="hv" data-a="voirfeuille">Heures à valider<small>Semaine du ' + K.emp.feuille.semaine.slice(0, 5) + '</small></button>' : '') + '</div>' +
+      '<div class="msg" role="alert">' + esc(K.msg) + '</div><button class="small" data-a="annuler" style="margin-top:18px">Ce n\'est pas moi</button></div></div>';
+  } else if (K.step === "signer") {
+    h = '<p class="hello">' + esc(K.emp.prenom) + ' · ' + (K.type === "in" ? "Arrivée" : "Départ") + '</p><p class="q">Signez avec le doigt dans le cadre</p>' +
+      '<canvas id="sig" class="sig" width="900" height="360" aria-label="Zone de signature"></canvas><div class="msg" role="alert">' + esc(K.msg) + '</div>' +
+      (K.busy ? '<div class="wait">Enregistrement…</div>' : '<div class="big two"><button class="ghost" data-a="effacer">Effacer</button><button class="in exp" data-a="valider">Valider</button></div><button class="small" data-a="annuler">Annuler</button>');
+  } else if (K.step === "feuille") {
+    const f = K.emp.feuille;
+    h = (K.fromChoix ? '' : '<div class="bandeau">✓ Arrivée enregistrée à ' + fr(K.heure) + '</div>') + '<p class="titre">' + esc(K.emp.prenom) + ', votre feuille d\'heures est à signer</p><p class="info">Semaine ' + semaine(f.semaine) + ' · vérifiez vos heures</p>' +
+      tableFeuille(f) + '<div class="msg" role="alert">' + esc(K.msg) + '</div>' + (K.busy ? '<div class="wait">Un instant…</div>' :
+      '<div class="rowb"><button class="ref" data-a="refuser">✕ Refuser</button><button class="acc" data-a="fsign">✓ Accepter et signer</button></div><button class="small" data-a="plustard" style="margin-top:14px">Plus tard</button>');
+  } else if (K.step === "refus") {
+    h = '<p class="titre">Pourquoi refusez-vous ces heures ?</p><p class="info">Semaine ' + semaine(K.emp.feuille.semaine) + ' · votre responsable verra votre message</p>' +
+      '<textarea id="motif" class="motif" maxlength="500" placeholder="Ex. : mardi je suis parti à 23h30, pas à 21h00">' + esc(K.motif || "") + '</textarea><div class="msg" role="alert">' + esc(K.msg) + '</div>' +
+      (K.busy ? '<div class="wait">Envoi…</div>' : '<div class="rowb"><button class="btn-gh" data-a="refretour">Retour</button><button class="ref" data-a="contester">Envoyer le refus</button></div>');
+  } else if (K.step === "fsigner") {
+    h = '<p class="titre">Feuille d\'heures · ' + esc(K.emp.prenom) + '</p><p class="info">Semaine ' + semaine(K.emp.feuille.semaine) + ' · total ' + hm(K.emp.feuille.det.total) + '</p><p class="q">Lu et approuvé — signez dans le cadre</p>' +
+      '<canvas id="sig" class="sig" width="900" height="360" aria-label="Zone de signature"></canvas><div class="msg" role="alert">' + esc(K.msg) + '</div>' +
+      (K.busy ? '<div class="wait">Enregistrement de la feuille signée…</div>' : '<div class="big two"><button class="ghost" data-a="effacer">Effacer</button><button class="in exp" data-a="fvalider">Valider</button></div><button class="small" data-a="fretour">Retour</button>');
+  } else if (K.step === "ffini") {
+    h = '<div class="ok">✓</div><p class="hello">' + (K.fres === "contestee" ? "Refus envoyé" : "Heures acceptées et signées") + '</p><p class="info">' + (K.fres === "contestee" ? "Votre responsable va revoir vos heures avec vous." : "Merci " + esc(K.emp.prenom) + ", bon service !") + '</p>';
+  } else if (K.step === "adm-code") {
+    h = '<div class="split"><div>' + clock() + '</div><div><p class="q">Code responsable</p>' +
+      '<div class="dots" aria-label="' + K.code.length + ' chiffres saisis">' + [0, 1, 2, 3].map(i => '<span class="' + (i < K.code.length ? "on" : "") + '"></span>').join("") + '</div>' +
+      '<div class="msg" role="alert">' + esc(K.busy ? "" : K.msg) + '</div>' + (K.busy ? '<div class="wait">Vérification…</div>' :
+      '<div class="pad">' + ["1", "2", "3", "4", "5", "6", "7", "8", "9", "C", "0", "⌫"].map(k => '<button data-a="akey" data-k="' + k + '" aria-label="' + (k === "C" ? "Effacer" : k === "⌫" ? "Retour" : k) + '">' + k + '</button>').join("") + '</div>') +
+      '<button class="small" data-a="annuler" style="margin-top:18px">Annuler</button></div></div>';
+  } else if (K.step === "adm-jour") {
+    const J = K.jour || {date: "", salaries: []}, [dd, mm, yy] = (J.date || "01/01/2000").split("/"), iso = yy + "-" + mm + "-" + dd;
+    const L = J.salaries, tot = L.reduce((a, x) => a + x.total, 0), jd = new Date(+yy, +mm - 1, +dd, 12);
+    h = tabs("jour") + '<div class="dnav"><button data-a="jprev" aria-label="Jour précédent">‹</button><input type="date" id="jdate" value="' + iso + '" aria-label="Choisir une date"><button data-a="jnext" aria-label="Jour suivant">›</button><button class="auj" data-a="jauj">Aujourd\'hui</button></div>' +
+      '<p class="titre" style="text-transform:capitalize">' + jd.toLocaleDateString("fr-FR", {weekday: "long", day: "numeric", month: "long", year: "numeric"}) + '</p>' +
+      '<div class="msg" role="alert">' + esc(K.msg) + '</div>' + (K.busy ? '<div class="wait">Chargement…</div>' :
+      '<div class="resume"><div><b>' + L.length + '</b>salariés ont pointé</div><div><b>' + J.presents + '</b>encore présents</div><div><b>' + hm(tot) + '</b>heures au total</div></div><div class="cards">' +
+      (L.length ? L.map(x => '<div class="jr' + (x.present ? " pres" : "") + '"><div><div class="nm">' + esc(x.nom) + '</div><div class="st' + (x.present ? "" : " parti") + '">' + (x.present ? "● EN SERVICE" : "PARTI") + '</div></div>' +
+        '<div class="pl">' + x.plages.map(p => '<span>' + (p.de ? fr(p.de) : "?") + ' → ' + (p.a ? fr(p.a) : p.enCours ? "<i>en cours</i>" : "?") + '</span>').join("") + '</div><div class="tot">' + hm(x.total) + '</div>' +
+        '<div class="act">' + (x.pin && (x.present || x.plages.some(p => p.de && !p.a)) ? '<button class="dep" data-a="eddep" data-p="' + x.pin + '">Dépointer</button>' : '') +
+        (x.pin ? '<button class="plus" data-a="edouvre" data-p="' + x.pin + '">Modifier</button>' : '') + '</div>' +
+        (x.anomalies.length ? '<div class="an">⚠ ' + esc(x.anomalies.join(" ; ")) + '</div>' : '') + '</div>').join("") : '<p class="info" style="text-align:center">Personne n\'a pointé ce jour-là.</p>') + '</div><div class="rowb"><button class="btn-gh" data-a="ajplus">+ Ajouter un pointage oublié</button></div>') +
+      '<button class="small" data-a="admquit" style="margin-top:16px">Quitter l\'espace responsable</button>';
+  } else if (K.step === "adm-ajout") {
+    const A = K.aj, J = K.jour, emps = (J && J.employes) || [];
+    h = '<p class="titre">Pointage oublié</p><p class="info">Journée du ' + esc(J.date) + ' · choisissez le salarié</p><div class="ajout">' +
+      '<label>Salarié<select id="ajpin"><option value="">— choisir —</option>' + emps.map(e => '<option value="' + e.pin + '">' + esc(e.nom) + '</option>').join("") + '</select></label>' +
+      '<div class="msg" role="alert">' + esc(K.msg) + '</div><div class="rowb"><button class="btn-gh" data-a="ajannule">Annuler</button><button class="acc" data-a="ajsuite">Continuer</button></div></div>';
+  } else if (K.step === "adm-edit") {
+    const E = K.ed, vue = (i, k) => { const sel = E.sel && E.sel.i === i && E.sel.k === k, v = sel && E.buf ? fmtBuf(E.buf) : E.pl[i][k];
+      return '<button class="hb' + (sel ? " sel" : "") + (v ? "" : " vide") + (E.pl[i][k] !== E.pl[i][k + "0"] ? " mod" : "") + '" data-a="edsel" data-i="' + i + '" data-k="' + k + '"><small>' + (k === "de" ? "ARRIVÉE" : "DÉPART") + '</small><b>' + (sel && E.buf ? (E.buf + "____").slice(0, 4).replace(/^(..)(..)$/, "$1h$2") : v ? fr(v) : "--h--") + '</b></button>'; };
+    h = '<p class="titre">' + esc(E.nom) + '</p><p class="info">Journée du ' + esc(K.jour.date) + ' · touchez une heure puis tapez-la (ex. 1 2 0 0 pour 12h00) · C efface une heure, ✕ supprime la ligne</p>' +
+      '<div class="ed"><div class="edl">' + E.pl.map((p, i) => '<div class="pli">' + vue(i, "de") + vue(i, "a") + '<button class="x" data-a="edsuppr" data-i="' + i + '" aria-label="Supprimer cette ligne">✕</button>' + '</div>').join("") +
+      '<button class="addpl" data-a="edplus">+ Ajouter une plage (coupure)</button></div>' +
+      '<div class="pad">' + ["1", "2", "3", "4", "5", "6", "7", "8", "9", "C", "0", "⌫"].map(k => '<button data-a="ekey" data-k="' + k + '" aria-label="' + (k === "C" ? "Effacer" : k === "⌫" ? "Retour" : k) + '">' + k + '</button>').join("") + '</div></div>' +
+      '<div class="msg" role="alert">' + esc(K.msg) + '</div>' + (K.busy ? '<div class="wait">Enregistrement…</div>' :
+      '<div class="rowb" style="width:min(560px,100%)"><button class="btn-gh" data-a="ajannule">Annuler</button><button class="acc" data-a="edok">Enregistrer</button></div>');
+  } else if (K.step === "adm-liste") {
+    const F = K.feuilles || [], grp = (st, tit, cls) => { const l = F.filter(x => x.statut === st); return l.length ? '<h3>' + tit + ' (' + l.length + ')</h3>' + l.map(x => '<button class="card" data-a="admouvrir" data-r="' + x.row + '"><span><b class="t">' + esc(x.salarie) + '</b><small>Semaine ' + semaine(x.semaine) + (x.motif ? ' · « ' + esc(x.motif) + ' »' : '') + '</small></span><span><b>' + esc(x.total) + '</b> <span class="pill ' + cls + '">' + st + '</span></span></button>').join("") : ""; };
+    h = tabs("feuilles") + '<p class="titre">Feuilles d\'heures</p><p class="info">Préparez la semaine, vérifiez et corrigez les heures, puis validez. Chaque salarié signe sa feuille à son prochain pointage d\'arrivée.</p>' +
+      '<div class="msg" role="alert">' + esc(K.msg) + '</div>' + (K.busy ? '<div class="wait">Un instant…</div>' :
+      '<div class="rowb"><button class="btn-or" data-a="admprep">Préparer la semaine dernière</button></div><div class="cards">' +
+      (grp("refusée", "Refusées", "c") + grp("contestée", "Refusées", "c") + grp("à valider", "À valider", "") + grp("validée", "Validées, en attente de signature", "v") + grp("signée", "Signées", "s") || '<p class="info" style="text-align:center">Aucune feuille pour l\'instant.</p>') + '</div>') +
+      '<button class="small" data-a="admquit" style="margin-top:16px">Quitter l\'espace responsable</button>';
+  } else if (K.step === "adm-detail") {
+    const f = K.cur, signee = f.statut === "signée";
+    h = '<p class="titre">' + esc(f.salarie) + '</p><p class="info">Semaine ' + semaine(f.semaine) + ' · <span class="pill ' + ({"validée": "v", "contestée": "c", "refusée": "c", "signée": "s"}[f.statut] || "") + '">' + f.statut + '</span></p>' +
+      (signee ? tableFeuille(f) + (f.pdf ? '<p class="info">Signée le ' + esc(f.signeLe) + ' · <a href="' + esc(f.pdf) + '" target="_blank" rel="noopener" style="color:var(--or)">Ouvrir le PDF</a></p>' : '') :
+      '<div class="fh"><table><tr><th>Jour</th><th>Horaires (ex. 12:00-15:00, 19:00-23:30)</th><th class="n">Pause (min)</th><th class="n">Heures</th></tr>' +
+      f.det.jours.map((x, i) => '<tr><td><b>' + JOURS[i] + '</b> ' + esc(x.date.slice(0, 5)) + (x.note ? '<div class="note">⚠ ' + esc(x.note) + '</div>' : '') + '</td><td><input data-j="' + i + '" data-f="plages" value="' + esc(x.plages) + '" placeholder="Repos"></td><td class="n"><input class="p" data-j="' + i + '" data-f="pause" inputmode="numeric" value="' + (x.plages ? x.pause : "") + '"></td><td class="n" id="t' + i + '"></td></tr>').join("") +
+      '<tr class="tot"><td colspan="2">Total semaine</td><td class="n" id="tp"></td><td class="n" id="tt"></td></tr></table></div>') +
+      '<div class="msg" role="alert">' + esc(K.msg) + '</div>' + (K.busy ? '<div class="wait">Enregistrement…</div>' :
+      '<div class="rowb"><button class="btn-gh" data-a="admretour">Retour</button>' + (signee ? '' : '<button class="btn-ok" data-a="admvalider">' + (f.statut === "validée" ? "Enregistrer les corrections" : "Valider ces heures") + '</button>') + '</div>');
+  } else if (K.step === "fini") {
+    h = '<div class="ok">✓</div><p class="hello">' + (K.type === "in" ? "Arrivée" : "Départ") + ' enregistrée à ' + fr(K.heure) + '</p><p class="info">' + (K.type === "in" ? "Bon service, " : "Bonne fin de journée, ") + esc(K.emp.prenom) + ' !</p>';
+  }
+  const keepSig = (K.step === "signer" || K.step === "fsigner") && $("sig") && K.busy;
+  if (K.step === "refus" && $("motif")) K.motif = $("motif").value;
+  if (!h.includes('class="logo"') && K.step !== "signer" && K.step !== "fsigner") h = '<img class="logo-mini" src="logo-rohan.png" alt="Le Café Rohan">' + h;
+  if (!keepSig) $("app").innerHTML = h;
+  if ((K.step === "signer" || K.step === "fsigner") && !keepSig) initSig();
+  if (K.step === "adm-detail") totaux();
+}
+function totaux() {
+  if (!K.cur || K.cur.statut === "signée") return;
+  let T = 0, P = 0, ok = true;
+  K.cur.det.jours.forEach((x, i) => { const w = plagesMin(x.plages), p = Math.max(0, +x.pause || 0), c = $("t" + i); if (!c) return;
+    if (w === null) { c.textContent = "?"; ok = false; return; } const t = Math.max(0, w - (x.plages ? p : 0)); c.textContent = x.plages ? hm(t) : ""; T += t; P += x.plages ? Math.min(p, w) : 0; });
+  if ($("tt")) { $("tt").textContent = ok ? hm(T) : "?"; $("tp").textContent = hm(P); }
+}
+document.addEventListener("input", ev => {
+  const t = ev.target; if (!t.dataset || t.dataset.j === undefined || !K.cur) return;
+  const j = K.cur.det.jours[+t.dataset.j]; j[t.dataset.f] = t.dataset.f === "pause" ? t.value.replace(/\D/g, "") : t.value; touch(); totaux();
+});
+let dirty = false;
+function initSig() {
+  const c = $("sig"); if (!c) return; dirty = false;
+  const x = c.getContext("2d"); x.lineWidth = 5; x.lineCap = "round"; x.lineJoin = "round"; x.strokeStyle = "#111";
+  let down = false, lx = 0, ly = 0;
+  const pos = ev => { const r = c.getBoundingClientRect(); return [(ev.clientX - r.left) * c.width / r.width, (ev.clientY - r.top) * c.height / r.height]; };
+  c.addEventListener("pointerdown", ev => { down = true; c.setPointerCapture(ev.pointerId); [lx, ly] = pos(ev); touch(); ev.preventDefault(); });
+  c.addEventListener("pointermove", ev => { if (!down) return; const [nx, ny] = pos(ev); x.beginPath(); x.moveTo(lx, ly); x.lineTo(nx, ny); x.stroke(); lx = nx; ly = ny; dirty = true; ev.preventDefault(); });
+  ["pointerup", "pointercancel"].forEach(t => c.addEventListener(t, () => { down = false; }));
+}
+function sigData() {
+  const o = document.createElement("canvas"); o.width = 300; o.height = 120;
+  const x = o.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, 300, 120); x.drawImage($("sig"), 0, 0, 300, 120);
+  return o.toDataURL("image/png");
+}
+async function identifie(pin) {
+  K.code = "";
+  if (Date.now() < S.bloqueJusqua) { K.msg = "Trop d\u2019essais. Réessayez dans quelques minutes."; render(); return; }
+  const h = await hache(pin), e = S.cache.employes.find(x => x.h === h);
+  if (!e) {
+    S.essaisPin++; if (S.essaisPin >= 12) { S.essaisPin = 0; S.bloqueJusqua = Date.now() + 600000; }
+    K.msg = "Code inconnu, réessayez."; render(); return;
+  }
+  S.essaisPin = 0;
+  K.emp = {prenom: e.prenom, nom: e.nom, pin: pin, dernier: dernierLocal(pin, e.dernier), feuille: e.feuille && !(S.signees || []).includes(e.feuille.row) ? e.feuille : null};
+  K.step = "choix"; K.msg = ""; render();
+}
+function fmtBuf(b) { return b.length <= 2 ? b : b.slice(0, 2) + ":" + b.slice(2); }
+function ouvreEdit(pin, dep) {
+  const J = K.jour, x = J.salaries.find(s => s.pin === pin), e = (J.employes || []).find(s => s.pin === pin);
+  const pl = x ? x.plages.map(p => ({de: p.de || "", a: p.a || "", de0: p.de || "", a0: p.a || "", rde: p.rde, ra: p.ra})) : [];
+  if (!pl.length) pl.push({de: "", a: "", de0: "", a0: ""});
+  let sel = {i: 0, k: "de"};
+  const ouvert = pl.findIndex(p => p.de && !p.a);
+  if (dep && ouvert >= 0) sel = {i: ouvert, k: "a"}; else if (ouvert >= 0) sel = {i: ouvert, k: "a"}; else if (pl[0].de) sel = null;
+  K.ed = {pin: pin, nom: x ? x.nom : e ? e.nom : "", pl: pl, sel: sel, buf: "", suppr: []};
+  K.step = "adm-edit"; K.msg = ""; render();
+}
+/* termine la saisie en cours : 4 chiffres -> HH:MM */
+function valideBuf() {
+  const E = K.ed; if (!E || !E.sel || !E.buf) return true;
+  if (E.buf.length < 4) { K.msg = "Tapez 4 chiffres, par exemple 1 2 0 0 pour 12h00."; return false; }
+  const hh = +E.buf.slice(0, 2), mm = +E.buf.slice(2);
+  if (hh > 23 || mm > 59) { K.msg = "Heure impossible : " + fmtBuf(E.buf); E.buf = ""; return false; }
+  E.pl[E.sel.i][E.sel.k] = fmtBuf(E.buf); E.buf = ""; return true;
+}
+function tapeHeure(t) {
+  const E = K.ed, k = t.dataset.k; K.msg = ""; touch();
+  t.classList.add("hit"); setTimeout(() => t.classList.remove("hit"), 120);
+  if (!E.sel) { K.msg = "Touchez d'abord l'heure à modifier."; render(); return; }
+  if (k === "C") { E.buf = ""; E.pl[E.sel.i][E.sel.k] = ""; }
+  else if (k === "⌫") E.buf = E.buf.slice(0, -1);
+  else if (E.buf.length < 4) {
+    E.buf += k;
+    if (E.buf.length === 1 && +k > 2) E.buf = "0" + k;  /* 9 -> 09 */
+    if (E.buf.length === 4) {
+      if (valideBuf()) {  /* passe à la case suivante vide */
+        const ordre = []; E.pl.forEach((p, i) => { ordre.push({i: i, k: "de"}, {i: i, k: "a"}); });
+        const pos = ordre.findIndex(o => o.i === E.sel.i && o.k === E.sel.k), suiv = ordre.slice(pos + 1).find(o => !E.pl[o.i][o.k]);
+        E.sel = suiv || null;
+      }
+    }
+  }
+  render();
+}
+const enMin = h => { if (!h) return null; let [a, b] = h.split(":").map(Number); if (a < 6) a += 24; return a * 60 + b; };
+function enregistreEdit() {
+  const E = K.ed; if (K.msg) { render(); return; }
+  const modifs = [], ajouts = [], suppr = E.suppr.slice();
+  const pleines = E.pl.filter(p => p.de || p.a), auj = K.jour.date === frDate(new Date());
+  for (let i = 0; i < pleines.length; i++) {
+    const p = pleines[i], derniere = i === pleines.length - 1;
+    if (!p.de) { K.msg = "Ligne " + (i + 1) + " : il manque l'heure d'arrivée."; render(); return; }
+    if (!p.a && !(auj && derniere)) { K.msg = "Ligne " + (i + 1) + " : il manque l'heure de départ."; render(); return; }
+    if (i > 0 && enMin(p.de) < enMin(pleines[i - 1].a)) { K.msg = "Les lignes se chevauchent : l'arrivée de la ligne " + (i + 1) + " doit être après le départ de la ligne " + i + "."; render(); return; }
+  }
+  if (pleines.length > 2) { K.msg = "Une journée = une ligne (ou deux en cas de coupure). Supprimez les lignes en trop avec ✕."; render(); return; }
+  for (const p of E.pl) {
+    if (!p.de && p.rde) suppr.push(p.rde);
+    if (!p.a && p.ra) suppr.push(p.ra);
+    if (!p.de && !p.a) continue;
+    if (p.de && p.a && enMin(p.a) <= enMin(p.de)) { K.msg = "Le départ (" + fr(p.a) + ") doit être après l'arrivée (" + fr(p.de) + ")."; render(); return; }
+    if (p.rde && p.de !== p.de0) modifs.push({row: p.rde, heure: p.de});
+    if (p.ra && p.a !== p.a0) modifs.push({row: p.ra, heure: p.a});
+    if (!p.rde && p.de) ajouts.push({type: "in", heure: p.de});
+    if (!p.ra && p.a) ajouts.push({type: "out", heure: p.a});
+  }
+  if (!modifs.length && !ajouts.length && !suppr.length) { K.ed = null; K.step = "adm-jour"; render(); return; }
+  adminCall("adminModifier", {date: K.jour.date, pin: E.pin, modifs: modifs, ajouts: ajouts, suppr: suppr}, d => { K.jour = d; K.ed = null; K.step = "adm-jour"; K.msg = ""; });
+}
+function tapeTouche(t) {
+  const k = t.dataset.k; K.msg = ""; touch();
+  if (k === "C") K.code = ""; else if (k === "⌫") K.code = K.code.slice(0, -1); else if (K.code.length < 4) K.code += k;
+  t.classList.add("hit"); setTimeout(() => t.classList.remove("hit"), 120);
+  if (K.code.length === 4 && t.dataset.a === "akey") { K.adm = K.code; K.code = ""; chargeJour(frDate(new Date())); return; }
+  if (K.code.length === 4 && S.cache && S.cache.employes && S.cache.employes.length) { identifie(K.code); return; }
+  if (K.code.length === 4) {
+    const pin = K.code; K.busy = true; render();
+    api("bonjour", {pin: pin}).then(d => { K.busy = false; K.emp = Object.assign(d, {pin: pin}); K.code = ""; K.step = "choix"; render(); },
+      e => { if (e.message !== "stop") { K.busy = false; K.code = ""; K.msg = e.message; render(); } });
+    return;
+  }
+  const dots = document.querySelectorAll(".dots span");
+  dots.forEach((el, i) => el.classList.toggle("on", i < K.code.length));
+  const m = document.querySelector(".msg"); if (m) m.textContent = "";
+}
+document.addEventListener("pointerdown", ev => {
+  const t = ev.target.closest('[data-a="key"],[data-a="akey"],[data-a="ekey"]'); if (!t || K.busy) return;
+  ev.preventDefault();
+  if (t.dataset.a === "ekey") { S.sansClic = Date.now() + 350; tapeHeure(t); return; }
+  S.sansClic = Date.now() + 700; tapeTouche(t);
+});
+document.addEventListener("click", ev => {
+  if (Date.now() < (S.sansClic || 0)) { ev.preventDefault(); ev.stopPropagation(); return; }
+  const t = ev.target.closest("[data-a]"); if (!t || K.busy) return;
+  const a = t.dataset.a; touch();
+  if (a === "activer") {
+    const code = ($("code").value || "").trim(), nom = ($("nom").value || "").trim();
+    if (!code) { K.msg = "Entrez le code d'activation."; render(); return; }
+    K.busy = true; K.msg = ""; render();
+    api("activer", {code: code, nom: nom}).then(d => { jeton = d.jeton; try { localStorage.setItem(TOK, jeton); } catch (e) {} reset("pin", ""); },
+      e => { if (e.message !== "stop") { K.busy = false; K.msg = e.message; render(); } });
+  } else if (a === "key") { return;
+  } else if (a === "keyOLD") {
+    const k = t.dataset.k; K.msg = "";
+    if (k === "C") K.code = ""; else if (k === "⌫") K.code = K.code.slice(0, -1); else if (K.code.length < 4) K.code += k;
+    if (K.code.length === 4) {
+      const pin = K.code; K.busy = true; render();
+      api("bonjour", {pin: pin}).then(d => { K.busy = false; K.emp = Object.assign(d, {pin: pin}); K.code = ""; K.step = "choix"; render(); },
+        e => { if (e.message !== "stop") { K.busy = false; K.code = ""; K.msg = e.message; render(); } });
+      return;
+    }
+    render();
+  } else if (a === "type") {
+    const d = K.emp.dernier;
+    if (d && d.type === t.dataset.t) { K.msg = (d.type === "in" ? "Vous avez déjà pointé votre arrivée à " + fr(d.heure) + ". Appuyez sur Départ en partant." : "Vous avez déjà pointé votre départ à " + fr(d.heure) + ". Appuyez sur Arrivée si vous reprenez (coupure)."); render(); return; }
+    K.type = t.dataset.t; K.step = "signer"; K.msg = ""; render();
+  }
+  else if (a === "effacer") { const c = $("sig"); c.getContext("2d").clearRect(0, 0, c.width, c.height); dirty = false; }
+  else if (a === "valider") {
+    if (!dirty) { K.msg = "Signez dans le cadre avant de valider."; const m = document.querySelector(".msg"); if (m) m.textContent = K.msg; return; }
+    const sig = sigData();
+    if (S.cache && S.cache.employes) {
+      const ts = Date.now(), p = {id: ts.toString(36) + Math.random().toString(36).slice(2, 8), pin: K.emp.pin, type: K.type, signature: sig, ts: ts};
+      S.file = lire(FILE, []); S.file.push(p);
+      if (!ecrire(FILE, S.file)) { S.file.pop(); K.msg = "Mémoire de la tablette pleine : appuyez sur Synchroniser."; render(); return; }
+      K.heure = hhmm(new Date(ts)); K.step = "fini"; K.msg = ""; render();
+      setTimeout(() => { if (K.step === "fini") reset(); }, 3500);
+      synchro(); return;
+    }
+    K.busy = true; K.msg = ""; render();
+    api("pointer", {pin: K.emp.pin, type: K.type, signature: sig}).then(d => { K.busy = false; K.heure = d.heure;
+      K.step = "fini"; render(); setTimeout(() => { if (K.step === "fini") reset(); }, 3500); },
+      e => { if (e.message !== "stop") { K.busy = false; K.msg = "Non enregistré : " + e.message; render(); } });
+  } else if (a === "fsign") { K.step = "fsigner"; K.msg = ""; render(); }
+  else if (a === "fretour") { K.step = "feuille"; K.msg = ""; render(); }
+  else if (a === "plustard") { if (K.fromChoix) { K.fromChoix = false; K.step = "choix"; K.msg = ""; render(); } else reset(); }
+  else if (a === "voirfeuille") { K.fromChoix = true; K.step = "feuille"; K.msg = ""; render(); }
+  else if (a === "refuser") { K.step = "refus"; K.msg = ""; render(); setTimeout(() => $("motif") && $("motif").focus(), 60); }
+  else if (a === "refretour") { K.motif = $("motif") ? $("motif").value : ""; K.step = "feuille"; K.msg = ""; render(); }
+  else if (a === "fvalider" || a === "contester") {
+    const f = K.emp.feuille, args = {pin: K.emp.pin, row: f.row, semaine: f.semaine};
+    if (a === "contester") { K.motif = ($("motif").value || "").trim(); if (K.motif.length < 3) { K.msg = "Écrivez la raison du refus."; render(); setTimeout(() => $("motif") && $("motif").focus(), 60); return; } args.motif = K.motif; }
+    if (a === "fvalider") { if (!dirty) { K.msg = "Signez dans le cadre avant de valider."; const m = document.querySelector(".msg"); if (m) m.textContent = K.msg; return; } args.signature = sigData(); }
+    K.busy = true; K.msg = ""; render();
+    api(a === "fvalider" ? "signerFeuille" : "contester", args).then(() => { K.busy = false; K.fres = a === "fvalider" ? "signee" : "contestee"; K.step = "ffini"; K.motif = ""; const back = true; S.signees = (S.signees || []).concat(args.row); K.emp.feuille = null; K.fromChoix = false; render();
+      setTimeout(() => { if (K.step === "ffini") { if (back) { K.step = "choix"; render(); } else reset(); } }, back ? 2500 : 4500); },
+      e => { if (e.message !== "stop") { K.busy = false; K.msg = "Non enregistré : " + e.message; render(); } });
+  }
+  else if (a === "sync") { synchro(true); }
+  else if (a === "ajplus") { K.step = "adm-ajout"; K.msg = ""; render(); }
+  else if (a === "ajsuite") { const pin = $("ajpin").value; if (!pin) { K.msg = "Choisissez le salarié."; render(); return; } ouvreEdit(pin, false); }
+  else if (a === "ajannule") { K.ed = null; K.step = "adm-jour"; K.msg = ""; render(); }
+  else if (a === "edouvre" || a === "eddep") { ouvreEdit(t.dataset.p, a === "eddep"); }
+  else if (a === "edsel") { if (!valideBuf()) { render(); return; } K.ed.sel = {i: +t.dataset.i, k: t.dataset.k}; K.ed.buf = ""; K.msg = ""; render(); }
+  else if (a === "edplus") { if (!valideBuf()) { render(); return; } if (K.ed.pl.length >= 2) { K.msg = "Deux lignes maximum (journée avec coupure)."; render(); return; } K.ed.pl.push({de: "", a: "", de0: "", a0: ""}); K.ed.sel = {i: K.ed.pl.length - 1, k: "de"}; K.ed.buf = ""; render(); }
+  else if (a === "edsuppr") { const p = K.ed.pl[+t.dataset.i]; [p.rde, p.ra].forEach(r => { if (r) K.ed.suppr.push(r); }); K.ed.pl.splice(+t.dataset.i, 1); if (!K.ed.pl.length) K.ed.pl.push({de: "", a: "", de0: "", a0: ""}); K.ed.sel = null; K.ed.buf = ""; K.msg = ""; render(); }
+  else if (a === "edok") { K.msg = ""; if (!valideBuf()) { render(); return; } enregistreEdit(); }
+
+  else if (a === "resp") { K.step = "adm-code"; K.msg = ""; K.code = ""; render(); }
+  else if (a === "akey") { return; }
+  else if (a === "akeyOLD") {
+    const k = t.dataset.k; K.msg = "";
+    if (k === "C") K.code = ""; else if (k === "⌫") K.code = K.code.slice(0, -1); else if (K.code.length < 4) K.code += k;
+    if (K.code.length === 4) { K.adm = K.code; K.code = ""; chargeJour(frDate(new Date())); return; }
+    render();
+  }
+  else if (a === "tabjour") chargeJour(K.jour ? K.jour.date : frDate(new Date()));
+  else if (a === "tabfeuilles") adminCall("adminListe", {}, d => { K.feuilles = d.feuilles; K.step = "adm-liste"; });
+  else if (a === "jprev") decale(-1);
+  else if (a === "jnext") decale(1);
+  else if (a === "jauj") chargeJour(frDate(new Date()));
+  else if (a === "admprep") adminCall("adminPreparer", {}, d => { K.feuilles = d.feuilles; K.msg = d.crees ? "" : "Aucune nouvelle feuille à préparer pour la semaine " + semaine(d.semaine) + "."; });
+  else if (a === "admouvrir") { const f = (K.feuilles || []).find(x => x.row === +t.dataset.r); if (!f) return; K.cur = JSON.parse(JSON.stringify(f)); K.step = "adm-detail"; K.msg = ""; render(); }
+  else if (a === "admretour") { K.cur = null; K.step = "adm-liste"; K.msg = ""; render(); }
+  else if (a === "admvalider") {
+    const bad = K.cur.det.jours.findIndex(x => plagesMin(x.plages) === null);
+    if (bad >= 0) { K.msg = JOURS[bad] + " : horaires illisibles (écrire par ex. 12:00-15:00, 19:00-23:30)."; render(); return; }
+    adminCall("adminValider", {row: K.cur.row, semaine: K.cur.semaine, jours: K.cur.det.jours}, d => { K.feuilles = d.feuilles; K.cur = null; K.step = "adm-liste"; });
+  }
+  else if (a === "admquit") { K.adm = ""; K.feuilles = null; reset(); }
+  else if (a === "annuler") { K.adm = ""; reset(); }
+});
+document.addEventListener("change", ev => { if (ev.target.id === "jdate" && ev.target.value) { const [y, m, d] = ev.target.value.split("-"); chargeJour(d + "/" + m + "/" + y); } });
+render();
+setInterval(() => { if (K.step === "pin" && !K.busy) render(); }, 30000);
+setInterval(() => { if (K.step === "adm-jour" && !K.busy && K.jour && K.jour.date === frDate(new Date())) api("adminJour", {admin: K.adm, date: K.jour.date}).then(d => { if (K.step === "adm-jour") { K.jour = d; K.silent = true; render(); K.silent = false; } }).catch(() => {}); }, 60000);
+/* vérifie au démarrage que la tablette est toujours autorisée */
+if (jeton) api("etat").catch(() => {});
+synchro();
+setInterval(() => synchro(), 180000);
+window.addEventListener("online", () => synchro());
+document.addEventListener("visibilitychange", () => { if (!document.hidden) synchro(); });
+}
+</script>
+</body>
+</html>

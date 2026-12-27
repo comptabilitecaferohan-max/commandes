@@ -211,6 +211,9 @@ table.tb{border-collapse:collapse;width:100%;font-size:14px}
 <script>
 {
 const KEY = "planning-cf-enligne-v1";
+const RESTO = "Café Français";
+/* lien WhatsApp pour envoyer son code au salarié depuis le téléphone du gérant */
+function waLien(e) { let t = String(e.tel || "").replace(/[^0-9+]/g, ""); if (t.startsWith("+")) t = t.slice(1); else if (t.startsWith("00")) t = t.slice(2); else if (/^0[1-9]\d{8}$/.test(t)) t = "33" + t.slice(1); if (!/^\d{8,15}$/.test(t) || !/^\d{4}$/.test(String(e.pin || ""))) return ""; return "https://wa.me/" + t + "?text=" + encodeURIComponent("Bonjour " + e.prenom + ", voici ton code personnel pour la pointeuse du " + RESTO + " : " + e.pin + ". Garde-le pour toi, il sert à pointer tes arrivées et départs."); }
 const JOURS = ["Lun.", "Mar.", "Mer.", "Jeu.", "Ven.", "Sam.", "Dim."];
 const POSTES = {responsable: "Responsable", cuisine: "Cuisinier", rang: "Chef de rang", bar: "Barman", commis: "Commis salle", plonge: "Plonge", pizza: "Pizzaiolo"};
 /* équipes et sous-groupes affichés dans le planning */
@@ -718,7 +721,7 @@ function vEmployes() {
       '<label class="f">Code pointeuse (4 chiffres' + (e.type === "Cadre" ? ', non utilisé pour un cadre' : '') + ')<input id="ePin" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" value="' + esc(e.pin) + '"></label><div class="f" style="justify-content:flex-end"><button class="btn" data-a="newPin">Nouveau code</button></div>' +
       '<label class="f">Date de sortie de la société<input id="eSortie" type="date" value="' + esc(e.sortie || "") + '"></label><div class="f" style="justify-content:flex-end;color:var(--mut);font-size:13px">Vide = présent. Après cette date : plus de pointeuse ni de planning.</div>' +
       '<label class="f">Téléphone<input id="eTel" type="tel" value="' + esc(e.tel) + '"></label><label class="f w2">Mail<input id="eM" type="email" value="' + esc(e.mail) + '"></label>' +
-      '</div><div class="mf" style="padding:8px 4px 0"><button class="btn pri" data-a="saveEmp">Enregistrer</button><button class="btn red" data-a="delEmp" style="margin-left:auto">Retirer du planning</button></div></div></div>' : '<div class="card">Aucun employé.</div>') + '</div>';
+      '</div><div class="mf" style="padding:8px 4px 0"><button class="btn pri" data-a="saveEmp">Enregistrer</button>' + (waLien(e) && e.type !== "Cadre" ? '<a class="btn" href="' + esc(waLien(e)) + '" target="_blank" rel="noopener">Envoyer son code par WhatsApp</a>' : (e.type !== "Cadre" ? '<span style="color:var(--mut);font-size:13px;align-self:center">Ajoutez son téléphone pour envoyer son code par WhatsApp.</span>' : '')) + '<button class="btn red" data-a="delEmp" style="margin-left:auto">Retirer du planning</button></div></div></div>' : '<div class="card">Aucun employé.</div>') + '</div>';
 }
 
 /* ---------- rendu + actions ---------- */
