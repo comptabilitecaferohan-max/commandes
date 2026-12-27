@@ -867,8 +867,8 @@ document.addEventListener("click", ev => {
     D.shifts.filter(s => { const d = parseIso(s.date); return d >= addDays(S.lun, -7) && d < S.lun; }).forEach(s => D.shifts.push(Object.assign({}, s, {id: uid(), date: iso(addDays(parseIso(s.date), 7))})));
     save(); $("modal").innerHTML = ""; render(); toast("Semaine précédente copiée.");
   }
-  else if (a === "clearWeek") confirmBox("Vider tous les créneaux de cette semaine ?", "doClearWeek");
-  else if (a === "doClearWeek") { const cur = [...Array(7)].map((_, i) => iso(addDays(S.lun, i))); D.shifts = D.shifts.filter(s => cur.indexOf(s.date) < 0); save(); $("modal").innerHTML = ""; render(); toast("Semaine vidée."); }
+  else if (a === "clearWeek") { const eq = S.eq && S.eq !== "tous" ? S.eq : ""; confirmBox(eq ? "Vider les créneaux de l'équipe " + (eq === "salle" ? "salle" : "cuisine") + " cette semaine ? Les autres équipes ne sont pas touchées." : "Vider tous les créneaux de cette semaine ?", "doClearWeek"); }
+  else if (a === "doClearWeek") { const cur = [...Array(7)].map((_, i) => iso(addDays(S.lun, i))), eq = S.eq && S.eq !== "tous" ? S.eq : ""; const vise = s => cur.indexOf(s.date) >= 0 && (!eq || (empById(s.emp) && dansEquipe(empById(s.emp)))); const nb = D.shifts.filter(vise).length; D.shifts = D.shifts.filter(s => !vise(s)); save(); $("modal").innerHTML = ""; render(); toast(nb + " créneau" + (nb > 1 ? "x" : "") + " supprimé" + (nb > 1 ? "s" : "") + (eq ? " (équipe " + (eq === "salle" ? "salle" : "cuisine") + ")." : ".")); }
   else if (a === "bdDay") { S.jour = t.dataset.d; render(); }
   else if (a === "bdPrevWk") { S.jour = iso(addDays(parseIso(S.jour), -7)); render(); }
   else if (a === "bdNextWk") { S.jour = iso(addDays(parseIso(S.jour), 7)); render(); }
