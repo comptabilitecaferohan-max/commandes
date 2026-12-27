@@ -15,6 +15,8 @@ button{cursor:pointer}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .sh.signe{background:#E4F5E1;border-color:#1E7A3A;color:#0F5132;border-style:solid}
 .sh.signe b{color:#0F5132}
+.poub{display:block;margin-top:4px;border:1px solid var(--line2);background:#FFFDF8;border-radius:8px;padding:2px 8px;font-size:13px;line-height:1.4;min-height:26px}.poub:hover{background:#FBE9E7;border-color:#C62828}
+@media print{.poub{display:none}}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&display=swap" rel="stylesheet">
 <meta name="theme-color" content="#174063">
@@ -378,7 +380,7 @@ function vPlanning() {
         : '<div class="sh p-' + esc(s.poste) + '" data-sid="' + s.id + '"><i class="pr">' + fr(s.debut).replace(/h00$/, "h").replace(/^0/, "") + '–' + frF(s.fin).replace(/h00$/, "h").replace(/^0/, "") + '</i><b>' + fr(s.debut) + ' – ' + frF(s.fin) + '</b><span><span>' + esc(POSTES[s.poste] || "") + '</span><span>' + hhmm(worked(s)) + (+s.pause ? " · p." + s.pause : "") + '</span></span>' + (D.badges[s.id] && D.badges[s.id].abs ? '<span class="absb">' + esc(ABS[D.badges[s.id].abs]) + '</span>' : '') + (s.note ? '<em class="note-sh" title="' + esc(s.note) + '">📝 ' + esc(s.note) + '</em>' : '') + '</div>').join("") : (sig ? "" : '<div class="add" aria-hidden="true">+</div>'));
       return '<td><div class="cell" role="button" tabindex="0" data-emp="' + e.id + '" data-date="' + ds + '" aria-label="' + esc(e.prenom) + ", " + ds + '">' + inner + '</div></td>';
     }).join("");
-    return '<tr><td class="emp"><b>' + esc(e.prenom + (e.nom ? " " + e.nom : "")) + (out.length ? ' <span class="alrt" title="' + esc(out.join("\n")) + '">⚠</span>' : '') + '</b><small>' + esc(POSTES[e.poste]) + ' · <span class="ct">' + libContrat(e) + '</span></small></td>' + cells +
+    return '<tr><td class="emp"><b>' + esc(e.prenom + (e.nom ? " " + e.nom : "")) + (out.length ? ' <span class="alrt" title="' + esc(out.join("\n")) + '">⚠</span>' : '') + '</b><small>' + esc(POSTES[e.poste]) + ' · <span class="ct">' + libContrat(e) + '</span></small>' + (days.some(d => shiftsOf(e.id, iso(d)).length) ? '<button class="poub" data-a="clearRow" data-emp="' + e.id + '" title="Vider la ligne de ' + esc(e.prenom) + ' cette semaine" aria-label="Vider la ligne de ' + esc(e.prenom) + ' cette semaine">🗑</button>' : '') + '</td>' + cells +
       '<td class="tot"><b>' + hhmm(tot) + '</b>' + (sansContrat(e) ? "" : '<span class="d ' + (Math.abs(diff) < 1 ? "zero" : diff > 0 ? "plus" : "moins") + '">' + (diff > 0 ? "+" : "") + hhmm(diff) + '</span>') + '</td></tr>';
   };
   const wkDays = days.map(iso), hEmp = e => D.shifts.filter(s => s.emp === e.id && !s.abs && wkDays.indexOf(s.date) >= 0).reduce((a, s) => a + worked(s), 0);
@@ -833,7 +835,9 @@ document.addEventListener("click", ev => {
     else { D.verrous[k] = {le: new Date().toISOString()}; save(); render(); toast("Semaine " + weekNo(S.lun) + " verrouillée."); }
   }
   else if (a === "doUnlock") { delete D.verrous[iso(monday(S.lun))]; save(); $("modal").innerHTML = ""; render(); toast("Semaine déverrouillée."); }
-  else if ((a === "copyPrev" || a === "clearWeek" || a === "impPdf") && verrou(S.lun)) { toast("Semaine verrouillée : déverrouillez-la d'abord."); }
+  else if ((a === "copyPrev" || a === "clearWeek" || a === "clearRow" || a === "impPdf") && verrou(S.lun)) { toast("Semaine verrouillée : déverrouillez-la d'abord."); }
+  else if (a === "clearRow") { const e = empById(t.dataset.emp); if (e) confirmBox("Supprimer tous les créneaux de " + e.prenom + (e.nom ? " " + e.nom : "") + " cette semaine ? (le salarié reste dans la liste)", "doClearRow", ' data-emp="' + e.id + '"'); }
+  else if (a === "doClearRow") { const id = t.dataset.emp, cur = [...Array(7)].map((_, i) => iso(addDays(S.lun, i))); const nb = D.shifts.filter(s => s.emp === id && cur.indexOf(s.date) >= 0).length; D.shifts = D.shifts.filter(s => !(s.emp === id && cur.indexOf(s.date) >= 0)); save(); $("modal").innerHTML = ""; render(); toast(nb + " créneau" + (nb > 1 ? "x" : "") + " supprimé" + (nb > 1 ? "s" : "") + " · ↶ Retour pour annuler"); }
   else if (a === "undo") { if (!UNDO.length) return toast("Rien à annuler."); const o = JSON.parse(UNDO.pop()); D.emps = o.emps; D.shifts = o.shifts; UNDOING = true; save(); UNDOING = false; render(); toast("Dernière modification annulée."); }
   else if (a === "eqF") { S.eq = t.dataset.k; render(); }
   else if (a === "wkPrev") { S.lun = addDays(S.lun, -7); render(); }
