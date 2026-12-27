@@ -721,7 +721,7 @@ function vEmployes() {
       '<label class="f">Code pointeuse (4 chiffres' + (e.type === "Cadre" ? ', non utilisé pour un cadre' : '') + ')<input id="ePin" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" value="' + esc(e.pin) + '"></label><div class="f" style="justify-content:flex-end"><button class="btn" data-a="newPin">Nouveau code</button></div>' +
       '<label class="f">Date de sortie de la société<input id="eSortie" type="date" value="' + esc(e.sortie || "") + '"></label><div class="f" style="justify-content:flex-end;color:var(--mut);font-size:13px">Vide = présent. Après cette date : plus de pointeuse ni de planning.</div>' +
       '<label class="f">Téléphone<input id="eTel" type="tel" value="' + esc(e.tel) + '"></label><label class="f w2">Mail<input id="eM" type="email" value="' + esc(e.mail) + '"></label>' +
-      '</div><div class="mf" style="padding:8px 4px 0"><button class="btn pri" data-a="saveEmp">Enregistrer</button>' + (waLien(e) && e.type !== "Cadre" ? '<a class="btn" href="' + esc(waLien(e)) + '" target="_blank" rel="noopener">Envoyer son code par WhatsApp</a>' : (e.type !== "Cadre" ? '<span style="color:var(--mut);font-size:13px;align-self:center">Ajoutez son téléphone pour envoyer son code par WhatsApp.</span>' : '')) + '<button class="btn red" data-a="delEmp" style="margin-left:auto">Retirer du planning</button></div></div></div>' : '<div class="card">Aucun employé.</div>') + '</div>';
+      '</div><div class="mf" style="padding:8px 4px 0"><button class="btn pri" data-a="saveEmp">Enregistrer</button>' + (waLien(e) && e.type !== "Cadre" ? '<a class="btn" href="' + esc(waLien(e)) + '" target="_blank" rel="noopener">Envoyer son code par WhatsApp</a>' : (e.type !== "Cadre" ? '<span style="color:var(--mut);font-size:13px;align-self:center">Ajoutez son téléphone pour envoyer son code par WhatsApp.</span>' : '')) + '' + (estSorti(e) ? '<button class="btn" data-a="remettreEmp" style="margin-left:auto">Remettre dans le planning</button>' : '<button class="btn red" data-a="delEmp" style="margin-left:auto">Retirer du planning</button>') + '</div></div></div>' : '<div class="card">Aucun employé.</div>') + '</div>';
 }
 
 /* ---------- rendu + actions ---------- */
@@ -883,8 +883,9 @@ document.addEventListener("click", ev => {
     Object.assign(e, {prenom: $("eP").value.trim(), nom: $("eN").value.trim(), poste: $("ePo").value, type: $("eT").value, contrat: +$("eC").value || 0, tel: $("eTel").value.trim(), mail: $("eM").value.trim()});
     save(); render(); toast(e.type === "Cadre" ? "Fiche enregistrée (cadre : pas de pointeuse)." : "Fiche enregistrée · code pointeuse " + e.pin + " actif sur la tablette dans quelques secondes.");
   }
-  else if (a === "delEmp") confirmBox("Retirer " + empById(S.emp).prenom + " et ses créneaux du planning ?", "doDelEmp");
-  else if (a === "doDelEmp") { D.shifts = D.shifts.filter(s => s.emp !== S.emp); D.emps = D.emps.filter(e => e.id !== S.emp); S.emp = null; save(); $("modal").innerHTML = ""; render(); toast("Employé retiré."); }
+  else if (a === "delEmp") confirmBox("Ranger " + empById(S.emp).prenom + " dans les archivés ? Ses heures déjà faites restent dans le planning, la badgeuse et le rapport ; il n'apparaît plus sur les plannings à venir et ses créneaux prévus après aujourd'hui sont retirés.", "doDelEmp");
+  else if (a === "doDelEmp") { const e = empById(S.emp), t = auj(); if (!e.sortie || e.sortie > t) e.sortie = t; const nb = D.shifts.filter(s => s.emp === e.id && s.date > t).length; D.shifts = D.shifts.filter(s => !(s.emp === e.id && s.date > t)); save(); $("modal").innerHTML = ""; render(); toast(e.prenom + " rangé dans les archivés" + (nb ? " (" + nb + " créneau" + (nb > 1 ? "x" : "") + " à venir retiré" + (nb > 1 ? "s" : "") + ")" : "") + "."); }
+  else if (a === "remettreEmp") { const e = empById(S.emp); delete e.sortie; save(); render(); toast(e.prenom + " remis dans le planning."); }
   else if (a === "impPdf") { const f = $("impFile"); f.value = ""; f.click(); }
   else if (a === "doImport") appliqueImport();
   else if (a === "glogin") askCode(() => { S.sems = null; S.ptgWk = null; demarrer(); });
