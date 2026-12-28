@@ -3,7 +3,7 @@ self.addEventListener("install", function () { self.skipWaiting(); });
 self.addEventListener("activate", function (e) { e.waitUntil(self.clients.claim()); });
 self.addEventListener("push", function (e) {
   e.waitUntil(self.registration.showNotification("Gustave", {
-    body: "Nouveau message de Gustave sur les heures de l'équipe.",
+    body: "Gustave a un message pour toi",
     icon: "pointeuse-icon.png", badge: "pointeuse-icon.png", tag: "gustave", renotify: true
   }));
 });
