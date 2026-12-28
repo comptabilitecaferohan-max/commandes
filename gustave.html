@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Gustave · Café Français</title>
+<style>
+:root{--navy:#5C1220;--or:#C9A45C;--bg:#F4ECDD;--card:#FFFDF8;--line:#E6D9BF;--txt:#1F1A17;--mut:#6B6157;--ok:#1E7A3A}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+header{background:var(--navy);color:#fff;padding:16px 18px calc(14px);border-bottom:3px solid var(--or)}
+header small{display:block;color:#E9D7B0;font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+header b{font:600 22px/1.2 Georgia,serif}
+main{max-width:720px;margin:0 auto;padding:14px 14px 40px}
+.intro{color:var(--mut);font-size:15px;margin:4px 2px 14px}
+.msg{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0}
+.msg.h{background:#EEF6EC;border-color:#BFDDB8;margin-left:36px}
+.msg.g{margin-right:20px}
+.who{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
+.ctx{font-size:13px;color:var(--mut);background:#F7F2E8;border-radius:8px;padding:6px 9px;margin:6px 0;white-space:pre-wrap}
+.txt{white-space:pre-wrap}
+.rep{margin-top:8px;padding:8px 10px;border-left:3px solid var(--ok);background:#F1F8EF;border-radius:6px;white-space:pre-wrap}
+textarea{width:100%;min-height:70px;margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff;resize:vertical}
+textarea:focus{outline:2px solid var(--or);border-color:var(--or)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chips button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-size:14px;min-height:36px;cursor:pointer}
+.bar{position:sticky;bottom:0;background:var(--bg);padding:10px 0 calc(10px + env(safe-area-inset-bottom))}
+.send{width:100%;min-height:52px;border:0;border-radius:12px;background:var(--navy);color:#fff;font:600 17px/1 inherit;cursor:pointer}
+.send:disabled{opacity:.5}
+.err{color:#B3261E;font-weight:600}
+.okm{color:var(--ok);font-weight:600;text-align:center;margin:10px 0}
+.grep{margin-top:8px;padding:8px 10px;border-left:3px solid var(--navy);background:#F6E3E6;border-radius:6px;white-space:pre-wrap}
+.att{margin-top:6px;font-size:13px;color:var(--mut);font-style:italic}
+h2{font:600 15px/1.2 inherit;color:var(--navy);margin:22px 2px 6px;text-transform:uppercase;letter-spacing:.06em}
+</style>
+</head>
+<body>
+<header><small>Le Café Français</small><b>Gustave</b> <span style="font-size:14px;color:#E9D7B0">· l'assistant IA d'Arnaud</span></header>
+<main id="app"><p class="intro">Chargement…</p></main>
+<script>
+const API = "https://script.google.com/macros/s/AKfycby6_qx7medYAWUjDhrSMcIsXnvg9WQQrbBiczuDE0Nw67lJFfWtJvmN1iWAx5q0PBiSmw/exec";
+const T = new URLSearchParams(location.search).get("t") || "";
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+let DATA = null, OK = "";
+function call(fn, args) {
+  return fetch(API, {method: "POST", credentials: "omit", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify(Object.assign({fn, t: T}, args || {}))})
+    .then(r => r.json()).then(j => { if (!j.ok) throw new Error(j.error || "Erreur"); return j.data; });
+}
+function render() {
+  const app = $("app");
+  if (!DATA) return;
+  const m = DATA.messages, ouvertes = m.filter(x => x.de === "Gustave" && x.qid && !x.reponse);
+  let h = '<p class="intro">Bonjour Hakim. Je suis Gustave, l\'assistant (une IA) d\'Arnaud. Je relis les heures de la semaine' + (DATA.semaine ? ' du ' + esc(DATA.semaine) : '') + ' et je vous pose mes questions ici. Répondez dans les cases, puis « Envoyer ». Je repasse toutes les heures (9h–minuit) : je corrige ce qu\'il faut et je vous réponds sur cette page.</p>';
+  if (ouvertes.length) h += '<h2>À répondre · ' + ouvertes.length + '</h2>';
+  const reps = {}; m.forEach(x => { const r = /^re:(\d+)$/.exec(x.contexte || ""); if (x.de === "Gustave" && r) (reps[r[1]] = reps[r[1]] || []).push(x); });
+  m.forEach(x => {
+    if (x.de === "Gustave" && /^re:\d+$/.test(x.contexte || "")) return;
+    if (x.de === "Gustave") {
+      const q = x.qid && !x.reponse;
+      h += '<div class="msg g"><div class="who">Gustave · ' + esc(x.date) + '</div>' + (x.contexte ? '<div class="ctx">' + esc(x.contexte) + '</div>' : '') + '<div class="txt">' + esc(x.texte) + '</div>' +
+        (x.reponse ? '<div class="rep"><b>Votre réponse</b> (' + esc(x.reponduLe) + ')<br>' + esc(x.reponse) + '</div>' : '') +
+        (reps[x.id] || []).map(g => '<div class="grep"><b>Gustave</b> (' + esc(g.date) + ')<br>' + esc(g.texte) + '</div>').join("") +
+        (x.reponse && !(reps[x.id] || []).length ? '<div class="att">Gustave vous répond dans l\'heure…</div>' : '') +
+        (q ? '<div class="chips"><button type="button" data-q="' + x.id + '" data-v="Oui, c\'est correct.">C\'est correct</button><button type="button" data-q="' + x.id + '" data-v="Non, il faut corriger : ">À corriger</button></div><textarea id="r' + x.id + '" aria-label="Votre réponse" placeholder="Votre réponse…"></textarea>' : '') + '</div>';
+    } else {
+      h += '<div class="msg h"><div class="who">Vous · ' + esc(x.date) + '</div><div class="txt">' + esc(x.texte) + '</div>' + (reps[x.id] || []).map(g => '<div class="grep"><b>Gustave</b> (' + esc(g.date) + ')<br>' + esc(g.texte) + '</div>').join("") + '</div>';
+    }
+  });
+  h += '<h2>Écrire à Gustave</h2><textarea id="libre" aria-label="Message libre pour Gustave" placeholder="Une question, une correction, une info pour Arnaud…"></textarea>' +
+    (OK ? '<p class="okm">' + esc(OK) + '</p>' : '') + '<div class="bar"><p id="err" class="err" role="alert"></p><button class="send" id="go">Envoyer</button></div>';
+  app.innerHTML = h;
+}
+document.addEventListener("click", ev => {
+  const c = ev.target.closest("[data-q]");
+  if (c) { const t = $("r" + c.dataset.q); t.value = c.dataset.v; t.focus(); t.setSelectionRange(t.value.length, t.value.length); return; }
+  if (ev.target.id === "go") {
+    const reponses = DATA.messages.filter(x => x.de === "Gustave" && x.qid && !x.reponse).map(x => ({id: x.id, texte: ($("r" + x.id) || {}).value || ""})).filter(x => x.texte.trim());
+    const message = ($("libre").value || "").trim();
+    if (!reponses.length && !message) { $("err").textContent = "Écrivez au moins une réponse."; return; }
+    const b = $("go"); b.disabled = true; b.textContent = "Envoi…";
+    call("gustaveEcrire", {reponses, message}).then(d => { DATA = d; OK = "Merci, c'est envoyé. Gustave vous répond dans l'heure."; render(); window.scrollTo(0, document.body.scrollHeight); })
+      .catch(e => { b.disabled = false; b.textContent = "Envoyer"; $("err").textContent = e.message; });
+  }
+});
+if (!T) $("app").innerHTML = '<p class="err">Lien incomplet. Ouvrez le lien reçu par mail.</p>';
+else call("gustaveLire").then(d => { DATA = d; render(); }).catch(e => { $("app").innerHTML = '<p class="err">' + esc(e.message) + '</p>'; });
+</script>
+</body>
+</html>
