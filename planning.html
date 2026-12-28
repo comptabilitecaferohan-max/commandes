@@ -41,12 +41,18 @@ button{cursor:pointer}
 .gusFt{padding:8px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #E6D9BF;background:#FFFDF8}
 .gusErr{color:#B3261E;font-weight:600;margin:4px 0}.gusOk{color:#1E7A3A;font-weight:600;margin:4px 0}
 @media print{#gusBtn,#gusPan{display:none}}
+#gusNotif{position:fixed;right:16px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:62;width:min(360px,calc(100vw - 32px));background:#FFFDF8;border:2px solid var(--navy);border-radius:14px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.25);font-size:14px}
+#gusNotif p{margin:6px 0 10px;color:#3d3530}.gusNb{display:flex;gap:8px}.gusNb .btn{min-height:44px;flex:1}
+@media print{#gusNotif{display:none}}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&display=swap" rel="stylesheet">
 <meta name="theme-color" content="#5C1220">
 <link rel="icon" type="image/png" sizes="512x512" href="pointeuse-icon-512.png">
 <link rel="apple-touch-icon" href="pointeuse-icon.png">
 <meta name="apple-mobile-web-app-title" content="Back office CF">
+<link rel="manifest" href="planning.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 </head>
 <body>
 <style>
@@ -1166,6 +1172,46 @@ function gusClic(ev) {
     gcall("gGustaveEcrire", {reponses, message}).then(d => { GUS.msgs = d.messages || []; GUS.err = ""; GUS.ok = "Envoyé. Gustave répond dans l'heure."; gusOuvre(true); }, e => { GUS.err = e.message; GUS.ok = ""; gusRend(); });
   }
 }
+/* ---------- notifications de Gustave sur le téléphone (proposées à Hakim) ---------- */
+const GUS_VAPID = "BLW_VStODQBmGf3iOyPZPCWYxxeaAE4wKRNwWFpCdAKBKmfXh1QhtjHUSUgCg3wmMdqs-uNbZGfZjCwr8XOimpo";
+const gusIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
+const gusStandalone = () => navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+const gusPushOK = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+function gusB64(s) { s = s.replace(/-/g, "+").replace(/_/g, "/"); const r = atob(s + "===".slice((s.length + 3) % 4)); return Uint8Array.from(r, c => c.charCodeAt(0)); }
+function gusAbonne() {
+  return navigator.serviceWorker.register("gustave-sw.js", {scope: "./gustave/"})
+    .then(reg => reg.pushManager.getSubscription().then(s => s || reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: gusB64(GUS_VAPID)})))
+    .then(sub => gcall("gPushAbonner", {sub: sub.toJSON()}));
+}
+function gusCarte(html) {
+  let c = document.getElementById("gusNotif");
+  if (!html) { if (c) c.remove(); return; }
+  if (!c) { c = document.createElement("div"); c.id = "gusNotif"; c.setAttribute("role", "dialog"); c.setAttribute("aria-label", "Notifications de Gustave"); document.body.appendChild(c); c.addEventListener("click", gusNotifClic); }
+  c.innerHTML = html;
+}
+function gusProposeNotifs() {
+  if (PROPRIO) return;                                   // proposé à Hakim (code responsable)
+  const plusTard = +(localStorage.getItem("gusNotifPlusTard") || 0);
+  if (gusPushOK() && Notification.permission === "granted") { gusAbonne().catch(() => {}); return; }   // déjà accepté : on rafraîchit l'abonnement
+  if (Date.now() < plusTard) return;
+  if (gusIOS() && !gusStandalone()) {
+    gusCarte('<b>🔔 Notifications de Gustave</b><p>Pour être prévenu sur votre iPhone quand Gustave vous écrit, ouvrez le back office depuis son icône sur l\'écran d\'accueil. Si l\'icône existe déjà, supprimez-la puis rajoutez-la : dans Safari, bouton Partager › « Sur l\'écran d\'accueil ». Ouvrez ensuite l\'icône : je vous proposerai d\'activer les notifications.</p><div class="gusNb"><button type="button" class="btn" data-n="tard">Compris</button></div>');
+    return;
+  }
+  if (!gusPushOK() || Notification.permission === "denied") return;
+  gusCarte('<b>🔔 Activer les notifications ?</b><p>Gustave vous prévient sur ce téléphone dès qu\'il vous pose une question ou vous répond sur les heures de l\'équipe.</p><div class="gusNb"><button type="button" class="btn pri" data-n="oui">Activer</button><button type="button" class="btn" data-n="tard">Plus tard</button></div>');
+}
+function gusNotifClic(ev) {
+  const b = ev.target.closest("[data-n]"); if (!b) return;
+  if (b.dataset.n === "tard") { localStorage.setItem("gusNotifPlusTard", String(Date.now() + 3 * 864e5)); return gusCarte(""); }
+  if (b.dataset.n === "oui") {
+    b.disabled = true; b.textContent = "Activation…";
+    Notification.requestPermission().then(p => {
+      if (p !== "granted") { gusCarte('<b>🔕 Notifications refusées</b><p>Vous pourrez les autoriser plus tard dans Réglages › Notifications › Back office CF.</p><div class="gusNb"><button type="button" class="btn" data-n="tard">OK</button></div>'); return; }
+      return gusAbonne().then(() => { gusCarte('<b>✅ Notifications activées</b><p>Gustave vous préviendra sur ce téléphone.</p>'); setTimeout(() => gusCarte(""), 4000); });
+    }).catch(e => gusCarte('<b>Activation impossible</b><p>' + esc(e.message || String(e)) + '</p><div class="gusNb"><button type="button" class="btn" data-n="tard">OK</button></div>'));
+  }
+}
 function demarrer() {
   if (!GCODE) { S.charge = false; render(); return; }
   S.chargeMsg = "Chargement du planning…"; S.chargeErr = false; render();
@@ -1174,7 +1220,7 @@ function demarrer() {
     PROPRIO = !!d.proprio; const nh = document.getElementById("navHeures"); if (nh) nh.hidden = !PROPRIO;
     if (d.data && Array.isArray(d.data.emps)) { D = d.data; if (!Array.isArray(D.pointages)) D.pointages = []; if (!D.badges) D.badges = {}; if (!D.valides) D.valides = {}; UNDO.length = 0; SNAP = snapPl(); }
     S.charge = true; render();
-    gusCharge(); clearInterval(GUS.timer); GUS.timer = setInterval(gusCharge, 3 * 60000);
+    gusCharge(); setTimeout(gusProposeNotifs, 1500); clearInterval(GUS.timer); GUS.timer = setInterval(gusCharge, 3 * 60000);
   }, e => { S.chargeErr = true; S.chargeMsg = /GESTION/.test(e.message) ? "Code gestion à retaper." : "Chargement impossible : " + esc(e.message); render(); });
 }
 demarrer();

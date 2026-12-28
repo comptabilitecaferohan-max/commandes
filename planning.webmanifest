@@ -1,0 +1,13 @@
+{
+  "name": "Back office · Le Café Français",
+  "short_name": "Back office CF",
+  "start_url": "planning.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F4ECDD",
+  "theme_color": "#5C1220",
+  "icons": [
+    {"src": "pointeuse-icon.png", "sizes": "180x180", "type": "image/png"},
+    {"src": "pointeuse-icon-512.png", "sizes": "512x512", "type": "image/png"}
+  ]
+}
