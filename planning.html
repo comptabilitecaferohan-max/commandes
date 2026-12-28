@@ -17,6 +17,30 @@ button{cursor:pointer}
 .sh.signe b{color:#0F5132}
 .poub{display:block;margin-top:4px;border:1px solid var(--line2);background:#FFFDF8;border-radius:8px;padding:2px 8px;font-size:13px;line-height:1.4;min-height:26px}.poub:hover{background:#FBE9E7;border-color:#C62828}
 @media print{.poub{display:none}}
+#gusBtn{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:60;background:var(--navy);color:#fff;border:0;border-radius:999px;padding:12px 18px;font:600 15px/1 inherit;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer;display:flex;align-items:center;gap:8px;min-height:48px}
+#gusBtn[hidden]{display:none}
+.gusBadge{background:#D32F2F;color:#fff;border-radius:999px;padding:4px 9px;font-size:12px;font-weight:700}
+#gusPan{position:fixed;right:16px;bottom:16px;z-index:61;width:min(420px,calc(100vw - 20px));height:min(640px,calc(100vh - 40px));background:#FFFDF8;border:1px solid var(--line2, #E6D9BF);border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.3);display:flex;flex-direction:column;overflow:hidden}
+@media (max-width:600px){#gusPan{right:0;bottom:0;width:100vw;height:100dvh;border-radius:0}}
+.gusHd{background:var(--navy);color:#fff;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid var(--or)}
+.gusHd small{display:block;color:#E9D7B0;font-size:12px}
+.gusHd button{background:none;border:0;color:#fff;font-size:20px;min-width:44px;min-height:44px;cursor:pointer}
+.gusFil{flex:1;overflow:auto;padding:10px 12px;background:#F4ECDD}
+.gusM{background:#fff;border:1px solid #E6D9BF;border-radius:12px;padding:9px 11px;margin:8px 0;font-size:14px;white-space:pre-wrap}
+.gusM.q{border-color:#D32F2F;border-width:2px}
+.gusM.h{background:#EEF6EC;border-color:#BFDDB8;margin-left:30px}
+.gusWho{font-size:11px;color:#6B6157;text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px;white-space:normal}
+.gusCtx{font-size:12px;color:#6B6157;background:#F7F2E8;border-radius:6px;padding:5px 8px;margin:4px 0}
+.gusRep{margin-top:6px;padding:6px 9px;border-left:3px solid #1E7A3A;background:#F1F8EF;border-radius:5px}
+.gusRep2{margin-top:6px;padding:6px 9px;border-left:3px solid var(--navy);background:#F6E3E6;border-radius:5px}
+.gusAtt{margin-top:5px;font-size:12px;color:#6B6157;font-style:italic}
+.gusVide{color:#6B6157;font-size:14px}
+.gusChips{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.gusChips button{border:1px solid #E6D9BF;background:#fff;border-radius:999px;padding:5px 11px;min-height:34px;cursor:pointer;font:inherit;font-size:13px}
+.gusM textarea,.gusFt textarea{width:100%;min-height:54px;margin-top:6px;padding:8px;border:1px solid #E6D9BF;border-radius:8px;font:inherit;font-size:14px;resize:vertical;box-sizing:border-box}
+.gusFt{padding:8px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #E6D9BF;background:#FFFDF8}
+.gusErr{color:#B3261E;font-weight:600;margin:4px 0}.gusOk{color:#1E7A3A;font-weight:600;margin:4px 0}
+@media print{#gusBtn,#gusPan{display:none}}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&display=swap" rel="stylesheet">
 <meta name="theme-color" content="#5C1220">
@@ -1086,6 +1110,62 @@ document.addEventListener("change", ev => {
   if (ev.target.dataset && ev.target.dataset.b) render(); if (ev.target.id === "mType") majDur(); });
 window.__dbg = () => ({D, S});
 save();
+/* ---------- Gustave : discussion en bas à droite (assistant IA d'Arnaud) ---------- */
+const GUS = {msgs: [], open: false, err: "", ok: "", timer: null};
+const gusVu = () => +(localStorage.getItem("gusVu-" + RESTO) || 0);
+function gusNonLus() {
+  const vu = gusVu();
+  return GUS.msgs.filter(m => m.de === "Gustave" && ((m.qid && !m.reponse) || (!m.qid && m.id > vu))).length;
+}
+function gusBouton() {
+  let b = document.getElementById("gusBtn");
+  if (!b) { b = document.createElement("button"); b.id = "gusBtn"; b.type = "button"; b.setAttribute("aria-label", "Discussion avec Gustave"); b.onclick = () => gusOuvre(true); document.body.appendChild(b); }
+  const n = gusNonLus();
+  b.innerHTML = '💬 Gustave' + (n ? '<span class="gusBadge">' + n + ' message' + (n > 1 ? 's' : '') + ' de Gustave</span>' : '');
+  b.hidden = GUS.open;
+}
+function gusCharge() { if (!GCODE) return; gcall("gGustave").then(d => { GUS.msgs = d.messages || []; gusBouton(); if (GUS.open) gusRend(); if (location.hash === "#gustave" && !GUS.open) gusOuvre(true); }, () => {}); }
+function gusOuvre(o) {
+  GUS.open = o; let p = document.getElementById("gusPan");
+  if (!o) { if (p) p.remove(); gusBouton(); return; }
+  if (!p) { p = document.createElement("div"); p.id = "gusPan"; p.setAttribute("role", "dialog"); p.setAttribute("aria-label", "Discussion avec Gustave"); document.body.appendChild(p); p.addEventListener("click", gusClic); }
+  gusRend(); gusBouton();
+  const max = GUS.msgs.reduce((a, m) => Math.max(a, m.id), 0); localStorage.setItem("gusVu-" + RESTO, String(max));
+  const f = p.querySelector(".gusFil"); if (f) f.scrollTop = f.scrollHeight;
+}
+function gusRend() {
+  const p = document.getElementById("gusPan"); if (!p) return;
+  const m = GUS.msgs, reps = {};
+  m.forEach(x => { const r = /^re:(\d+)$/.exec(x.contexte || ""); if (x.de === "Gustave" && r) (reps[r[1]] = reps[r[1]] || []).push(x); });
+  const sous = id => (reps[id] || []).map(g => '<div class="gusRep2"><b>Gustave</b> · ' + esc(g.date) + '<br>' + esc(g.texte) + '</div>').join("");
+  let h = '';
+  if (!m.length) h = '<p class="gusVide">Bonjour' + (PROPRIO ? ' Arnaud' : ' Hakim') + '. Je suis Gustave, l\'assistant IA d\'Arnaud. Quand les heures de la semaine sont envoyées à signer, je les relis et je pose mes questions ici. Vous pouvez aussi m\'écrire à tout moment : je réponds dans l\'heure (9h–minuit).</p>';
+  m.forEach(x => {
+    if (x.de === "Gustave" && /^re:\d+$/.test(x.contexte || "")) return;
+    if (x.de === "Gustave") {
+      const q = x.qid && !x.reponse;
+      h += '<div class="gusM g' + (q ? ' q' : '') + '"><div class="gusWho">Gustave · ' + esc(x.date) + (x.semaine ? ' · sem. du ' + esc(x.semaine) : '') + '</div>' + (x.contexte ? '<div class="gusCtx">' + esc(x.contexte) + '</div>' : '') + '<div>' + esc(x.texte) + '</div>' +
+        (x.reponse ? '<div class="gusRep"><b>Réponse</b> · ' + esc(x.reponduLe) + '<br>' + esc(x.reponse) + '</div>' : '') + sous(x.id) +
+        (x.reponse && !(reps[x.id] || []).length ? '<div class="gusAtt">Gustave répond dans l\'heure…</div>' : '') +
+        (q ? '<div class="gusChips"><button type="button" data-g="chip" data-q="' + x.id + '" data-v="Oui, c\'est correct.">C\'est correct</button><button type="button" data-g="chip" data-q="' + x.id + '" data-v="Non, il faut corriger : ">À corriger</button></div><textarea id="gusR' + x.id + '" aria-label="Votre réponse" placeholder="Votre réponse…"></textarea>' : '') + '</div>';
+    } else h += '<div class="gusM h"><div class="gusWho">' + esc(x.de) + ' · ' + esc(x.date) + '</div><div>' + esc(x.texte) + '</div>' + sous(x.id) + '</div>';
+  });
+  p.innerHTML = '<div class="gusHd"><div><b>Gustave</b><small>l\'assistant IA d\'Arnaud · répond dans l\'heure</small></div><button type="button" data-g="close" aria-label="Fermer">✕</button></div>' +
+    '<div class="gusFil">' + h + '</div><div class="gusFt"><textarea id="gusLibre" aria-label="Message pour Gustave" placeholder="Écrire à Gustave…"></textarea>' + (GUS.err ? '<p class="gusErr" role="alert">' + esc(GUS.err) + '</p>' : '') + (GUS.ok ? '<p class="gusOk">' + esc(GUS.ok) + '</p>' : '') + '<button type="button" class="btn pri" data-g="send" style="width:100%;min-height:46px">Envoyer</button></div>';
+}
+function gusClic(ev) {
+  const t = ev.target.closest("[data-g]"); if (!t) return;
+  const g = t.dataset.g;
+  if (g === "close") return gusOuvre(false);
+  if (g === "chip") { const a = document.getElementById("gusR" + t.dataset.q); a.value = t.dataset.v; a.focus(); return; }
+  if (g === "send") {
+    const reponses = GUS.msgs.filter(x => x.de === "Gustave" && x.qid && !x.reponse).map(x => ({id: x.id, texte: (document.getElementById("gusR" + x.id) || {}).value || ""})).filter(x => x.texte.trim());
+    const message = (document.getElementById("gusLibre").value || "").trim();
+    if (!reponses.length && !message) { GUS.err = "Écrivez au moins une réponse."; GUS.ok = ""; return gusRend(); }
+    t.disabled = true; t.textContent = "Envoi…";
+    gcall("gGustaveEcrire", {reponses, message}).then(d => { GUS.msgs = d.messages || []; GUS.err = ""; GUS.ok = "Envoyé. Gustave répond dans l'heure."; gusOuvre(true); }, e => { GUS.err = e.message; GUS.ok = ""; gusRend(); });
+  }
+}
 function demarrer() {
   if (!GCODE) { S.charge = false; render(); return; }
   S.chargeMsg = "Chargement du planning…"; S.chargeErr = false; render();
@@ -1094,6 +1174,7 @@ function demarrer() {
     PROPRIO = !!d.proprio; const nh = document.getElementById("navHeures"); if (nh) nh.hidden = !PROPRIO;
     if (d.data && Array.isArray(d.data.emps)) { D = d.data; if (!Array.isArray(D.pointages)) D.pointages = []; if (!D.badges) D.badges = {}; if (!D.valides) D.valides = {}; UNDO.length = 0; SNAP = snapPl(); }
     S.charge = true; render();
+    gusCharge(); clearInterval(GUS.timer); GUS.timer = setInterval(gusCharge, 3 * 60000);
   }, e => { S.chargeErr = true; S.chargeMsg = /GESTION/.test(e.message) ? "Code gestion à retaper." : "Chargement impossible : " + esc(e.message); render(); });
 }
 demarrer();
