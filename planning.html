@@ -548,8 +548,8 @@ function badgeOf(s) {
 }
 function horsPlanning() {
   const rows = [];
-  D.emps.filter(dansEquipe).forEach(e => { const n = dayShiftsOf(e.id, S.jour).length; pairsOf(e.id, S.jour).slice(n).forEach(p => rows.push('<tr><td><b>' + esc(e.prenom) + '</b></td><td>' + (p.in ? fr(p.in.heure) : "—") + '</td><td>' + (p.out ? fr(p.out.heure) : "—") + '</td><td>' + [p.in, p.out].filter(x => x && x.sig).map(x => '<img class="sig" alt="Signature" src="' + x.sig + '">').join(" ") + '</td></tr>')); });
-  return rows.length ? '<div class="card scroll" style="margin-top:12px;border-color:#F1B8B8"><b style="color:var(--red)">Pointages sans créneau prévu</b><table class="tb"><thead><tr><th>Employé</th><th>Arrivée</th><th>Départ</th><th>Signatures</th></tr></thead><tbody>' + rows.join("") + '</tbody></table></div>' : "";
+  D.emps.filter(dansEquipe).forEach(e => { const n = dayShiftsOf(e.id, S.jour).length; pairsOf(e.id, S.jour).slice(n).forEach(p => rows.push('<tr><td><b>' + esc(e.prenom) + '</b></td><td>' + (p.in ? fr(p.in.heure) : "—") + '</td><td>' + (p.out ? fr(p.out.heure) : "—") + '</td><td>' + [p.in, p.out].filter(x => x && x.sig).map(x => '<img class="sig" alt="Signature" src="' + x.sig + '">').join(" ") + '</td><td><button class="btn sm or" data-a="horsCreer" data-emp="' + e.id + '" data-deb="' + esc(p.in ? p.in.heure : "") + '" data-fin="' + esc(p.out ? p.out.heure : "") + '">➕ Ajouter au planning pour modifier</button></td></tr>')); });
+  return rows.length ? '<div class="card scroll" style="margin-top:12px;border-color:#F1B8B8"><b style="color:var(--red)">Pointages sans créneau prévu</b><table class="tb"><thead><tr><th>Employé</th><th>Arrivée</th><th>Départ</th><th>Signatures</th><th></th></tr></thead><tbody>' + rows.join("") + '</tbody></table></div>' : "";
 }
 
 /* ---------- écran Rapport ---------- */
@@ -1036,6 +1036,13 @@ document.addEventListener("click", ev => {
   else if (a === "bdDay") { S.jour = t.dataset.d; render(); }
   else if (a === "bdPrevWk") { S.jour = iso(addDays(parseIso(S.jour), -7)); render(); }
   else if (a === "bdNextWk") { S.jour = iso(addDays(parseIso(S.jour), 7)); render(); }
+  else if (a === "horsCreer") {
+    if (verrou(parseIso(S.jour))) { toast("Semaine verrouillée : déverrouillez-la pour modifier."); return; }
+    const e = empById(t.dataset.emp); if (!e) return;
+    const hh = v => (v || "").slice(0, 5), deb = hh(t.dataset.deb) || hh(t.dataset.fin), fin = hh(t.dataset.fin) || deb;
+    D.shifts.push({id: uid(), emp: e.id, date: S.jour, debut: deb, fin: fin, pause: 0, poste: e.poste, repas: 0, note: "Ajouté depuis la badgeuse"});
+    save(); render(); toast("Créneau ajouté : vous pouvez maintenant corriger les heures de " + e.prenom + ".");
+  }
   else if (a === "valOne") { const s = D.shifts.find(x => x.id === t.dataset.sid); D.badges[s.id] = Object.assign({}, badgeOf(s)); D.valides[s.id] = 1; save(); render(); }
   else if (a === "validDay") { D.shifts.filter(s => s.date === S.jour && !s.abs && dansEquipe(empById(s.emp))).forEach(s => { if (!D.valides[s.id]) { D.badges[s.id] = Object.assign({}, badgeOf(s)); D.valides[s.id] = 1; } }); save(); render(); toast("Journée validée."); }
   else if (a === "mPrev") { S.mois--; if (S.mois < 0) { S.mois = 11; S.an--; } render(); }
