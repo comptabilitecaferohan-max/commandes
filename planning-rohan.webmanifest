@@ -1,0 +1,13 @@
+{
+  "name": "Back office · Le Café Rohan",
+  "short_name": "Back office Rohan",
+  "start_url": "planning-rohan.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FFF6E8",
+  "theme_color": "#174063",
+  "icons": [
+    {"src": "pointeuse-rohan-icon.png", "sizes": "180x180", "type": "image/png"},
+    {"src": "pointeuse-rohan-icon-512.png", "sizes": "512x512", "type": "image/png"}
+  ]
+}

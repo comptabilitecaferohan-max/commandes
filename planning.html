@@ -1145,7 +1145,7 @@ function gusRend() {
   m.forEach(x => { const r = /^re:(\d+)$/.exec(x.contexte || ""); if (x.de === "Gustave" && r) (reps[r[1]] = reps[r[1]] || []).push(x); });
   const sous = id => (reps[id] || []).map(g => '<div class="gusRep2"><b>Gustave</b> · ' + esc(g.date) + '<br>' + esc(g.texte) + '</div>').join("");
   let h = '';
-  if (!m.length) h = '<p class="gusVide">Bonjour' + (PROPRIO ? ' Arnaud' : ' Hakim') + '. Je suis Gustave, l\'assistant IA d\'Arnaud. Quand les heures de la semaine sont envoyées à signer, je les relis et je pose mes questions ici. Vous pouvez aussi m\'écrire à tout moment : je réponds dans l\'heure (9h–minuit).</p>';
+  if (!m.length) h = '<p class="gusVide">Bonjour' + (PROPRIO ? ' Arnaud' : (RESTO === 'Café Rohan' ? ' Ben' : ' Hakim')) + '. Je suis Gustave, l\'assistant IA d\'Arnaud. Quand les heures de la semaine sont envoyées à signer, je les relis et je pose mes questions ici. Vous pouvez aussi m\'écrire à tout moment : je réponds dans l\'heure (9h–minuit).</p>';
   m.forEach(x => {
     if (x.de === "Gustave" && /^re:\d+$/.test(x.contexte || "")) return;
     if (x.de === "Gustave") {
