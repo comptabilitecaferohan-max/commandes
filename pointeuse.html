@@ -111,6 +111,7 @@ button{touch-action:manipulation}
 .syncb button{background:none;border:1px solid rgba(201,164,92,.6);color:#BF9A4E;border-radius:10px;padding:8px 14px;font-size:14px;touch-action:manipulation}
 .syncb button.tourne{opacity:.6}
 .syncb .att{color:#FFB4A8;font-weight:700}
+.waBig{font-size:120px;text-align:center;line-height:1.1;margin:10px 0}
 .waBtn{display:block;width:100%;margin-top:14px;min-height:64px;font-size:22px;font-weight:700;border-radius:14px;border:2px solid var(--or);background:#fff;color:var(--ink, #2a1a14);cursor:pointer}
 </style>
 </head>
@@ -231,14 +232,14 @@ function frDate(d) { return pad2(d.getDate()) + "/" + pad2(d.getMonth() + 1) + "
 const waOK = () => !!(window.PublicKeyCredential && navigator.credentials);
 const waB64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const waBytes = s => { s = s.replace(/-/g, "+").replace(/_/g, "/"); const r = atob(s + "===".slice((s.length + 3) % 4)); return Uint8Array.from(r, c => c.charCodeAt(0)); };
-function waDefi() { if (!waOK() || !jeton) return; api("adminCleDefi", {}).then(d => { K.defi = d; if (/^adm-(code|jour)$/.test(K.step) && !K.busy) render(); }, () => {}); }
+function waDefi() { if (!waOK() || !jeton) return; api("adminCleDefi", {}).then(d => { K.defi = d; K.defiT = Date.now(); if (/^adm-(code|jour)$/.test(K.step) && !K.busy) render(); }, () => {}); }
 function waOuvrir() {
   const d = K.defi; if (!d || !d.cles.length) return;
   K.defi = null; K.msg = "";
   navigator.credentials.get({publicKey: {challenge: waBytes(d.defi), rpId: d.rp, allowCredentials: d.cles.map(id => ({type: "public-key", id: waBytes(id)})), userVerification: "required", timeout: 60000}})
     .then(c => { K.busy = true; render(); return api("adminCleOuvrir", {credId: waB64(c.rawId), clientData: waB64(c.response.clientDataJSON), authData: waB64(c.response.authenticatorData), sig: waB64(c.response.signature)}); })
-    .then(r => { K.busy = false; K.adm = r.session; chargeJour(frDate(new Date())); },
-      e => { K.busy = false; if (e && e.message === "stop") return; K.msg = e && e.name === "NotAllowedError" ? "Empreinte annulée. Réessayez ou tapez le code." : (e && e.message) || "Empreinte refusée."; waDefi(); render(); });
+    .then(r => { K.busy = false; K.waMode = false; K.adm = r.session; chargeJour(frDate(new Date())); },
+      e => { K.busy = false; K.waMode = false; if (e && e.message === "stop") return; K.msg = e && e.name === "NotAllowedError" ? "Empreinte annulée. Réessayez ou tapez le code." : (e && e.message) || "Empreinte refusée."; waDefi(); render(); });
 }
 function waEnregistrer() {
   const d = K.defi; if (!d || !/^\d{4}$/.test(K.adm)) { K.msg = "Ressortez et entrez avec le code responsable pour enregistrer une empreinte."; render(); return; }
@@ -254,6 +255,8 @@ function waEnregistrer() {
     .then(() => { K.busy = false; K.msg = "✅ Empreinte enregistrée sur cette tablette. Au prochain passage : bouton « Empreinte »."; waDefi(); render(); },
       e => { K.busy = false; if (e && e.message === "stop") return; K.msg = e && e.name === "NotAllowedError" ? "Enregistrement annulé." : (e && e.message) || "Enregistrement impossible."; waDefi(); render(); });
 }
+setInterval(() => { if (!/^adm/.test(K.step) && jeton && waOK()) waDefi(); }, 4 * 60000);
+setTimeout(() => { if (jeton && waOK()) waDefi(); }, 2500);
 function chargeJour(date) {
   const go = () => adminCall("adminJour", {date: date}, d => { K.jour = d; K.step = "adm-jour"; });
   if (S.file.length) { K.busy = true; render(); synchro().then(() => { K.busy = false; go(); }); } else go();
@@ -302,6 +305,10 @@ function render() {
       (K.busy ? '<div class="wait">Enregistrement de la feuille signée…</div>' : '<div class="big two"><button class="ghost" data-a="effacer">Effacer</button><button class="in exp" data-a="fvalider">Valider</button></div><button class="small" data-a="fretour">Retour</button>');
   } else if (K.step === "ffini") {
     h = '<div class="ok">✓</div><p class="hello">' + (K.fres === "contestee" ? "Refus envoyé" : "Heures acceptées et signées") + '</p><p class="info">' + (K.fres === "contestee" ? "Votre responsable va revoir vos heures avec vous." : "Merci " + esc(K.emp.prenom) + ", bon service !") + '</p>';
+  } else if (K.step === "adm-code" && K.waMode) {
+    h = '<div class="split"><div>' + clock() + '</div><div><p class="q">Espace responsable</p><div class="waBig" aria-live="polite">👆</div><p class="q" style="font-size:22px">' + (K.busy ? "Vérification…" : "Posez votre doigt sur le bouton du iPad") + '</p>' +
+      '<div class="msg" role="alert">' + esc(K.msg) + '</div>' +
+      '<button class="small" data-a="wacode" style="margin-top:18px">Taper le code à la place</button> <button class="small" data-a="annuler" style="margin-top:18px">Annuler</button></div></div>';
   } else if (K.step === "adm-code") {
     h = '<div class="split"><div>' + clock() + '</div><div><p class="q">Code responsable</p>' +
       '<div class="dots" aria-label="' + K.code.length + ' chiffres saisis">' + [0, 1, 2, 3].map(i => '<span class="' + (i < K.code.length ? "on" : "") + '"></span>').join("") + '</div>' +
@@ -553,7 +560,8 @@ document.addEventListener("click", ev => {
   else if (a === "edsuppr") { const p = K.ed.pl[+t.dataset.i]; [p.rde, p.ra].forEach(r => { if (r) K.ed.suppr.push(r); }); K.ed.pl.splice(+t.dataset.i, 1); if (!K.ed.pl.length) K.ed.pl.push({de: "", a: "", de0: "", a0: ""}); K.ed.sel = null; K.ed.buf = ""; K.msg = ""; render(); }
   else if (a === "edok") { K.msg = ""; if (!valideBuf()) { render(); return; } enregistreEdit(); }
 
-  else if (a === "resp") { K.step = "adm-code"; K.msg = ""; K.code = ""; K.defi = null; render(); waDefi(); }
+  else if (a === "resp") { K.step = "adm-code"; K.msg = ""; K.code = ""; if (waOK() && K.defi && K.defi.cles.length && Date.now() - (K.defiT || 0) < 270000) { K.waMode = true; render(); waOuvrir(); } else { K.waMode = false; K.defi = null; render(); waDefi(); } }
+  else if (a === "wacode") { K.waMode = false; K.msg = ""; render(); }
   else if (a === "waouvrir") waOuvrir();
   else if (a === "waenr") waEnregistrer();
   else if (a === "akey") { return; }
@@ -576,8 +584,8 @@ document.addEventListener("click", ev => {
     if (bad >= 0) { K.msg = JOURS[bad] + " : horaires illisibles (écrire par ex. 12:00-15:00, 19:00-23:30)."; render(); return; }
     adminCall("adminValider", {row: K.cur.row, semaine: K.cur.semaine, jours: K.cur.det.jours}, d => { K.feuilles = d.feuilles; K.cur = null; K.step = "adm-liste"; });
   }
-  else if (a === "admquit") { K.adm = ""; K.feuilles = null; reset(); }
-  else if (a === "annuler") { K.adm = ""; reset(); }
+  else if (a === "admquit") { K.adm = ""; K.feuilles = null; reset(); waDefi(); }
+  else if (a === "annuler") { K.adm = ""; K.waMode = false; reset(); waDefi(); }
 });
 document.addEventListener("change", ev => { if (ev.target.id === "jdate" && ev.target.value) { const [y, m, d] = ev.target.value.split("-"); chargeJour(d + "/" + m + "/" + y); } });
 render();
