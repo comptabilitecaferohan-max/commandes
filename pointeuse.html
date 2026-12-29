@@ -371,9 +371,17 @@ function render() {
   if (K.step === "refus" && $("motif")) K.motif = $("motif").value;
   if (!h.includes('class="logo"') && K.step !== "signer" && K.step !== "fsigner") h = '<img class="logo-mini" src="logo-cafe-francais.png" alt="Le Café Français">' + h;
   if (!keepSig) $("app").innerHTML = h;
+  ajuste();
   if ((K.step === "signer" || K.step === "fsigner") && !keepSig) initSig();
   if (K.step === "adm-detail") totaux();
 }
+/* si l'écran dépasse en hauteur, on réduit l'ensemble pour que tout tienne (boutons du bas visibles) */
+function ajuste() {
+  const k = $("app"); if (!k) return;
+  k.style.zoom = ""; const h = window.innerHeight, sh = k.scrollHeight;
+  if (sh > h + 2) k.style.zoom = Math.max(0.7, h / sh).toFixed(3);
+}
+addEventListener("resize", () => ajuste());
 function totaux() {
   if (!K.cur || K.cur.statut === "signée") return;
   let T = 0, P = 0, ok = true;
@@ -473,7 +481,7 @@ function enregistreEdit() {
     if (!p.ra && p.a) ajouts.push({type: "out", heure: p.a});
   }
   if (!modifs.length && !ajouts.length && !suppr.length) { K.ed = null; K.step = "adm-jour"; render(); return; }
-  adminCall("adminModifier", {date: K.jour.date, pin: E.pin, modifs: modifs, ajouts: ajouts, suppr: suppr}, d => { K.jour = d; K.ed = null; K.step = "adm-jour"; K.msg = ""; });
+  adminCall("adminModifier", {date: K.jour.date, pin: E.pin, nom: E.nom, modifs: modifs, ajouts: ajouts, suppr: suppr}, d => { K.jour = d; K.ed = null; K.step = "adm-jour"; K.msg = ""; });
 }
 function tapeTouche(t) {
   const k = t.dataset.k; K.msg = ""; touch();
