@@ -303,7 +303,7 @@ function chargePointages(lun) {
   gcall("gPointages", {semaine: frD(k)}).then(d => {
     const byPin = {}; D.emps.forEach(e => { if (e.pin) byPin[e.pin] = e.id; });
     const srv = d.pointages.filter(p => byPin[p.pin]).map(p => ({id: p.id, emp: byPin[p.pin], date: toIso(p.date), heure: p.heure, type: p.type, ts: p.ts, orig: p.orig || "", manuel: !!p.manuel}));
-    D.pointages = D.pointages.filter(p => !/^r\d/.test(p.id)).concat(srv); S.ptgWk = k; S.ptgLoading = false; if (S.v === "badgeuse") render();
+    D.pointages = D.pointages.filter(p => !/^r\d/.test(p.id)).concat(srv); S.ptgWk = k; S.ptgLoading = false; if (S.v === "badgeuse" && !saisieEnCours()) render();
   }, e => { S.ptgLoading = false; });
 }
 /* heures d'une semaine telles qu'elles apparaissent dans la badgeuse, par salarié */
@@ -1120,7 +1120,10 @@ document.addEventListener("change", ev => {
     else if (D.badges[sid]) { delete D.badges[sid].abs; delete D.valides[sid]; toast("Absence retirée."); }
     save(); render(); return;
   }
-  if (ev.target.dataset && ev.target.dataset.b) render(); if (ev.target.id === "mType") majDur(); });
+  if (ev.target.dataset && ev.target.dataset.b) { if (document.activeElement === ev.target) S.badgeAFaire = true; else render(); } if (ev.target.id === "mType") majDur(); });
+const saisieEnCours = () => { const a = document.activeElement; return !!(a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)); };
+/* iPhone : la roulette des heures se fermait toute seule (l'écran se redessinait pendant qu'on la tournait). On redessine seulement quand on a fini (✓). */
+document.addEventListener("focusout", ev => { if (ev.target.dataset && ev.target.dataset.b && S.badgeAFaire) { S.badgeAFaire = false; setTimeout(render, 0); } });
 window.__dbg = () => ({D, S});
 save();
 /* ---------- Gustave : discussion en bas à droite (assistant IA d'Arnaud) ---------- */
@@ -1231,7 +1234,7 @@ function demarrer() {
   }, e => { S.chargeErr = true; S.chargeMsg = /GESTION/.test(e.message) ? "Code gestion à retaper." : "Chargement impossible : " + esc(e.message); render(); });
 }
 demarrer();
-window.addEventListener("storage", () => { try { const c = JSON.parse(localStorage.getItem(KEY) || "null"); if (c && c.pointages) { D.pointages = c.pointages; if (S.v === "badgeuse") render(); } } catch (e) {} });
+window.addEventListener("storage", () => { try { const c = JSON.parse(localStorage.getItem(KEY) || "null"); if (c && c.pointages) { D.pointages = c.pointages; if (S.v === "badgeuse" && !saisieEnCours()) render(); } } catch (e) {} });
 }
 </script>
 </body>
