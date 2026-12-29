@@ -256,9 +256,9 @@ function waEnregistrer() {
     .then(() => { K.busy = false; K.msg = "✅ Empreinte enregistrée sur cette tablette. Au prochain passage : bouton « Empreinte »."; waDefi(); render(); },
       e => { K.busy = false; if (e && e.message === "stop") return; K.msg = e && e.name === "NotAllowedError" ? "Enregistrement annulé." : (e && e.message) || "Enregistrement impossible."; waDefi(); render(); });
 }
-setInterval(() => { if (!/^adm/.test(K.step) && jeton && waOK()) waDefi(); }, 2 * 60000);
+setInterval(() => { if (!/^adm/.test(K.step) && jeton && waOK()) waDefi(); }, 90000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden && jeton && waOK() && !/^adm/.test(K.step)) waDefi(); });
-document.addEventListener("pointerdown", () => { if (jeton && waOK() && !/^adm/.test(K.step) && Date.now() - (K.defiT || 0) > 150000 && !K.defiEnCours) { K.defiEnCours = true; api("adminCleDefi", {}).then(d => { K.defi = d; K.defiT = Date.now(); K.defiEnCours = false; }, () => { K.defiEnCours = false; }); } }, true);
+/* (rafraîchissement au toucher retiré : il remplaçait le défi au moment même du toucher) */
 const waCles = () => { try { return localStorage.getItem("waCles") === "1"; } catch (e) { return false; } };
 setTimeout(() => { if (jeton && waOK()) waDefi(); }, 2500);
 function chargeJour(date) {
