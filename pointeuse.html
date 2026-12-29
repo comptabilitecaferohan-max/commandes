@@ -111,6 +111,7 @@ button{touch-action:manipulation}
 .syncb button{background:none;border:1px solid rgba(201,164,92,.6);color:#BF9A4E;border-radius:10px;padding:8px 14px;font-size:14px;touch-action:manipulation}
 .syncb button.tourne{opacity:.6}
 .syncb .att{color:#FFB4A8;font-weight:700}
+.waBtn{display:block;width:100%;margin-top:14px;min-height:64px;font-size:22px;font-weight:700;border-radius:14px;border:2px solid var(--or);background:#fff;color:var(--ink, #2a1a14);cursor:pointer}
 </style>
 </head>
 <body>
@@ -225,6 +226,34 @@ function tableFeuille(f) {
 }
 function tabs(on) { return '<div class="tabs" role="tablist"><button role="tab" class="' + (on === "jour" ? "on" : "") + '" data-a="tabjour">Journée</button><button role="tab" class="' + (on === "feuilles" ? "on" : "") + '" data-a="tabfeuilles">Feuilles d\'heures</button></div>'; }
 function frDate(d) { return pad2(d.getDate()) + "/" + pad2(d.getMonth() + 1) + "/" + d.getFullYear(); }
+
+/* ---------- empreinte du responsable (Touch ID / Face ID, WebAuthn) ---------- */
+const waOK = () => !!(window.PublicKeyCredential && navigator.credentials);
+const waB64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const waBytes = s => { s = s.replace(/-/g, "+").replace(/_/g, "/"); const r = atob(s + "===".slice((s.length + 3) % 4)); return Uint8Array.from(r, c => c.charCodeAt(0)); };
+function waDefi() { if (!waOK() || !jeton) return; api("adminCleDefi", {}).then(d => { K.defi = d; if (/^adm-(code|jour)$/.test(K.step) && !K.busy) render(); }, () => {}); }
+function waOuvrir() {
+  const d = K.defi; if (!d || !d.cles.length) return;
+  K.defi = null; K.msg = "";
+  navigator.credentials.get({publicKey: {challenge: waBytes(d.defi), rpId: d.rp, allowCredentials: d.cles.map(id => ({type: "public-key", id: waBytes(id)})), userVerification: "required", timeout: 60000}})
+    .then(c => { K.busy = true; render(); return api("adminCleOuvrir", {credId: waB64(c.rawId), clientData: waB64(c.response.clientDataJSON), authData: waB64(c.response.authenticatorData), sig: waB64(c.response.signature)}); })
+    .then(r => { K.busy = false; K.adm = r.session; chargeJour(frDate(new Date())); },
+      e => { K.busy = false; if (e && e.message === "stop") return; K.msg = e && e.name === "NotAllowedError" ? "Empreinte annulée. Réessayez ou tapez le code." : (e && e.message) || "Empreinte refusée."; waDefi(); render(); });
+}
+function waEnregistrer() {
+  const d = K.defi; if (!d || !/^\d{4}$/.test(K.adm)) { K.msg = "Ressortez et entrez avec le code responsable pour enregistrer une empreinte."; render(); return; }
+  K.defi = null; K.msg = "";
+  const uid = crypto.getRandomValues(new Uint8Array(16));
+  navigator.credentials.create({publicKey: {challenge: waBytes(d.defi), rp: {id: d.rp, name: "Pointeuse – Le Café Français"}, user: {id: uid, name: "responsable", displayName: "Responsable – Café Français"},
+    pubKeyCredParams: [{type: "public-key", alg: -7}], authenticatorSelection: {authenticatorAttachment: "platform", userVerification: "required", residentKey: "discouraged"}, attestation: "none", timeout: 60000}})
+    .then(c => {
+      if (!c.response.getPublicKey) throw new Error("Cette tablette est trop ancienne pour l'empreinte (mettez à jour iPadOS).");
+      K.busy = true; render();
+      return api("adminCleCreer", {admin: K.adm, credId: waB64(c.rawId), spki: waB64(c.response.getPublicKey()), clientData: waB64(c.response.clientDataJSON), nom: "Responsable"});
+    })
+    .then(() => { K.busy = false; K.msg = "✅ Empreinte enregistrée sur cette tablette. Au prochain passage : bouton « Empreinte »."; waDefi(); render(); },
+      e => { K.busy = false; if (e && e.message === "stop") return; K.msg = e && e.name === "NotAllowedError" ? "Enregistrement annulé." : (e && e.message) || "Enregistrement impossible."; waDefi(); render(); });
+}
 function chargeJour(date) {
   const go = () => adminCall("adminJour", {date: date}, d => { K.jour = d; K.step = "adm-jour"; });
   if (S.file.length) { K.busy = true; render(); synchro().then(() => { K.busy = false; go(); }); } else go();
@@ -278,6 +307,7 @@ function render() {
       '<div class="dots" aria-label="' + K.code.length + ' chiffres saisis">' + [0, 1, 2, 3].map(i => '<span class="' + (i < K.code.length ? "on" : "") + '"></span>').join("") + '</div>' +
       '<div class="msg" role="alert">' + esc(K.busy ? "" : K.msg) + '</div>' + (K.busy ? '<div class="wait">Vérification…</div>' :
       '<div class="pad">' + ["1", "2", "3", "4", "5", "6", "7", "8", "9", "C", "0", "⌫"].map(k => '<button data-a="akey" data-k="' + k + '" aria-label="' + (k === "C" ? "Effacer" : k === "⌫" ? "Retour" : k) + '">' + k + '</button>').join("") + '</div>') +
+      (waOK() && K.defi && K.defi.cles.length && !K.busy ? '<button class="waBtn" data-a="waouvrir">👆 Empreinte</button>' : '') +
       '<button class="small" data-a="annuler" style="margin-top:18px">Annuler</button></div></div>';
   } else if (K.step === "adm-jour") {
     const J = K.jour || {date: "", salaries: []}, [dd, mm, yy] = (J.date || "01/01/2000").split("/"), iso = yy + "-" + mm + "-" + dd;
@@ -291,6 +321,7 @@ function render() {
         '<div class="act">' + (x.pin && (x.present || x.plages.some(p => p.de && !p.a)) ? '<button class="dep" data-a="eddep" data-p="' + x.pin + '">Dépointer</button>' : '') +
         (x.pin ? '<button class="plus" data-a="edouvre" data-p="' + x.pin + '">Modifier</button>' : '') + '</div>' +
         (x.anomalies.length ? '<div class="an">⚠ ' + esc(x.anomalies.join(" ; ")) + '</div>' : '') + '</div>').join("") : '<p class="info" style="text-align:center">Personne n\'a pointé ce jour-là.</p>') + '</div><div class="rowb"><button class="btn-gh" data-a="ajplus">+ Ajouter un pointage oublié</button></div>') +
+      (waOK() && /^\d{4}$/.test(K.adm) && K.defi && !K.busy ? '<button class="small" data-a="waenr" style="margin-top:16px">👆 Enregistrer une empreinte sur cette tablette</button> ' : '') +
       '<button class="small" data-a="admquit" style="margin-top:16px">Quitter l\'espace responsable</button>';
   } else if (K.step === "adm-ajout") {
     const A = K.aj, J = K.jour, emps = (J && J.employes) || [];
@@ -437,7 +468,7 @@ function tapeTouche(t) {
   const k = t.dataset.k; K.msg = ""; touch();
   if (k === "C") K.code = ""; else if (k === "⌫") K.code = K.code.slice(0, -1); else if (K.code.length < 4) K.code += k;
   t.classList.add("hit"); setTimeout(() => t.classList.remove("hit"), 120);
-  if (K.code.length === 4 && t.dataset.a === "akey") { K.adm = K.code; K.code = ""; chargeJour(frDate(new Date())); return; }
+  if (K.code.length === 4 && t.dataset.a === "akey") { K.adm = K.code; K.code = ""; chargeJour(frDate(new Date())); waDefi(); return; }
   if (K.code.length === 4 && S.cache && S.cache.employes && S.cache.employes.length) { identifie(K.code); return; }
   if (K.code.length === 4) {
     const pin = K.code; K.busy = true; render();
@@ -522,7 +553,9 @@ document.addEventListener("click", ev => {
   else if (a === "edsuppr") { const p = K.ed.pl[+t.dataset.i]; [p.rde, p.ra].forEach(r => { if (r) K.ed.suppr.push(r); }); K.ed.pl.splice(+t.dataset.i, 1); if (!K.ed.pl.length) K.ed.pl.push({de: "", a: "", de0: "", a0: ""}); K.ed.sel = null; K.ed.buf = ""; K.msg = ""; render(); }
   else if (a === "edok") { K.msg = ""; if (!valideBuf()) { render(); return; } enregistreEdit(); }
 
-  else if (a === "resp") { K.step = "adm-code"; K.msg = ""; K.code = ""; render(); }
+  else if (a === "resp") { K.step = "adm-code"; K.msg = ""; K.code = ""; K.defi = null; render(); waDefi(); }
+  else if (a === "waouvrir") waOuvrir();
+  else if (a === "waenr") waEnregistrer();
   else if (a === "akey") { return; }
   else if (a === "akeyOLD") {
     const k = t.dataset.k; K.msg = "";
