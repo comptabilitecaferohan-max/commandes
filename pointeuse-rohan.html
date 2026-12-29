@@ -111,6 +111,19 @@ button{touch-action:manipulation}
 .syncb button{background:none;border:1px solid rgba(218,136,43,.6);color:#DA882B;border-radius:10px;padding:8px 14px;font-size:14px;touch-action:manipulation}
 .syncb button.tourne{opacity:.6}
 .syncb .att{color:#FFB4A8;font-weight:700}
+/* tablettes Samsung / Android : écran peu haut (Chrome affiche sa barre) -> tout s'ajuste à la hauteur */
+@media (max-height:720px){
+.k{padding-top:calc(max(10px, env(safe-area-inset-top)) + 16px);padding-bottom:62px;gap:6px}
+.frame{top:calc(max(10px, env(safe-area-inset-top)) + 4px)}
+.pad{grid-template-columns:repeat(3,max(54px,calc((100dvh - 306px)/4)));gap:max(8px,1.6dvh)}
+.pad button{height:max(54px,calc((100dvh - 306px)/4));font-size:max(22px,calc((100dvh - 306px)/10))}
+.q{font-size:24px;margin:0 0 2px}
+.aclock{width:min(210px,34dvh)!important;height:min(210px,34dvh)!important;margin:0!important}
+.clock{font-size:28px}.date{font-size:15px}
+.hello{font-size:32px;margin:6px 0 0}
+.split>div{gap:6px}
+.sig{width:min(900px,100%,max(300px,calc((100dvh - 390px)*2.5)));margin-top:2px}
+}
 </style>
 </head>
 <body>
