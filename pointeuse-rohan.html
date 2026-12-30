@@ -568,6 +568,15 @@ document.addEventListener("click", ev => {
   else if (a === "annuler") { K.adm = ""; reset(); }
 });
 document.addEventListener("change", ev => { if (ev.target.id === "jdate" && ev.target.value) { const [y, m, d] = ev.target.value.split("-"); chargeJour(d + "/" + m + "/" + y); } });
+/* infos de la tablette (modèle, écran, empreinte possible) envoyées au serveur, pour régler l'affichage */
+function infoTablette() {
+  if (!jeton) return;
+  const ecran = innerWidth + "×" + innerHeight + " (écran " + screen.width + "×" + screen.height + ", x" + (devicePixelRatio || 1) + (matchMedia("(display-mode: standalone)").matches ? ", appli" : ", navigateur") + ")";
+  const bio = (window.PublicKeyCredential && PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable) ? PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().then(x => x ? "oui" : "non").catch(() => "inconnu") : Promise.resolve("non (navigateur)");
+  const mod = navigator.userAgentData && navigator.userAgentData.getHighEntropyValues ? navigator.userAgentData.getHighEntropyValues(["model", "platformVersion"]).then(h => (h.model || "") + " · Android " + (h.platformVersion || "")).catch(() => "") : Promise.resolve("");
+  Promise.all([bio, mod]).then(([b, m]) => api("tabletteInfo", {appareil: (m ? m + " · " : "") + navigator.userAgent, ecran: ecran, bio: b})).catch(() => {});
+}
+setTimeout(infoTablette, 5000);
 render();
 setInterval(() => { if (K.step === "pin" && !K.busy) render(); }, 30000);
 setInterval(() => { if (K.step === "adm-jour" && !K.busy && K.jour && K.jour.date === frDate(new Date())) api("adminJour", {admin: K.adm, date: K.jour.date}).then(d => { if (K.step === "adm-jour") { K.jour = d; K.silent = true; render(); K.silent = false; } }).catch(() => {}); }, 60000);
